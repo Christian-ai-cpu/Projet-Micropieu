@@ -80,8 +80,8 @@ Public Sub CreerTableauChargesPermanentesComplet()
         If Entete(2, c) = "" Then ws.Cells(LIGNE_TITRE, c + 1).Resize(2, 1).Merge
     Next c
     ' Dimensions : b, h, profondeur e et nombre n (poteaux : G = gamma x b x h x e x n en
-    ' kN, colonne J ; e du poteau BA et de la semelle BA du soubassement repris par
-    ' « Vérification structurelle »)
+    ' kN, colonne J ; h et e (profondeur de fondation) des agglos béton plein du
+    ' soubassement repris par « Vérification structurelle »)
     ws.Range("E" & LIGNE_TITRE & ":H" & LIGNE_TITRE).Merge
 
     ' --- Mise en forme de l'en-tête ---

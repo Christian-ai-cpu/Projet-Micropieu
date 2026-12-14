@@ -5,6 +5,8 @@
 ' (ChangementCalcul, module CalculFondation), la vérification de la profondeur suit ;
 ' inclinaison d'un micropieu (colonne « Incliné ») : colonnes de l'angle et de la
 ' profondeur réelle affichées ou masquées.
+' Charges ou combinaisons de la vérification de la profondeur saisies à la place des
+' formules : cellule en vert ; valeur effacée : formule d'origine remise.
 ' Ce code est installé automatiquement par CreerCalculVerification si l'accès au projet
 ' VBA est autorisé (Fichier > Options > Centre de gestion de la confidentialité >
 ' Paramètres des macros > « Accès approuvé au modèle d'objet du projet VBA ») ; sinon,

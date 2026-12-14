@@ -340,8 +340,8 @@ Public Sub AfficherEtages(ws As Worksheet)
         If Left(t, 10) = "Sous-total" Then bloc = ""
     Next r
     For k = 0 To nb - 1
-        ws.Columns(9 + k * PAS_MUR).Hidden = (typeF = "Semelle isolée")
-        ws.Columns(10 + k * PAS_MUR).Hidden = (typeF = "Semelle filante")
+        ws.Columns(9 + k * PAS_MUR).Hidden = False
+        ws.Columns(10 + k * PAS_MUR).Hidden = False
     Next k
 End Sub
 Public Sub InsererElement()

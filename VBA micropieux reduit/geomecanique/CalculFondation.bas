@@ -20,6 +20,9 @@ Private mIncl As Variant, mAngle As Variant
 Private mGeo As Variant, mGsn As Variant, mAmax As Variant, mAmin As Variant
 Private mPenetro As Boolean
 Private mReconstruction As Boolean
+Private Const COL_FORMULES As Long = 700
+Private Const DERNIERE_COL_MODIF As Long = 21
+Private mSurcharges As Variant
 Public Sub CreerCalculVerification()
     Construire True
 End Sub
@@ -83,6 +86,7 @@ Private Sub Construire(activer As Boolean)
     End If
     mPhiManuel = LirePhiManuel(ws)
     LireActions ws
+    mSurcharges = LireSurcharges(ws)
     mPas = ws.Range("A" & LIGNE_FROT & ":A" & LIGNE_FROT + MAX_COUCHES - 1).Formula
     ws.Cells.Clear
     ws.Columns.ColumnWidth = ws.StandardWidth
@@ -142,7 +146,7 @@ Private Sub Construire(activer As Boolean)
     r = 37
     SousTitre ws, r, "Frottement axial unitaire et résistance par couche"
     ws.Range("B" & r).Formula = "=""Frottement axial unitaire et résistance par couche (""&LOWER($D$5)&"")""
-    ws.Range("B" & r + 1 & ":Q" & r + 1).Value = Array("N°", "Nom de couche", "Catégorie de sol", "Profondeur (m/TN)", "hi (m)", "pl*,i (MPa)", "Courbe fsol", ChrW(945) & "pieu-sol", "fsol,i (kPa)", ChrW(945) & "pieu-sol x fsol,i (kPa)", "qs,max (kPa)", "qs = min (kPa)", "As,i = " & ChrW(960) & ".B.hi (m²)", "qs,i (kPa)", "Rs,i (kN)", "Terrain neutralisé")
+    ws.Range("B" & r + 1 & ":Q" & r + 1).Value = Array("N°", "Nom de couche", "Catégorie de sol", "Profondeur (m/TN)", "hi (m)", "pl*,i (MPa)", "Courbe fsol", ChrW(945) & "pieu-sol", "fsol,i (kPa)", ChrW(945) & "pieu-sol x fsol,i (kPa)", "qs,max (kPa)", "qs = min (kPa)", "As,i = " & ChrW(960) & ".B.hi (m²)", "qs,i,k (kPa)", "Rs,i,k (kN)", "Terrain neutralisé")
     ws.Range("E" & r + 1).Formula = "=""Profondeur (""&" & DONNEES & "$E$29&"")"""
     If mPenetro Then
         ws.Range("G" & r + 1 & ":J" & r + 1).Value = Array("qc,i (MPa)", "Courbe fsol (G.5.2.2)", ChrW(945) & "pieu-sol (G.5.2.1)", "fsol,i = (a.qc + b)(1 - e^-c.qc) (kPa)")
@@ -164,7 +168,7 @@ Private Sub Construire(activer As Boolean)
     etape = "valeurs caractéristiques"
     SousTitre ws, 56, "Valeurs caractéristiques des résistances"
     LigneS ws, 57, "Résistance de pointe (non prise en compte pour les micropieux)", "Rb,k", "=0", "kN"
-    LigneS ws, 58, "Résistance de frottement = " & ChrW(931) & " Rs,i", "Rs,k", "=IF(COUNT($P$39:$P$53)=0,"""",SUM($P$39:$P$53))", "kN"
+    LigneS ws, 58, "Résistance de frottement = " & ChrW(931) & " Rs,i,k", "Rs,k", "=IF(COUNT($P$39:$P$53)=0,"""",SUM($P$39:$P$53))", "kN"
     LigneS ws, 60, "Portance (compression) = Rb,k + Rs,k", "Rc,k", "=IF(AND($D$14=""Compression"",ISNUMBER(D58)),N(D57)+D58,"""")", "kN"
     LigneS ws, 61, "Résistance en traction = Rs,k", "Rt,k", "=IF(ISNUMBER(D58),D58,"""")", "kN"
     LigneS ws, 62, "Charge de fluage en compression = 0,5 Rb,k + 0,7 Rs,k", "Rc;cr,k", "=IF(AND($D$14=""Compression"",ISNUMBER(D58)),0.5*N(D57)+0.7*D58,"""")", "kN"
@@ -205,7 +209,7 @@ Private Sub Construire(activer As Boolean)
     etape = "pas de calcul"
     ws.Range("A38").Value = "Pas de calcul (m) (saisie libre)"
     ws.Range("R38").Value = "Nombre de subdivisions k = hi / pas"
-    ws.Range("ZA38:ZC38").Value = Array(ChrW(931) & " k", "z bas (m)", ChrW(931) & " Rs,i (kN)")
+    ws.Range("ZA38:ZC38").Value = Array(ChrW(931) & " k", "z bas (m)", ChrW(931) & " Rs,i,k (kN)")
     ws.Range("ZF38").Value = "Pas effectif (m)"
     For r = 39 To 53
         If IsArray(mPas) Then
@@ -376,6 +380,7 @@ Public Sub ActualiserVerificationProfondeur()
     gmin = CStr(ws.Range("D" & L + 2).Value)
     mPhiManuel = LirePhiManuel(ws)
     LireActions ws
+    mSurcharges = LireSurcharges(ws)
     ws.Range(ws.Rows(L), ws.Rows(L + 300)).Clear
     VerificationProfondeur ws, gmin
 End Sub
@@ -406,6 +411,85 @@ Private Sub LireActions(ws As Worksheet)
     mAmin = LireSaisie(ws, "A min")
     mIncl = LireSaisie(ws, "Incliné")
     mAngle = LireSaisie(ws, "Angle (°)")
+End Sub
+Private Function LireSurcharges(ws As Worksheet) As Variant
+    Dim r As Long, i As Long, c As Long, t() As Variant
+    r = LigneVerif(ws) + 10
+    Do While Left(CStr(ws.Range("A" & r + i).Value), 2) = "MP"
+        i = i + 1
+    Loop
+    If i = 0 Then Exit Function
+    ReDim t(1 To i, 2 To DERNIERE_COL_MODIF)
+    For i = 1 To UBound(t, 1)
+        For c = 2 To DERNIERE_COL_MODIF
+            With ws.Cells(r + i - 1, c)
+                If Not .HasFormula And Not IsEmpty(.Value) And CStr(ws.Cells(r + i - 1, COL_FORMULES + c).Value) <> "" Then t(i, c) = .Value
+            End With
+        Next c
+    Next i
+    LireSurcharges = t
+End Function
+Private Sub GarderFormules(ws As Worksheet, r1 As Long, r2 As Long)
+    Dim r As Long, c As Long
+    For r = r1 To r2
+        For c = 2 To DERNIERE_COL_MODIF
+            If ws.Cells(r, c).HasFormula Then
+                ws.Cells(r, COL_FORMULES + c).Value = "'" & ws.Cells(r, c).Formula
+                If IsArray(mSurcharges) Then
+                    If r - r1 + 1 <= UBound(mSurcharges, 1) Then
+                        If Not IsEmpty(mSurcharges(r - r1 + 1, c)) Then
+                            ws.Cells(r, c).Value = mSurcharges(r - r1 + 1, c)
+                            ws.Cells(r, c).Interior.Color = COUL_SAISIE
+                        End If
+                    End If
+                End If
+            End If
+        Next c
+    Next r
+    ws.Range(ws.Columns(COL_FORMULES + 2), ws.Columns(COL_FORMULES + DERNIERE_COL_MODIF)).Hidden = True
+    mSurcharges = Empty
+End Sub
+Private Sub ModifierValeurs(ws As Worksheet, Target As Range)
+    Dim c As Range, r1 As Long, zone As Range, f As String
+    r1 = LigneVerif(ws) + 10
+    Set zone = Intersect(Target, ws.Range(ws.Cells(r1, 2), ws.Cells(r1 + 300, DERNIERE_COL_MODIF)))
+    If zone Is Nothing Then Exit Sub
+    If zone.CountLarge > 5000 Then Exit Sub
+    Application.EnableEvents = False
+    On Error Resume Next
+    For Each c In zone.Cells
+        f = CStr(ws.Cells(c.Row, COL_FORMULES + c.Column).Value)
+        If f <> "" And Not c.HasFormula Then
+            If IsEmpty(c.Value) Then
+                c.Formula = f
+                c.Interior.Color = COUL_CALCUL
+            Else
+                c.Interior.Color = COUL_SAISIE
+            End If
+        End If
+    Next c
+    On Error GoTo 0
+    Application.EnableEvents = True
+End Sub
+Public Sub RetablirFormulesCharges()
+    Dim ws As Worksheet, r As Long, c As Long, f As String
+    On Error Resume Next
+    Set ws = ActiveWorkbook.Worksheets(NOM_FEUILLE)
+    On Error GoTo 0
+    If ws Is Nothing Then Exit Sub
+    Application.EnableEvents = False
+    r = LigneVerif(ws) + 10
+    Do While Left(CStr(ws.Range("A" & r).Value), 2) = "MP"
+        For c = 2 To DERNIERE_COL_MODIF
+            f = CStr(ws.Cells(r, COL_FORMULES + c).Value)
+            If f <> "" And Not ws.Cells(r, c).HasFormula Then
+                ws.Cells(r, c).Formula = f
+                ws.Cells(r, c).Interior.Color = COUL_CALCUL
+            End If
+        Next c
+        r = r + 1
+    Loop
+    Application.EnableEvents = True
 End Sub
 Private Function Saisie(t As Variant, i As Long) As Variant
     Saisie = 0
@@ -750,6 +834,9 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
         ws.Range(ws.Cells(r0 + 3, cA), ws.Cells(rt, cA)).NumberFormat = "0.0"
         ws.Range(ws.Cells(r0 + 3, cI), ws.Cells(rt, cI)).Font.Bold = False
         ws.Range(ws.Cells(r0 + 3, cF), ws.Cells(rt, cF)).Font.Bold = True
+        GarderFormules ws, r0 + 3, rt
+        Commentaire ws.Cells(r0, 2), "Valeurs modifiables : saisir une valeur à la place de la " & "formule (cellule en vert). Effacer la valeur remet la formule de la descente de " & "charges (macro RetablirFormulesCharges : toutes les formules remises)."
+        Commentaire ws.Cells(r0, cC), "Combinaisons modifiables : saisir une valeur à la place de " & "la formule (cellule en vert). Effacer la valeur remet la formule."
         With ws.Range(ws.Cells(r0 + 3, cF), ws.Cells(rt, cF)).FormatConditions
             .Delete
             .Add(xlCellValue, xlEqual, "=""Non vérifiée""").Font.Color = COUL_ALERTE
@@ -850,6 +937,7 @@ Public Sub ActualiserPas()
 End Sub
 Public Sub ChangementCalcul(ws As Worksheet, Target As Range)
     Dim c As Range, zone As Range, cI As Long, r0 As Long
+    ModifierValeurs ws, Target
     cI = ColonneInclinaison(ws, r0)
     If cI > 0 Then
         If Not Intersect(Target, ws.Range(ws.Cells(r0 + 3, cI), ws.Cells(r0 + 300, cI))) Is Nothing Then
@@ -901,15 +989,23 @@ Private Function Ad(ws As Worksheet, r As Long, c As Long) As String
 End Function
 Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
     Dim co As ChartObject, f As String, nb As String, j As Long, cols As Variant, noms As Variant
-    Dim d As Long, col As String, lg As Double
+    Dim d As Long, col As String, lg As Double, reco As Variant
     f = "'" & ws.Name & "'!"
     d = k * BLOC_PROFIL
     nb = "MAX(1,COUNT(" & f & ws.Cells(LIGNE_PROFIL, 3 + d).Address & ":" & ws.Cells(LIGNE_PROFIL + NbPas(ws) - 1, 3 + d).Address & "))"
-    cols = Array(3, 18, 20, 22)
-    noms = Array("Profondeur z", "ELS caractéristique - Rc;cr,d", "ELS quasi permanent - Rc;cr,d", "ELU fondamental - Rc,d")
-    For j = 0 To 3
-        ws.Names.Add Name:="CP" & k & "_" & IIf(j = 0, "z", CStr(j)), RefersTo:="=OFFSET(" & f & ws.Cells(LIGNE_PROFIL, cols(j) + d).Address & ",0,0," & nb & ")"
+    ws.Range("ZH" & LIGNE_PROFIL & ":ZH" & LIGNE_PROFIL + NbPas(ws) - 1).Formula = "=IF(ISNUMBER(C" & LIGNE_PROFIL & "),-C" & LIGNE_PROFIL & ","""")"
+    ws.Columns("ZH").Hidden = True
+    cols = Array(0, 18, 20, 22, 24)
+    noms = Array("Profondeur z", "ELS caractéristique - Rc;cr,d", "ELS quasi permanent - Rc;cr,d", "ELU fondamental - Rc,d", "ELU accidentel - Rc,d")
+    For j = 0 To 4
+        If j = 0 Then
+            col = ws.Range("ZH" & LIGNE_PROFIL).Address
+        Else
+            col = ws.Cells(LIGNE_PROFIL, cols(j) + d).Address
+        End If
+        ws.Names.Add Name:="CP" & k & "_" & IIf(j = 0, "z", CStr(j)), RefersTo:="=OFFSET(" & f & col & ",0,0," & nb & ")"
     Next j
+    reco = ws.Parent.Worksheets("Données du projet").Range("D33").Value
     lg = 620
     If k < NB_DIAMETRES - 1 Then
         lg = ws.Cells(1, 2 + (k + 1) * BLOC_PROFIL).Left - ws.Cells(1, 27 + d).Left - 15
@@ -925,7 +1021,7 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
         Do While .SeriesCollection.Count > 0
             .SeriesCollection(1).Delete
         Loop
-        For j = 1 To 3
+        For j = 1 To 4
             With .SeriesCollection.NewSeries
                 .Name = noms(j)
                 .XValues = "=" & f & "CP" & k & "_" & j
@@ -942,13 +1038,26 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
         .HasLegend = True
         .Legend.Position = xlLegendPositionBottom
         With .Axes(xlValue)
-            .ReversePlotOrder = True
-            .MinimumScale = 0
+            .ReversePlotOrder = False
+            .MaximumScale = 0
+            If IsNumeric(reco) And Not IsEmpty(reco) Then
+                If Abs(reco) > 0 Then .MinimumScale = -Abs(reco)
+            End If
+            .Crosses = xlMaximum
+            .HasMajorGridlines = True
+            .HasMinorGridlines = True
+            .MajorGridlines.Format.Line.ForeColor.RGB = RGB(166, 166, 166)
+            .MinorGridlines.Format.Line.ForeColor.RGB = RGB(217, 217, 217)
             .HasTitle = True
             .AxisTitle.Text = "Profondeur z (m)"
         End With
         With .Axes(xlCategory)
             .MinimumScale = 0
+            .TickLabelPosition = xlTickLabelPositionHigh
+            .HasMajorGridlines = True
+            .HasMinorGridlines = True
+            .MajorGridlines.Format.Line.ForeColor.RGB = RGB(166, 166, 166)
+            .MinorGridlines.Format.Line.ForeColor.RGB = RGB(217, 217, 217)
             .HasTitle = True
             .AxisTitle.Text = "Capacité portante (kN)"
         End With

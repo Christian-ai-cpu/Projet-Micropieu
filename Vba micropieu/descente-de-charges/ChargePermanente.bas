@@ -534,11 +534,11 @@ Public Sub AfficherEtages(ws As Worksheet)
         End If
         If Left(t, 10) = "Sous-total" Then bloc = ""
     Next r
-    ' Type de fondation (M1) : semelle isolée -> colonne G (kN/ml) masquée (tout en kN) ;
-    ' semelle filante -> colonne G (kN) masquée ; mixte -> tout affiché
+    ' Colonnes G (kN/ml) et G (kN) toujours affichées, quel que soit le type de fondation :
+    ' la ligne 1 (% d'ouvertures en I1, libellé « Nombre de micropieux » en J1) ne change pas
     For k = 0 To nb - 1
-        ws.Columns(9 + k * PAS_MUR).Hidden = (typeF = "Semelle isolée")
-        ws.Columns(10 + k * PAS_MUR).Hidden = (typeF = "Semelle filante")
+        ws.Columns(9 + k * PAS_MUR).Hidden = False
+        ws.Columns(10 + k * PAS_MUR).Hidden = False
     Next k
 End Sub
 

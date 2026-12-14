@@ -19,7 +19,8 @@ Private Const COUL_ALERTE As Long = 192            ' RGB(192, 0, 0) : messages �
 '         corrosion, I, EI, EM et alpha (ou qc et beta), rho, Kf selon la méthode de
 '         calcul, Es selon le type de sollicitation, l0 = (4 EI / Es)^(1/4), lambda,
 '         profondeur réelle D, x = D / l0, inclinaison et angle
-'   dessous : butée des terres sur l'ancrage (h = poteau BA + semelle BA,
+'   dessous : butée des terres sur l'ancrage (h = hauteur des agglos béton plein +
+'         profondeur de fondation, ligne du mur du soubassement de la descente de charges,
 '         réparti sur les couches de « Données du projet ») : K0 = (1 + sin phi')/(1 - sin phi'),
 '         sigma h = K0 sigma v + 2 c' racine(K0), Bp,i = (sigma h haut + bas) / 2 hi ;
 '         efforts en tête de la descente de charges (Nc, H0 = Nc sin(alpha) + H talus,
@@ -88,7 +89,7 @@ Public Sub CreerVerificationStructurelle()
     Dim vEx As String, vPas As String, pasZ As Variant, hF As Variant, nbC As Long, rA As Long
     Dim vDur As String
     Dim vBut As String, rV As Long, calcY As Boolean, v As Variant
-    Dim lMat As Long
+    Dim lMat As Long, t As String
     Dim libre As Variant, cTal As Long, fH0 As String, fM0 As String
 
     Application.ScreenUpdating = False
@@ -196,13 +197,19 @@ Public Sub CreerVerificationStructurelle()
         Loop
         rd = lMat + 8 + n + 3                       ' MP1 dans la matrice des micropieux
         dn = "'" & wd.Name & "'!"
-        ' Lignes du soubassement (descente de charges) : poteau et semelle (profondeur e en G)
-        For r = 5 To 79
+        ' Ligne du mur du soubassement (descente de charges) : agglos béton plein de
+        ' préférence, sinon 1er mur du bloc (ni poteau, ni semelle) ; hauteur h en F et
+        ' profondeur de fondation e en G
+        For r = 5 To lMat - 1
             If CStr(wd.Range("B" & r).Value) = "Soubassement" Then
-                For i = r + 1 To r + 6
-                    If Left(CStr(wd.Range("B" & i).Value), 6) = "Poteau" And rPo = 0 Then rPo = i
-                    If Left(CStr(wd.Range("B" & i).Value), 7) = "Semelle" And rS = 0 Then rS = i
-                Next i
+                i = r + 1
+                Do While i < lMat And Left(CStr(wd.Range("B" & i).Value), 10) <> "Sous-total"
+                    t = CStr(wd.Range("B" & i).Value)
+                    If Left(t, 18) = "Agglos béton plein" And rS = 0 Then rS = i
+                    If rPo = 0 And t <> "" And Left(t, 6) <> "Poteau" And Left(t, 7) <> "Semelle" Then rPo = i
+                    i = i + 1
+                Loop
+                If rS = 0 Then rS = rPo        ' pas d'agglos béton plein : 1er mur du bloc
                 Exit For
             End If
         Next r
@@ -350,9 +357,10 @@ Public Sub CreerVerificationStructurelle()
         .Add(xlCellValue, xlEqual, "=""Non efficace""").Font.Color = COUL_ALERTE
     End With
 
-    ' --- Butée des terres sur l'ancrage (poteau BA + semelle BA du
-    ' soubassement) ---
-    '   hauteur de l'ancrage : h = hp (poteau BA) + hs (semelle BA), descente de charges ;
+    ' --- Butée des terres sur l'ancrage (mur du soubassement) ---
+    '   hauteur de l'ancrage : h = ha (hauteur des agglos béton plein, colonne F) + D
+    '   (profondeur de fondation e, colonne G), ligne du mur du soubassement de la
+    '   descente de charges ;
     '   la hauteur h est répartie sur les couches du tableau de « Données du projet »
     '   (épaisseurs depuis le TN) : couche i entre zh = min(z haut ; h) et zb = min(z bas ; h) ;
     '   coefficient de poussée : K0 = (1 + sin phi') / (1 - sin phi') ;
@@ -365,21 +373,24 @@ Public Sub CreerVerificationStructurelle()
     If nbC > MAX_COUCHES Then nbC = MAX_COUCHES
     rA = rF + 3
     With ws.Range("A" & rA)
-        .Value = "BUTÉE DES TERRES SUR L'ANCRAGE (POTEAU BA + SEMELLE BA) - MICROPIEU MP" & iMax
+        .Value = "BUTÉE DES TERRES SUR L'ANCRAGE (AGGLOS BÉTON PLEIN + PROFONDEUR DE FONDATION) - " & _
+            "MICROPIEU MP" & iMax
         .Font.Bold = True
         .Font.Size = 14
         .Font.Color = COUL_TITRE
     End With
     ' Hauteur de l'ancrage
-    ws.Range("B" & rA + 1 & ":E" & rA + 1).Value = Array("Hauteur du poteau BA (soubassement)", "hp", "", "m")
-    ws.Range("B" & rA + 2 & ":E" & rA + 2).Value = Array("Hauteur de la semelle BA (soubassement)", "hs", "", "m")
+    ws.Range("B" & rA + 1 & ":E" & rA + 1).Value = Array("Hauteur des agglos béton plein (soubassement)", "ha", "", "m")
+    ws.Range("B" & rA + 2 & ":E" & rA + 2).Value = Array("Profondeur de fondation (descente de charges)", "Df", "", "m")
     ws.Range("B" & rA + 3 & ":E" & rA + 3).Value = Array("Hauteur de l'ancrage", "h", "", "m")
-    ws.Range("D" & rA + 1).Formula = IIf(rPo > 0, "=N(" & dn & "$G$" & rPo & ")", "=0")
+    ws.Range("D" & rA + 1).Formula = IIf(rS > 0, "=N(" & dn & "$F$" & rS & ")", "=0")
     ws.Range("D" & rA + 2).Formula = IIf(rS > 0, "=N(" & dn & "$G$" & rS & ")", "=0")
     ws.Range("D" & rA + 3).Formula = "=D" & rA + 1 & "+D" & rA + 2
-    Commentaire ws.Range("C" & rA + 1), "Descente de charges, soubassement : profondeur e (colonne G) de la ligne Poteau"
-    Commentaire ws.Range("C" & rA + 2), "Descente de charges, soubassement : profondeur e (colonne G) de la ligne Semelle"
-    Commentaire ws.Range("C" & rA + 3), "h = hp + hs : hauteur de terrain en contact avec l'ancrage, " & _
+    Commentaire ws.Range("C" & rA + 1), "Descente de charges, soubassement : hauteur h (colonne F) de la ligne " & _
+        "Agglos béton plein (à défaut, 1er mur du soubassement)"
+    Commentaire ws.Range("C" & rA + 2), "Descente de charges, soubassement : profondeur e (colonne G) de la ligne " & _
+        "Agglos béton plein (profondeur de fondation)"
+    Commentaire ws.Range("C" & rA + 3), "h = ha + Df : hauteur de terrain en contact avec l'ancrage, " & _
         "répartie sur les couches de « Données du projet » à partir du TN"
     With ws.Range("B" & rA + 1 & ":E" & rA + 3)
         .Borders.LineStyle = xlContinuous
