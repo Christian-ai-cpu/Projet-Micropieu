@@ -7,8 +7,8 @@ Private Const COUL_CALCUL As Long = 15590349
 Private Const COUL_ALERTE As Long = 192
 Private Const NOM_FEUILLE As String = "Vérification structurelle"
 Private Const DONNEES As String = "'Données du projet'!"
-Private Const LIB_BETA1 As String = "Coefficient bêta 1 (tableau en annexe, à saisir)"
-Private Const LIB_BETA2 As String = "Coefficient bêta 2 (tableau en annexe, à saisir)"
+Private Const LIB_PF As String = "Pression de fluage nette pf* de la couche molle (à saisir)"
+Private Const LIB_G0 As String = "Module de cisaillement initial G0 (PAF, facultatif)"
 Private Const LIB_AUTRE As String = "Autre diamètre (à saisir, vide : " & "Phi retenu)"
 Private Const LIB_PAS As String = "Pas de calcul dz (à saisir)"
 Private Const LIB_LIBRE As String = "Condition en tête"
@@ -50,7 +50,8 @@ Public Sub CreerVerificationStructurelle()
     Dim vEx As String, vPas As String, pasZ As Variant, hF As Variant, nbC As Long, rA As Long
     Dim vDur As String
     Dim vBut As String, rV As Long, calcY As Boolean, v As Variant
-    Dim lMat As Long, t As String, beta1 As Variant, beta2 As Variant, vB1 As String, vB2 As String
+    Dim lMat As Long, t As String, pfS As Variant, g0S As Variant, vB1 As String, vB2 As String
+    Dim vPl As String, vPf As String, vG0 As String
     Dim libre As Variant, cTal As Long, fH0 As String, fM0 As String
     Application.ScreenUpdating = False
     mEnCours = True
@@ -73,8 +74,8 @@ Public Sub CreerVerificationStructurelle()
         Set ws = ActiveWorkbook.Worksheets.Add(After:=ActiveWorkbook.Worksheets(ActiveWorkbook.Worksheets.Count))
         ws.Name = NOM_FEUILLE
     End If
-    beta1 = LireValeur(ws, LIB_BETA1)
-    beta2 = LireValeur(ws, LIB_BETA2)
+    pfS = LireValeur(ws, LIB_PF)
+    g0S = LireValeur(ws, LIB_G0)
     autre = LireValeur(ws, LIB_AUTRE)
     pasZ = LireValeur(ws, LIB_PAS)
     libre = LireValeur(ws, LIB_LIBRE)
@@ -212,16 +213,21 @@ Public Sub CreerVerificationStructurelle()
     r = r + 1: Ligne ws, r, "Diamètre de référence B0", "=" & b0, "m": vB0 = "$D$" & r
     r = r + 1: Ligne ws, r, ChrW(961) & " = max(B / B0 ; 1)", "=IF(" & vB0 & "<=0,"""",MAX(" & vB & "/" & vB0 & ",1))", "": vRho = "$D$" & r
     r = r + 1: Ligne ws, r, "Type de sollicitation", "=" & sol, ""
-    x = "6 EM / [4/3 (2,65)^" & ChrW(945) & " + " & ChrW(945) & "] (B " & ChrW(8804) & " B0 = 0,60 m, " & "indépendant de B) ; 6 EM / [4/3 (B0/B)(2,65 B/B0)^" & ChrW(945) & " + " & ChrW(945) & "] (B > B0)"
-    r = r + 1: Ligne ws, r, "=IF(" & pen & ",""Module linéique de mobilisation de la pression frontale Es = " & ChrW(946) & ".qc / 2"",""Module linéique de mobilisation de la pression frontale Es = " & x & """)", "=IF(OR(N(" & vEM & ")<=0," & vRho & "=""""),"""",IF(" & pen & "," & vAl & "*" & vEM & "/2,6*" & vEM & "/(4/3*(2.65*" & vRho & ")^" & vAl & "/" & vRho & "+" & vAl & ")))", "MPa": vEs = "$D$" & r
-    r = r + 1: Ligne ws, r, LIB_BETA1, "", "": vB1 = "$D$" & r
-    If IsNumeric(beta1) And Not IsEmpty(beta1) Then ws.Range("D" & r).Value = beta1
+    r = r + 1: Ligne ws, r, "Durée des charges (« Données du projet »)", "=IF(" & DONNEES & "$D$" & lp + 23 & "=""Courte durée"",""Courte durée"",""Longue durée"")", "": vDur = "$D$" & r
+    r = r + 1: Ligne ws, r, "=IF(" & pen & ",""" & ChrW(946) & "1 (tableau 24, selon la nature du sol)"",""" & ChrW(946) & "1 (pénétrométrique seulement)"")", "=IF(" & pen & ",IF(OR(" & nat & "=""Tourbe""," & nat & "=""Argile""),5,IF(" & nat & "=""Limon"",10,13)),""-"")", "": vB1 = "$D$" & r
+    r = r + 1: Ligne ws, r, "=IF(" & pen & ",""" & ChrW(946) & "2 (tableau 24, selon la nature du sol)"",""" & ChrW(946) & "2 (pénétrométrique seulement)"")", "=IF(" & pen & ",IF(OR(" & nat & "=""Tourbe""," & nat & "=""Argile""),3.5,IF(" & nat & "=""Limon"",6,8)),""-"")", "": vB2 = "$D$" & r
+    x = "EM.18" & ChrW(961) & " / [4(2,65" & ChrW(961) & ")^" & ChrW(945) & " + 3" & ChrW(945) & ChrW(961) & "]"
+    r = r + 1: Ligne ws, r, "=IF(" & pen & ",""Module de réaction Kf = " & ChrW(946) & ".qc / 2"",""Module de " & "réaction Kf = " & x & """)", "=IF(OR(N(" & vEM & ")<=0," & vRho & "=""""),"""",IF(" & pen & "," & vAl & "*" & vEM & "/2," & vEM & "*18*" & vRho & "/(4*(2.65*" & vRho & ")^" & vAl & "+3*" & vAl & "*" & vRho & ")))", "MPa": vKf = "$D$" & r
+    r = r + 1: Ligne ws, r, LIB_G0, "", "MPa": vG0 = "$D$" & r
+    If IsNumeric(g0S) And Not IsEmpty(g0S) Then ws.Range("D" & r).Value = g0S
     ws.Range("D" & r).Interior.Color = COUL_SAISIE
-    r = r + 1: Ligne ws, r, LIB_BETA2, "", "": vB2 = "$D$" & r
-    If IsNumeric(beta2) And Not IsEmpty(beta2) Then ws.Range("D" & r).Value = beta2
+    r = r + 1: Ligne ws, r, "=IF(N(" & vG0 & ")>0,IF(" & vDur & "=""Longue durée"",""Module Es = 2 G0 (longue " & "durée)"",""Module Es = 4 G0 (courte durée)""),IF(" & vDur & "=""Longue durée"",""Module Es = Kf " & "(longue durée)"",""Module Es = 2 Kf (courte durée)""))", "=IF(N(" & vG0 & ")>0,IF(" & vDur & "=""Longue durée"",2,4)*" & vG0 & ",IF(" & vKf & "="""","""",IF(" & vDur & "=""Longue durée"",1,2)*" & vKf & "))", "MPa": vEs = "$D$" & r
+    r = r + 1: Ligne ws, r, LIB_PF, "", "MPa": vPf = "$D$" & r
+    If IsNumeric(pfS) And Not IsEmpty(pfS) Then ws.Range("D" & r).Value = pfS
     ws.Range("D" & r).Interior.Color = COUL_SAISIE
-    r = r + 1: Ligne ws, r, "Pression frontale de fluage Pf = B.qc / " & ChrW(946) & "1 (pénétrométrique)", "=IF(AND(" & pen & ",N(" & vB1 & ")>0),1000*" & vB & "*" & vEM & "/" & vB1 & ","""")", "kN/ml"
-    r = r + 1: Ligne ws, r, "Pression frontale limite Pu = B.qc / " & ChrW(946) & "2 (pénétrométrique)", "=IF(AND(" & pen & ",N(" & vB2 & ")>0),1000*" & vB & "*" & vEM & "/" & vB2 & ","""")", "kN/ml"
+    r = r + 1: Ligne ws, r, "Pression limite nette pl* de la couche molle (« Données du projet »)", "=IFERROR(INDEX(" & DONNEES & "$G$" & LIGNE_COUCHES & ":$G$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",MATCH(""Oui""," & DONNEES & "$M$" & LIGNE_COUCHES & ":$M$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",0)),"""")", "MPa": vPl = "$D$" & r
+    r = r + 1: Ligne ws, r, "=IF(" & pen & ",""Palier de fluage Pf = B.qc / " & ChrW(946) & "1"",""Palier de " & "fluage Pf = pf*.B"")", "=IF(" & pen & ",IF(N(" & vEM & ")>0,1000*" & vB & "*" & vEM & "/" & vB1 & ",""""),IF(N(" & vPf & ")>0,1000*" & vPf & "*" & vB & ",""""))", "kN/ml"
+    r = r + 1: Ligne ws, r, "=IF(" & pen & ",""Palier ultime Pu = B.qc / " & ChrW(946) & "2"",""Palier " & "ultime Pu = pl*.B"")", "=IF(" & pen & ",IF(N(" & vEM & ")>0,1000*" & vB & "*" & vEM & "/" & vB2 & ",""""),IF(N(" & vPl & ")>0,1000*" & vPl & "*" & vB & ",""""))", "kN/ml"
     r = r + 1: Ligne ws, r, "Longueur de transfert l0 = (4 EI / Es)^(1/4)", "=IF(OR(" & vEs & "="""",N(" & vEs & ")=0),"""",(4*" & vEI & "/(" & vEs & "*1000))^0.25)", "m": vl0 = "$D$" & r
     r = r + 1: Ligne ws, r, ChrW(955) & " = 1 / l0", "=IF(N(" & vl0 & ")<=0,"""",1/" & vl0 & ")", "1/m": vLam = "$D$" & r
     r = r + 1: Ligne ws, r, "Profondeur réelle du micropieu D", IIf(cDr > 0, "=N(" & CALCUL & wc.Cells(ci, cDr).Address & ")", "=N(" & CALCUL & "$D$20)"), "m": vD = "$D$" & r

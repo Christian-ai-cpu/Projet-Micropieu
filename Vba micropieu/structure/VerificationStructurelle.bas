@@ -16,9 +16,11 @@ Private Const COUL_ALERTE As Long = 192            ' RGB(192, 0, 0) : messages �
 '         « Calcul Portance ») : diamètre du pieu foré (Phi retenu ou autre
 '         valeur saisie), enrobage et protection par le coulis (c >= 5 cm, C > 500
 '         kg/m3, E/C < 0,5 : pas de corrosion), rayon de corrosion, armature après
-'         corrosion, I, EI, EM et alpha (ou qc et beta), rho, module linéique Es de
-'         Ménard (6 EM / [4/3 (2,65)^alpha + alpha] ou beta qc / 2), Pf = B qc / beta1 et
-'         Pu = B qc / beta2 (pénétrométrique), l0 = (4 EI / Es)^(1/4), lambda,
+'         corrosion, I, EI, EM et alpha (ou qc et beta), rho, module de
+'         réaction Kf (EM 18 rho / [4 (2,65 rho)^alpha + 3 alpha rho] ou beta qc / 2),
+'         Es = Kf (longue durée) ou 2 Kf (courte durée), ou 2 G0 / 4 G0 si G0 saisi,
+'         paliers Pf et Pu (pf* B, pl* B ou B qc / beta1, B qc / beta2),
+'         l0 = (4 EI / Es)^(1/4), lambda,
 '         profondeur réelle D, x = D / l0, inclinaison et angle
 '   dessous : butée des terres sur l'ancrage (h = hauteur des agglos béton plein +
 '         profondeur de fondation, ligne du mur du soubassement de la descente de charges,
@@ -40,8 +42,8 @@ Private Const COUL_ALERTE As Long = 192            ' RGB(192, 0, 0) : messages �
 Private Const NOM_FEUILLE As String = "Vérification structurelle"
 Private Const DONNEES As String = "'Données du projet'!"
 ' Intitulés des saisies conservées quand la feuille est recréée
-Private Const LIB_BETA1 As String = "Coefficient bêta 1 (tableau en annexe, à saisir)"
-Private Const LIB_BETA2 As String = "Coefficient bêta 2 (tableau en annexe, à saisir)"
+Private Const LIB_PF As String = "Pression de fluage nette pf* de la couche molle (à saisir)"
+Private Const LIB_G0 As String = "Module de cisaillement initial G0 (PAF, facultatif)"
 Private Const LIB_AUTRE As String = "Autre diamètre (à saisir, vide : " & "Phi retenu)"
 Private Const LIB_PAS As String = "Pas de calcul dz (à saisir)"
 Private Const LIB_LIBRE As String = "Condition en tête"
@@ -92,7 +94,8 @@ Public Sub CreerVerificationStructurelle()
     Dim vEx As String, vPas As String, pasZ As Variant, hF As Variant, nbC As Long, rA As Long
     Dim vDur As String
     Dim vBut As String, rV As Long, calcY As Boolean, v As Variant
-    Dim lMat As Long, t As String, beta1 As Variant, beta2 As Variant, vB1 As String, vB2 As String
+    Dim lMat As Long, t As String, pfS As Variant, g0S As Variant, vB1 As String, vB2 As String
+    Dim vPl As String, vPf As String, vG0 As String
     Dim libre As Variant, cTal As Long, fH0 As String, fM0 As String
 
     Application.ScreenUpdating = False
@@ -117,8 +120,8 @@ Public Sub CreerVerificationStructurelle()
         Set ws = ActiveWorkbook.Worksheets.Add(After:=ActiveWorkbook.Worksheets(ActiveWorkbook.Worksheets.Count))
         ws.Name = NOM_FEUILLE
     End If
-    beta1 = LireValeur(ws, LIB_BETA1)          ' beta1, beta2 (CPT) saisis, conservés
-    beta2 = LireValeur(ws, LIB_BETA2)
+    pfS = LireValeur(ws, LIB_PF)               ' pf* et G0 saisis, conservés
+    g0S = LireValeur(ws, LIB_G0)
     autre = LireValeur(ws, LIB_AUTRE)          ' saisies conservées : autre diamètre,
     pasZ = LireValeur(ws, LIB_PAS)             ' pas de calcul dz du profil
     libre = LireValeur(ws, LIB_LIBRE)          ' condition en tête (libre ou encastré)
@@ -303,29 +306,54 @@ Public Sub CreerVerificationStructurelle()
     r = r + 1: Ligne ws, r, "Diamètre de référence B0", "=" & b0, "m": vB0 = "$D$" & r
     r = r + 1: Ligne ws, r, ChrW(961) & " = max(B / B0 ; 1)", "=IF(" & vB0 & "<=0,"""",MAX(" & vB & "/" & vB0 & ",1))", _
         "": vRho = "$D$" & r
-    ' Es = k x B (Ménard) : pressiométrique 6 EM / [4/3 (2,65)^alpha + alpha] si B <= B0
-    ' (indépendant de B), 6 EM / [4/3 (B0/B)(2,65 B/B0)^alpha + alpha] si B > B0 (rho =
-    ' max(B/B0 ; 1)) ; pénétrométrique : Es = beta qc / 2
+    ' Courbe de réaction (Frank, Calcul des fondations superficielles et profondes,
+    ' § 3.3.3 ; NF P94-262) :
+    '   pressiométrique : Kf = EM 18 rho / [4 (2,65 rho)^alpha + 3 alpha rho], rho =
+    '   max(B/B0 ; 1), B0 = 0,60 m ; Pf = pf* B, Pu = pl* B ;
+    '   pénétrométrique (CPT) : Kf = beta qc / 2, Pf = B qc / beta1, Pu = B qc / beta2
+    '   (tableau 24 : argileux 12 / 5 / 3,5 ; intermédiaires 7,5 / 10 / 6 ; sableux,
+    '   craie et marne 4,5 / 13 / 8) ;
+    '   Es = Kf (charges de longue durée), Es = 2 Kf (courte durée) ; si le module de
+    '   cisaillement G0 (PAF) est saisi : Es = 2 G0 (longue durée), 4 G0 (courte durée)
     r = r + 1: Ligne ws, r, "Type de sollicitation", "=" & sol, ""
-    x = "6 EM / [4/3 (2,65)^" & ChrW(945) & " + " & ChrW(945) & "] (B " & ChrW(8804) & " B0 = 0,60 m, " & _
-        "indépendant de B) ; 6 EM / [4/3 (B0/B)(2,65 B/B0)^" & ChrW(945) & " + " & ChrW(945) & "] (B > B0)"
-    r = r + 1: Ligne ws, r, "=IF(" & pen & ",""Module linéique de mobilisation de la pression frontale Es = " & _
-        ChrW(946) & ".qc / 2"",""Module linéique de mobilisation de la pression frontale Es = " & x & """)", _
-        "=IF(OR(N(" & vEM & ")<=0," & vRho & "=""""),"""",IF(" & pen & "," & vAl & "*" & vEM & _
-        "/2,6*" & vEM & "/(4/3*(2.65*" & vRho & ")^" & vAl & "/" & vRho & "+" & vAl & ")))", "MPa": _
-        vEs = "$D$" & r
-    ' Pénétrométrique : pressions frontales de fluage Pf = B qc / beta1 et limite
-    ' Pu = B qc / beta2 (kN/ml), beta1 et beta2 saisis (tableau en annexe)
-    r = r + 1: Ligne ws, r, LIB_BETA1, "", "": vB1 = "$D$" & r
-    If IsNumeric(beta1) And Not IsEmpty(beta1) Then ws.Range("D" & r).Value = beta1
+    r = r + 1: Ligne ws, r, "Durée des charges (« Données du projet »)", _
+        "=IF(" & DONNEES & "$D$" & lp + 23 & "=""Courte durée"",""Courte durée"",""Longue durée"")", "": _
+        vDur = "$D$" & r
+    ' beta1 et beta2 (tableau 24) selon la nature du sol de la couche molle
+    r = r + 1: Ligne ws, r, "=IF(" & pen & ",""" & ChrW(946) & "1 (tableau 24, selon la nature du sol)"",""" & _
+        ChrW(946) & "1 (pénétrométrique seulement)"")", "=IF(" & pen & ",IF(OR(" & nat & "=""Tourbe""," & nat & _
+        "=""Argile""),5,IF(" & nat & "=""Limon"",10,13)),""-"")", "": vB1 = "$D$" & r
+    r = r + 1: Ligne ws, r, "=IF(" & pen & ",""" & ChrW(946) & "2 (tableau 24, selon la nature du sol)"",""" & _
+        ChrW(946) & "2 (pénétrométrique seulement)"")", "=IF(" & pen & ",IF(OR(" & nat & "=""Tourbe""," & nat & _
+        "=""Argile""),3.5,IF(" & nat & "=""Limon"",6,8)),""-"")", "": vB2 = "$D$" & r
+    x = "EM.18" & ChrW(961) & " / [4(2,65" & ChrW(961) & ")^" & ChrW(945) & " + 3" & ChrW(945) & ChrW(961) & "]"
+    r = r + 1: Ligne ws, r, "=IF(" & pen & ",""Module de réaction Kf = " & ChrW(946) & ".qc / 2"",""Module de " & _
+        "réaction Kf = " & x & """)", "=IF(OR(N(" & vEM & ")<=0," & vRho & "=""""),"""",IF(" & pen & "," & _
+        vAl & "*" & vEM & "/2," & vEM & "*18*" & vRho & "/(4*(2.65*" & vRho & ")^" & vAl & "+3*" & vAl & "*" & _
+        vRho & ")))", "MPa": vKf = "$D$" & r
+    ' Module de cisaillement G0 (pressiomètre autoforeur PAF), facultatif
+    r = r + 1: Ligne ws, r, LIB_G0, "", "MPa": vG0 = "$D$" & r
+    If IsNumeric(g0S) And Not IsEmpty(g0S) Then ws.Range("D" & r).Value = g0S
     ws.Range("D" & r).Interior.Color = COUL_SAISIE
-    r = r + 1: Ligne ws, r, LIB_BETA2, "", "": vB2 = "$D$" & r
-    If IsNumeric(beta2) And Not IsEmpty(beta2) Then ws.Range("D" & r).Value = beta2
+    r = r + 1: Ligne ws, r, "=IF(N(" & vG0 & ")>0,IF(" & vDur & "=""Longue durée"",""Module Es = 2 G0 (longue " & _
+        "durée)"",""Module Es = 4 G0 (courte durée)""),IF(" & vDur & "=""Longue durée"",""Module Es = Kf " & _
+        "(longue durée)"",""Module Es = 2 Kf (courte durée)""))", "=IF(N(" & vG0 & ")>0,IF(" & vDur & _
+        "=""Longue durée"",2,4)*" & vG0 & ",IF(" & vKf & "="""","""",IF(" & vDur & "=""Longue durée"",1,2)*" & _
+        vKf & "))", "MPa": vEs = "$D$" & r
+    ' Paliers de fluage et ultime de la courbe de réaction (kN/ml)
+    r = r + 1: Ligne ws, r, LIB_PF, "", "MPa": vPf = "$D$" & r
+    If IsNumeric(pfS) And Not IsEmpty(pfS) Then ws.Range("D" & r).Value = pfS
     ws.Range("D" & r).Interior.Color = COUL_SAISIE
-    r = r + 1: Ligne ws, r, "Pression frontale de fluage Pf = B.qc / " & ChrW(946) & "1 (pénétrométrique)", _
-        "=IF(AND(" & pen & ",N(" & vB1 & ")>0),1000*" & vB & "*" & vEM & "/" & vB1 & ","""")", "kN/ml"
-    r = r + 1: Ligne ws, r, "Pression frontale limite Pu = B.qc / " & ChrW(946) & "2 (pénétrométrique)", _
-        "=IF(AND(" & pen & ",N(" & vB2 & ")>0),1000*" & vB & "*" & vEM & "/" & vB2 & ","""")", "kN/ml"
+    r = r + 1: Ligne ws, r, "Pression limite nette pl* de la couche molle (« Données du projet »)", _
+        "=IFERROR(INDEX(" & DONNEES & "$G$" & LIGNE_COUCHES & ":$G$" & LIGNE_COUCHES + MAX_COUCHES - 1 & _
+        ",MATCH(""Oui""," & DONNEES & "$M$" & LIGNE_COUCHES & ":$M$" & LIGNE_COUCHES + MAX_COUCHES - 1 & _
+        ",0)),"""")", "MPa": vPl = "$D$" & r
+    r = r + 1: Ligne ws, r, "=IF(" & pen & ",""Palier de fluage Pf = B.qc / " & ChrW(946) & "1"",""Palier de " & _
+        "fluage Pf = pf*.B"")", "=IF(" & pen & ",IF(N(" & vEM & ")>0,1000*" & vB & "*" & vEM & "/" & vB1 & _
+        ",""""),IF(N(" & vPf & ")>0,1000*" & vPf & "*" & vB & ",""""))", "kN/ml"
+    r = r + 1: Ligne ws, r, "=IF(" & pen & ",""Palier ultime Pu = B.qc / " & ChrW(946) & "2"",""Palier " & _
+        "ultime Pu = pl*.B"")", "=IF(" & pen & ",IF(N(" & vEM & ")>0,1000*" & vB & "*" & vEM & "/" & vB2 & _
+        ",""""),IF(N(" & vPl & ")>0,1000*" & vPl & "*" & vB & ",""""))", "kN/ml"
     r = r + 1: Ligne ws, r, "Longueur de transfert l0 = (4 EI / Es)^(1/4)", "=IF(OR(" & vEs & "="""",N(" & vEs & _
         ")=0),"""",(4*" & vEI & "/(" & vEs & "*1000))^0.25)", "m": vl0 = "$D$" & r
     r = r + 1: Ligne ws, r, ChrW(955) & " = 1 / l0", "=IF(N(" & vl0 & ")<=0,"""",1/" & vl0 & ")", "1/m": vLam = "$D$" & r
