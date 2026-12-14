@@ -1,3 +1,0 @@
-Private Sub Worksheet_Change(ByVal Target As Range)
-    ChangementDonnees Me, Target
-End Sub
