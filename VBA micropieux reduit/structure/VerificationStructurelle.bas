@@ -421,7 +421,7 @@ Public Sub CreerVerificationStructurelle()
     ws.Range("B" & r + 3 & ":D" & r + 3).Value = Array("Butée des terres reprise par le micropieu", "Bp", "Bp = " & ChrW(931) & "Bp,i x L")
     ws.Range("B" & r + 4 & ":D" & r + 4).Value = Array("Effort horizontal en tête", "H0", "tableau des efforts en tête (H0 = Nc x sin " & ChrW(945) & " + H talus)")
     ws.Range("B" & r + 5 & ":D" & r + 5).Value = Array("Rapport effort horizontal / butée", "H0 / Bp", "Condition : H0 " & ChrW(8804) & " Bp (H0 / Bp " & ChrW(8804) & " 1) ; « - » si Bp = 0")
-    ws.Range("B" & r + 6 & ":D" & r + 6).Value = Array("Vérification", "", "H0 = 0 ou H0 " & ChrW(8804) & " Bp : calcul non nécessaire ; Bp = 0 avec H0 non nul, ou H0 > Bp : " & "butée insuffisante, calcul de Y, T et M du micropieu")
+    ws.Range("B" & r + 6 & ":D" & r + 6).Value = Array("Vérification", "", "H0 = 0 ou H0 " & ChrW(8804) & " Bp : calcul non nécessaire ; Bp = 0 avec H0 non nul : calcul du " & "micropieu ; H0 > Bp : butée insuffisante, calcul du micropieu (Y, T et M)")
     ws.Range("I" & r + 1 & ":I" & r + 5).Value = Application.Transpose(Array("kN/ml", "m", "kN", "kN", ""))
     For k = 0 To 3
         cl = Chr(Asc("E") + k)
@@ -434,7 +434,7 @@ Public Sub CreerVerificationStructurelle()
         ws.Range(cl & r + 3).Formula = "=" & cl & r + 1 & "*" & cl & r + 2
         ws.Range(cl & r + 4).Formula = "=ABS(N(" & cl & "$" & rK + 2 & "))"
         ws.Range(cl & r + 5).Formula = "=IF(N(" & cl & r + 3 & ")>0," & cl & r + 4 & "/" & cl & r + 3 & ",IF(N(" & cl & r + 4 & ")=0,0,""-""))"
-        ws.Range(cl & r + 6).Formula = "=IF(N(" & cl & r + 4 & ")=0,""OK : calcul non nécessaire""," & "IF(N(" & cl & r + 3 & ")<=0,""Butée insuffisante : calcul du micropieu""," & "IF(N(" & cl & r + 4 & ")>N(" & cl & r + 3 & "),""Butée insuffisante : calcul du micropieu""," & """OK : calcul non nécessaire"")))"
+        ws.Range(cl & r + 6).Formula = "=IF(N(" & cl & r + 4 & ")=0,""OK : calcul non nécessaire""," & "IF(N(" & cl & r + 3 & ")<=0,""Calcul du micropieu""," & "IF(N(" & cl & r + 4 & ")>N(" & cl & r + 3 & "),""Butée insuffisante : calcul du micropieu""," & """OK : calcul non nécessaire"")))"
     Next k
     With ws.Range("B" & r & ":I" & r + 6)
         .Borders.LineStyle = xlContinuous

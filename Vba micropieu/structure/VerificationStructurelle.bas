@@ -611,7 +611,7 @@ Public Sub CreerVerificationStructurelle()
     ' du micropieu (butée totale par mètre linéaire x plus grande largeur de mur reprise
     ' par le micropieu), pour chaque combinaison :
     '   H0 = 0                      : calcul non nécessaire ;
-    '   Bp = 0 et H0 non nul        : butée insuffisante, calcul du micropieu ;
+    '   Bp = 0 et H0 non nul        : calcul du micropieu ;
     '   Bp non nul et H0 non nul    : H0 > Bp -> butée insuffisante, calcul du micropieu ;
     '                                 H0 <= Bp -> calcul non nécessaire.
     ' Calcul de Y, T et M du micropieu seulement si une combinaison le demande. ---
@@ -638,8 +638,8 @@ Public Sub CreerVerificationStructurelle()
     ws.Range("B" & r + 5 & ":D" & r + 5).Value = Array("Rapport effort horizontal / butée", "H0 / Bp", _
         "Condition : H0 " & ChrW(8804) & " Bp (H0 / Bp " & ChrW(8804) & " 1) ; « - » si Bp = 0")
     ws.Range("B" & r + 6 & ":D" & r + 6).Value = Array("Vérification", "", _
-        "H0 = 0 ou H0 " & ChrW(8804) & " Bp : calcul non nécessaire ; Bp = 0 avec H0 non nul, ou H0 > Bp : " & _
-        "butée insuffisante, calcul de Y, T et M du micropieu")
+        "H0 = 0 ou H0 " & ChrW(8804) & " Bp : calcul non nécessaire ; Bp = 0 avec H0 non nul : calcul du " & _
+        "micropieu ; H0 > Bp : butée insuffisante, calcul du micropieu (Y, T et M)")
     ws.Range("I" & r + 1 & ":I" & r + 5).Value = Application.Transpose(Array("kN/ml", "m", "kN", "kN", ""))
     For k = 0 To 3
         cl = Chr(Asc("E") + k)
@@ -656,10 +656,10 @@ Public Sub CreerVerificationStructurelle()
         ' Rapport H0 / Bp (« - » si la butée est nulle)
         ws.Range(cl & r + 5).Formula = "=IF(N(" & cl & r + 3 & ")>0," & cl & r + 4 & "/" & cl & r + 3 & _
             ",IF(N(" & cl & r + 4 & ")=0,0,""-""))"
-        ' H0 nul : non nécessaire ; butée nulle et H0 non nul : insuffisante ; sinon H0 > Bp :
+        ' H0 nul : non nécessaire ; butée nulle et H0 non nul : calcul du micropieu ; sinon H0 > Bp :
         ' insuffisante, H0 <= Bp : non nécessaire
         ws.Range(cl & r + 6).Formula = "=IF(N(" & cl & r + 4 & ")=0,""OK : calcul non nécessaire""," & _
-            "IF(N(" & cl & r + 3 & ")<=0,""Butée insuffisante : calcul du micropieu""," & _
+            "IF(N(" & cl & r + 3 & ")<=0,""Calcul du micropieu""," & _
             "IF(N(" & cl & r + 4 & ")>N(" & cl & r + 3 & "),""Butée insuffisante : calcul du micropieu""," & _
             """OK : calcul non nécessaire"")))"
     Next k
