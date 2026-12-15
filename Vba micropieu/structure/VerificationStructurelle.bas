@@ -31,7 +31,7 @@ Private Const COUL_ALERTE As Long = 192            ' RGB(192, 0, 0) : messages �
 '         symboles et formules ;
 '         vérification de la résistance frontale de la fondation : H0 / Bp par
 '         combinaison (Bp = butée totale x plus grande largeur de mur du micropieu) ;
-'         si H0 / Bp < 1 pour toutes les combinaisons, profil Y, T, M et graphiques
+'         si H0 nul ou H0 <= Bp pour toutes les combinaisons, profil Y, T, M et graphiques
 '         non calculés ;
 '         profil le long du micropieu par pas de calcul dz (saisi) : z, pas, Y, T et M
 '         de chaque combinaison, graphiques Y, T, M sous le profil, puis vérification de
@@ -609,8 +609,12 @@ Public Sub CreerVerificationStructurelle()
     ' --- Vérification de la résistance frontale de la fondation : effort horizontal en
     ' tête H0 de chaque combinaison comparé à la butée des terres reprise par l'ancrage
     ' du micropieu (butée totale par mètre linéaire x plus grande largeur de mur reprise
-    ' par le micropieu). Rapport H0 / Bp < 1 pour toutes les combinaisons : la butée reprend
-    ' l'effort horizontal, le calcul de Y, T et M du micropieu n'est pas nécessaire. ---
+    ' par le micropieu), pour chaque combinaison :
+    '   H0 = 0                      : calcul non nécessaire ;
+    '   Bp = 0 et H0 non nul        : butée insuffisante, calcul du micropieu ;
+    '   Bp non nul et H0 non nul    : H0 > Bp -> butée insuffisante, calcul du micropieu ;
+    '                                 H0 <= Bp -> calcul non nécessaire.
+    ' Calcul de Y, T et M du micropieu seulement si une combinaison le demande. ---
     etape = "résistance frontale de la fondation"
     rV = rK + 9
     With ws.Range("A" & rV)
@@ -632,9 +636,10 @@ Public Sub CreerVerificationStructurelle()
     ws.Range("B" & r + 4 & ":D" & r + 4).Value = Array("Effort horizontal en tête", "H0", _
         "tableau des efforts en tête (H0 = Nc x sin " & ChrW(945) & " + H talus)")
     ws.Range("B" & r + 5 & ":D" & r + 5).Value = Array("Rapport effort horizontal / butée", "H0 / Bp", _
-        "Condition : H0 / Bp < 1")
+        "Condition : H0 " & ChrW(8804) & " Bp (H0 / Bp " & ChrW(8804) & " 1) ; « - » si Bp = 0")
     ws.Range("B" & r + 6 & ":D" & r + 6).Value = Array("Vérification", "", _
-        "H0 / Bp < 1 : la butée reprend l'effort horizontal ; sinon calcul de Y, T et M du micropieu")
+        "H0 = 0 ou H0 " & ChrW(8804) & " Bp : calcul non nécessaire ; Bp = 0 avec H0 non nul, ou H0 > Bp : " & _
+        "butée insuffisante, calcul de Y, T et M du micropieu")
     ws.Range("I" & r + 1 & ":I" & r + 5).Value = Application.Transpose(Array("kN/ml", "m", "kN", "kN", ""))
     For k = 0 To 3
         cl = Chr(Asc("E") + k)
@@ -648,10 +653,15 @@ Public Sub CreerVerificationStructurelle()
         End If
         ws.Range(cl & r + 3).Formula = "=" & cl & r + 1 & "*" & cl & r + 2
         ws.Range(cl & r + 4).Formula = "=ABS(N(" & cl & "$" & rK + 2 & "))"
+        ' Rapport H0 / Bp (« - » si la butée est nulle)
         ws.Range(cl & r + 5).Formula = "=IF(N(" & cl & r + 3 & ")>0," & cl & r + 4 & "/" & cl & r + 3 & _
-            ",IF(N(" & cl & r + 4 & ")=0,0,""""))"
-        ws.Range(cl & r + 6).Formula = "=IF(" & cl & r + 5 & "="""",""Butée nulle : calcul du micropieu""," & _
-            "IF(" & cl & r + 5 & "<1,""OK : calcul non nécessaire"",""Butée insuffisante : calcul du micropieu""))"
+            ",IF(N(" & cl & r + 4 & ")=0,0,""-""))"
+        ' H0 nul : non nécessaire ; butée nulle et H0 non nul : insuffisante ; sinon H0 > Bp :
+        ' insuffisante, H0 <= Bp : non nécessaire
+        ws.Range(cl & r + 6).Formula = "=IF(N(" & cl & r + 4 & ")=0,""OK : calcul non nécessaire""," & _
+            "IF(N(" & cl & r + 3 & ")<=0,""Butée insuffisante : calcul du micropieu""," & _
+            "IF(N(" & cl & r + 4 & ")>N(" & cl & r + 3 & "),""Butée insuffisante : calcul du micropieu""," & _
+            """OK : calcul non nécessaire"")))"
     Next k
     With ws.Range("B" & r & ":I" & r + 6)
         .Borders.LineStyle = xlContinuous
@@ -672,16 +682,15 @@ Public Sub CreerVerificationStructurelle()
         .Delete
         .Add(xlTextString, String:="calcul du micropieu", TextOperator:=xlContains).Font.Color = COUL_ALERTE
     End With
-    ' Décision : calcul de Y, T et M seulement si une combinaison a H0 / Bp >= 1
+    ' Décision : calcul de Y, T et M seulement si une combinaison demande le calcul du
+    ' micropieu (butée nulle avec H0 non nul, ou H0 > Bp)
     ws.Calculate
     calcY = False
     For k = 0 To 3
-        v = ws.Cells(r + 5, 5 + k).Value
+        v = ws.Cells(r + 6, 5 + k).Value
         If IsError(v) Then
             calcY = True
-        ElseIf Not IsNumeric(v) Or IsEmpty(v) Or CStr(v) = "" Then
-            calcY = True
-        ElseIf CDbl(v) >= 1 Then
+        ElseIf InStr(1, CStr(v), "calcul du micropieu", vbTextCompare) > 0 Then
             calcY = True
         End If
     Next k
@@ -689,8 +698,8 @@ Public Sub CreerVerificationStructurelle()
     If Not calcY Then
         With ws.Range("B" & rF + 2 & ":I" & rF + 2)
             .Merge
-            .Value = "H0 / Bp < 1 pour toutes les combinaisons : la butée des terres sur l'ancrage reprend " & _
-                "l'effort horizontal en tête ; le calcul des déplacements Y, de l'effort tranchant T et du " & _
+            .Value = "H0 nul ou H0 " & ChrW(8804) & " Bp pour toutes les combinaisons : la butée des terres " & _
+                "sur l'ancrage reprend l'effort horizontal en tête ; le calcul des déplacements Y, de l'effort tranchant T et du " & _
                 "moment M du micropieu n'est pas nécessaire."
             .Font.Bold = True
             .Font.Color = COUL_TITRE
