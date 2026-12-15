@@ -991,7 +991,7 @@ End Function
 Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
     Dim co As ChartObject, j As Long, g As Long, n As Long, d As Long, f As String
     Dim lg As Double, ht As Double, x0 As Double, y0 As Double, zMax As Double
-    Dim reco As Variant, rz As Range, rc As Range, ecran As Boolean
+    Dim reco As Variant, rz As Range, rc As Range, ecran As Boolean, sh As Shape
     Dim combis As Variant, colC As Variant, symC As Variant, coul As Variant
     d = k * BLOC_PROFIL
     n = NbPas(ws)
@@ -1019,7 +1019,17 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
     f = "'" & Replace(ws.Name, "'", "''") & "'!"
     ecran = Application.ScreenUpdating
     Application.ScreenUpdating = True
-    Set co = ws.ChartObjects.Add(x0, y0, lg, ht)
+    Set sh = Nothing
+    On Error Resume Next
+    Set sh = ws.Shapes.AddChart2(240, xlXYScatterSmoothNoMarkers, x0, y0, lg, ht)
+    If sh Is Nothing Then Set sh = ws.Shapes.AddChart(xlXYScatterSmoothNoMarkers, x0, y0, lg, ht)
+    On Error GoTo 0
+    If sh Is Nothing Then
+        Set co = ws.ChartObjects.Add(x0, y0, lg, ht)
+        co.Chart.ChartType = xlXYScatterSmoothNoMarkers
+    Else
+        Set co = ws.ChartObjects(sh.Name)
+    End If
     co.Placement = xlFreeFloating
     With co.Chart
         Do While .SeriesCollection.Count > 0
@@ -1029,7 +1039,9 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
             Set rc = ws.Range(ws.Cells(LIGNE_PROFIL, colC(g) + d), ws.Cells(LIGNE_PROFIL + n - 1, colC(g) + d))
             .SeriesCollection.NewSeries.Formula = "=SERIES(""" & combis(g) & " - " & symC(g) & """," & f & rc.Address & "," & f & rz.Address & "," & g + 1 & ")"
         Next g
-        .ChartType = xlXYScatterSmoothNoMarkers
+        For j = 1 To .SeriesCollection.Count
+            .SeriesCollection(j).ChartType = xlXYScatterSmoothNoMarkers
+        Next j
         .PlotVisibleOnly = False
         If .SeriesCollection.Count = 0 Then
             Application.ScreenUpdating = ecran
@@ -1052,7 +1064,7 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
             .ReversePlotOrder = True
             .MinimumScale = 0
             If zMax > 0 Then .MaximumScale = zMax
-            .TickLabels.NumberFormat = """-""0.0;""-""0.0;0.0"
+            .TickLabels.NumberFormat = "0.0"
             .HasMajorGridlines = True
             .HasMinorGridlines = True
             .MajorGridlines.Format.Line.ForeColor.RGB = RGB(166, 166, 166)

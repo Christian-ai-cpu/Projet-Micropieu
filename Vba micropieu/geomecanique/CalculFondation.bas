@@ -1499,15 +1499,15 @@ End Function
 ' k x BLOC_PROFIL colonnes), à droite de ce tableau : un seul graphique avec la
 ' résistance en compression de chaque combinaison (Rc;cr,d ELS caractéristique et quasi
 ' permanent, Rc,d ELU fondamental et accidentel) en abscisse, profondeur z en
-' ordonnée, croissante vers le bas et graduée
-' en négatif, jusqu'à la plus grande des profondeurs (dernier pas du tableau,
+' ordonnée, croissante vers le bas (valeurs positives), jusqu'à la plus grande des
+' profondeurs (dernier pas du tableau,
 ' profondeur de reconnaissance), avec quadrillage. Les courbes renvoient directement
 ' aux plages du tableau (une ligne par pas) ; les graphiques sont recréés avec la
 ' feuille quand le nombre de pas change.
 Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
     Dim co As ChartObject, j As Long, g As Long, n As Long, d As Long, f As String
     Dim lg As Double, ht As Double, x0 As Double, y0 As Double, zMax As Double
-    Dim reco As Variant, rz As Range, rc As Range, ecran As Boolean
+    Dim reco As Variant, rz As Range, rc As Range, ecran As Boolean, sh As Shape
     Dim combis As Variant, colC As Variant, symC As Variant, coul As Variant
     d = k * BLOC_PROFIL
     n = NbPas(ws)                            ' une ligne par pas de calcul
@@ -1541,7 +1541,20 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
     ' Graphiques créés avec l'affichage actif (sinon Excel peut ignorer les courbes)
     ecran = Application.ScreenUpdating
     Application.ScreenUpdating = True
-    Set co = ws.ChartObjects.Add(x0, y0, lg, ht)
+    ' Graphique créé directement en nuage de points (XY) : créé d'abord en histogramme
+    ' (type par défaut), toutes les courbes prendraient les mêmes abscisses (étiquettes
+    ' de catégories communes) et se superposeraient
+    Set sh = Nothing
+    On Error Resume Next
+    Set sh = ws.Shapes.AddChart2(240, xlXYScatterSmoothNoMarkers, x0, y0, lg, ht)
+    If sh Is Nothing Then Set sh = ws.Shapes.AddChart(xlXYScatterSmoothNoMarkers, x0, y0, lg, ht)
+    On Error GoTo 0
+    If sh Is Nothing Then
+        Set co = ws.ChartObjects.Add(x0, y0, lg, ht)
+        co.Chart.ChartType = xlXYScatterSmoothNoMarkers
+    Else
+        Set co = ws.ChartObjects(sh.Name)
+    End If
     co.Placement = xlFreeFloating
     With co.Chart
         Do While .SeriesCollection.Count > 0
@@ -1553,7 +1566,9 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
             .SeriesCollection.NewSeries.Formula = "=SERIES(""" & combis(g) & " - " & symC(g) & """," & _
                 f & rc.Address & "," & f & rz.Address & "," & g + 1 & ")"
         Next g
-        .ChartType = xlXYScatterSmoothNoMarkers
+        For j = 1 To .SeriesCollection.Count
+            .SeriesCollection(j).ChartType = xlXYScatterSmoothNoMarkers
+        Next j
         .PlotVisibleOnly = False              ' courbes tracées même si des lignes sont masquées
         If .SeriesCollection.Count = 0 Then
             Application.ScreenUpdating = ecran
@@ -1576,13 +1591,12 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
                 .Format.Line.Weight = 3
             End With
         Next j
-        ' Profondeur croissante vers le bas, graduations affichées en négatif
-        ' (-2,0 ; -4,0...) ; quadrillage sur les deux axes
+        ' Profondeur positive, croissante vers le bas ; quadrillage sur les deux axes
         With .Axes(xlValue)
             .ReversePlotOrder = True
             .MinimumScale = 0
             If zMax > 0 Then .MaximumScale = zMax
-            .TickLabels.NumberFormat = """-""0.0;""-""0.0;0.0"
+            .TickLabels.NumberFormat = "0.0"
             .HasMajorGridlines = True
             .HasMinorGridlines = True
             .MajorGridlines.Format.Line.ForeColor.RGB = RGB(166, 166, 166)
