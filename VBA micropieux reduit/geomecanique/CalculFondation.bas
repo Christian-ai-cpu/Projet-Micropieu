@@ -1040,7 +1040,7 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
             If IsNumeric(reco) And Not IsEmpty(reco) Then
                 If Abs(reco) > 0 Then .MaximumScale = Abs(reco)
             End If
-            .TickLabels.NumberFormat = """-""0.0;""-""0.0;0"
+            .TickLabels.NumberFormat = "0.0"
             .HasMajorGridlines = True
             .HasMinorGridlines = True
             .MajorGridlines.Format.Line.ForeColor.RGB = RGB(166, 166, 166)

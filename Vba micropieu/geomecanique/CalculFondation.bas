@@ -1497,7 +1497,7 @@ End Function
 ' le tableau par pas de calcul du diamètre Bk (k = 0 à NB_DIAMETRES - 1, tableau de Bk
 ' décalé de k x BLOC_PROFIL colonnes), à droite de ce tableau : Rc;cr,d ELS
 ' caractéristique, Rc;cr,d ELS quasi permanent, Rc,d ELU fondamental et accidentel en
-' abscisse, profondeur z en ordonnée, croissante vers le bas et graduée en négatif,
+' abscisse, profondeur z en ordonnée, croissante vers le bas (valeurs positives),
 ' jusqu'à la profondeur de reconnaissance, avec quadrillage. Les séries renvoient
 ' directement aux plages du tableau (une ligne par pas) ; le graphique est recréé avec
 ' la feuille quand le nombre de pas change.
@@ -1558,15 +1558,15 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
                 .Format.Line.ForeColor.RGB = Choose(j, 5898259, 11371036, 8964355, 8139520)  ' charte
             End With
         Next j
-        ' Profondeur croissante vers le bas, de 0 à la profondeur de reconnaissance,
-        ' graduations affichées en négatif (-1, -2, ...) ; quadrillage sur les deux axes
+        ' Profondeur positive, croissante vers le bas, de 0 à la profondeur de
+        ' reconnaissance ; quadrillage sur les deux axes
         With .Axes(xlValue)
             .ReversePlotOrder = True
             .MinimumScale = 0
             If IsNumeric(reco) And Not IsEmpty(reco) Then
                 If Abs(reco) > 0 Then .MaximumScale = Abs(reco)
             End If
-            .TickLabels.NumberFormat = """-""0.0;""-""0.0;0"
+            .TickLabels.NumberFormat = "0.0"
             .HasMajorGridlines = True
             .HasMinorGridlines = True
             .MajorGridlines.Format.Line.ForeColor.RGB = RGB(166, 166, 166)
