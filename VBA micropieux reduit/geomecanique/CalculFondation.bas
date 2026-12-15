@@ -990,7 +990,8 @@ Private Function Ad(ws As Worksheet, r As Long, c As Long) As String
 End Function
 Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
     Dim co As ChartObject, j As Long, cols As Variant, noms As Variant, n As Long
-    Dim d As Long, lg As Double, reco As Variant, rz As Range, rc As Range
+    Dim d As Long, lg As Double, reco As Variant, rz As Range, rc As Range, f As String
+    Dim ecran As Boolean
     d = k * BLOC_PROFIL
     n = NbPas(ws)
     If n < 1 Then n = 1
@@ -1004,25 +1005,27 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
         If lg > 620 Then lg = 620
         If lg < 300 Then lg = 300
     End If
+    ecran = Application.ScreenUpdating
+    Application.ScreenUpdating = True
     With ws.Cells(LIGNE_PROFIL - 3, 27 + d)
         Set co = ws.ChartObjects.Add(.Left, .Top, lg, 480)
     End With
     co.Placement = xlFreeFloating
+    f = "'" & Replace(ws.Name, "'", "''") & "'!"
     With co.Chart
-        .ChartType = xlXYScatterSmoothNoMarkers
-        .PlotVisibleOnly = False
         Do While .SeriesCollection.Count > 0
             .SeriesCollection(1).Delete
         Loop
         For j = 1 To 4
             Set rc = ws.Range(ws.Cells(LIGNE_PROFIL, cols(j) + d), ws.Cells(LIGNE_PROFIL + n - 1, cols(j) + d))
-            With .SeriesCollection.NewSeries
-                .Name = noms(j)
-                .XValues = rc
-                .Values = rz
-                .ChartType = xlXYScatterSmoothNoMarkers
-            End With
+            .SeriesCollection.NewSeries.Formula = "=SERIES(""" & noms(j) & """," & f & rc.Address & "," & f & rz.Address & "," & j & ")"
         Next j
+        .ChartType = xlXYScatterSmoothNoMarkers
+        .PlotVisibleOnly = False
+        If .SeriesCollection.Count = 0 Then
+            Application.ScreenUpdating = ecran
+            Err.Raise vbObjectError + 1, , "aucune courbe n'a pu être ajoutée au graphique (plages " & rz.Address & " et suivantes)"
+        End If
         .HasTitle = True
         .ChartTitle.Text = "Capacité portante en compression en fonction de la profondeur - " & "diamètre B" & k & " = " & Format(ws.Parent.Worksheets("Données du projet").Range("G" & LIGNE_PIEU + 9 + k).Value, "0.000") & " m"
         .HasLegend = True
@@ -1061,6 +1064,7 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
         End With
         On Error GoTo 0
     End With
+    Application.ScreenUpdating = ecran
 End Sub
 Private Sub RafraichirGraphiques(ws As Worksheet)
     Dim co As ChartObject
