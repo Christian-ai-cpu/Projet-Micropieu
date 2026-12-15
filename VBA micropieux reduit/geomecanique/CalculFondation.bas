@@ -992,14 +992,13 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
     Dim co As ChartObject, j As Long, g As Long, n As Long, d As Long, f As String
     Dim lg As Double, ht As Double, x0 As Double, y0 As Double, zMax As Double
     Dim reco As Variant, rz As Range, rc As Range, ecran As Boolean
-    Dim combis As Variant, colC As Variant, symC As Variant, symT As Variant, coul As Variant
+    Dim combis As Variant, colC As Variant, symC As Variant, coul As Variant
     d = k * BLOC_PROFIL
     n = NbPas(ws)
     If n < 1 Then n = 1
     combis = Array("ELS caractéristique", "ELS quasi permanent", "ELU fondamental", "ELU accidentel")
     colC = Array(18, 20, 22, 24)
     symC = Array("Rc;cr,d", "Rc;cr,d", "Rc,d", "Rc,d")
-    symT = Array("Rt;cr,d", "Rt;cr,d", "Rt,d", "Rt,d")
     coul = Array(5898259, 11371036, 8964355, 8139520)
     Set rz = ws.Range(ws.Cells(LIGNE_PROFIL, 3 + d), ws.Cells(LIGNE_PROFIL + n - 1, 3 + d))
     zMax = Application.WorksheetFunction.Max(rz)
@@ -1008,74 +1007,70 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
         If Abs(reco) > zMax Then zMax = Abs(reco)
     End If
     If zMax > 0 Then zMax = Application.WorksheetFunction.RoundUp(zMax, 0)
-    lg = 460
+    lg = 620
     If k < NB_DIAMETRES - 1 Then
-        lg = (ws.Cells(1, 2 + (k + 1) * BLOC_PROFIL).Left - ws.Cells(1, 27 + d).Left - 25) / 2
-        If lg > 460 Then lg = 460
-        If lg < 250 Then lg = 250
+        lg = ws.Cells(1, 2 + (k + 1) * BLOC_PROFIL).Left - ws.Cells(1, 27 + d).Left - 15
+        If lg > 620 Then lg = 620
+        If lg < 300 Then lg = 300
     End If
-    ht = 360
+    ht = 480
     x0 = ws.Cells(LIGNE_PROFIL - 3, 27 + d).Left
     y0 = ws.Cells(LIGNE_PROFIL - 3, 27 + d).Top
     f = "'" & Replace(ws.Name, "'", "''") & "'!"
     ecran = Application.ScreenUpdating
     Application.ScreenUpdating = True
-    For g = 0 To 3
-        Set co = ws.ChartObjects.Add(x0 + (g Mod 2) * (lg + 10), y0 + (g \ 2) * (ht + 10), lg, ht)
-        co.Placement = xlFreeFloating
-        With co.Chart
-            Do While .SeriesCollection.Count > 0
-                .SeriesCollection(1).Delete
-            Loop
-            For j = 0 To 1
-                Set rc = ws.Range(ws.Cells(LIGNE_PROFIL, colC(g) + j + d), ws.Cells(LIGNE_PROFIL + n - 1, colC(g) + j + d))
-                .SeriesCollection.NewSeries.Formula = "=SERIES(""" & IIf(j = 0, "Compression " & symC(g), "Traction " & symT(g)) & """," & f & rc.Address & "," & f & rz.Address & "," & j + 1 & ")"
-            Next j
-            .ChartType = xlXYScatterSmoothNoMarkers
-            .PlotVisibleOnly = False
-            If .SeriesCollection.Count = 0 Then
-                Application.ScreenUpdating = ecran
-                Err.Raise vbObjectError + 1, , "aucune courbe n'a pu être ajoutée au graphique " & combis(g) & " (plages " & rz.Address & " et suivantes)"
-            End If
+    Set co = ws.ChartObjects.Add(x0, y0, lg, ht)
+    co.Placement = xlFreeFloating
+    With co.Chart
+        Do While .SeriesCollection.Count > 0
+            .SeriesCollection(1).Delete
+        Loop
+        For g = 0 To 3
+            Set rc = ws.Range(ws.Cells(LIGNE_PROFIL, colC(g) + d), ws.Cells(LIGNE_PROFIL + n - 1, colC(g) + d))
+            .SeriesCollection.NewSeries.Formula = "=SERIES(""" & combis(g) & " - " & symC(g) & """," & f & rc.Address & "," & f & rz.Address & "," & g + 1 & ")"
+        Next g
+        .ChartType = xlXYScatterSmoothNoMarkers
+        .PlotVisibleOnly = False
+        If .SeriesCollection.Count = 0 Then
+            Application.ScreenUpdating = ecran
+            Err.Raise vbObjectError + 1, , "aucune courbe n'a pu être ajoutée au graphique (plages " & rz.Address & " et suivantes)"
+        End If
+        .HasTitle = True
+        .ChartTitle.Text = "Capacité portante en compression en fonction de la profondeur - diamètre B" & k & " = " & Format(ws.Parent.Worksheets("Données du projet").Range("G" & LIGNE_PIEU + 9 + k).Value, "0.000") & " m"
+        .HasLegend = True
+        .Legend.Position = xlLegendPositionBottom
+        On Error Resume Next
+        For j = 1 To .SeriesCollection.Count
+            With .SeriesCollection(j)
+                .Smooth = True
+                .MarkerStyle = xlMarkerStyleNone
+                .Format.Line.ForeColor.RGB = coul(j - 1)
+                .Format.Line.Weight = 3
+            End With
+        Next j
+        With .Axes(xlValue)
+            .ReversePlotOrder = True
+            .MinimumScale = 0
+            If zMax > 0 Then .MaximumScale = zMax
+            .TickLabels.NumberFormat = """-""0.0;""-""0.0;0.0"
+            .HasMajorGridlines = True
+            .HasMinorGridlines = True
+            .MajorGridlines.Format.Line.ForeColor.RGB = RGB(166, 166, 166)
+            .MinorGridlines.Format.Line.ForeColor.RGB = RGB(217, 217, 217)
             .HasTitle = True
-            .ChartTitle.Text = combis(g) & " - capacité portante en fonction de la profondeur - B" & k & " = " & Format(ws.Parent.Worksheets("Données du projet").Range("G" & LIGNE_PIEU + 9 + k).Value, "0.000") & " m"
-            .HasLegend = True
-            .Legend.Position = xlLegendPositionBottom
-            On Error Resume Next
-            .ChartTitle.Format.TextFrame2.TextRange.Font.Size = 11
-            For j = 1 To .SeriesCollection.Count
-                With .SeriesCollection(j)
-                    .Smooth = True
-                    .MarkerStyle = xlMarkerStyleNone
-                    .Format.Line.ForeColor.RGB = coul(g)
-                    .Format.Line.Weight = IIf(j = 1, 3, 2)
-                    .Format.Line.DashStyle = IIf(j = 1, msoLineSolid, msoLineDash)
-                End With
-            Next j
-            With .Axes(xlValue)
-                .ReversePlotOrder = True
-                .MinimumScale = 0
-                If zMax > 0 Then .MaximumScale = zMax
-                .TickLabels.NumberFormat = """-""0.0;""-""0.0;0.0"
-                .HasMajorGridlines = True
-                .HasMinorGridlines = True
-                .MajorGridlines.Format.Line.ForeColor.RGB = RGB(166, 166, 166)
-                .MinorGridlines.Format.Line.ForeColor.RGB = RGB(217, 217, 217)
-                .HasTitle = True
-                .AxisTitle.Text = "Profondeur z (m)"
-            End With
-            With .Axes(xlCategory)
-                .MinimumScale = 0
-                .HasMajorGridlines = True
-                .HasMinorGridlines = True
-                .MajorGridlines.Format.Line.ForeColor.RGB = RGB(166, 166, 166)
-                .MinorGridlines.Format.Line.ForeColor.RGB = RGB(217, 217, 217)
-                .HasTitle = True
-                .AxisTitle.Text = "Capacité portante (kN)"
-            End With
-            On Error GoTo 0
+            .AxisTitle.Text = "Profondeur z (m)"
         End With
-    Next g
+        With .Axes(xlCategory)
+            .MinimumScale = 0
+            .HasMajorGridlines = True
+            .HasMinorGridlines = True
+            .MajorGridlines.Format.Line.ForeColor.RGB = RGB(166, 166, 166)
+            .MinorGridlines.Format.Line.ForeColor.RGB = RGB(217, 217, 217)
+            .HasTitle = True
+            .AxisTitle.Text = "Capacité portante (kN)"
+        End With
+        On Error GoTo 0
+    End With
     Application.ScreenUpdating = ecran
 End Sub
 Private Sub RafraichirGraphiques(ws As Worksheet)
