@@ -1538,7 +1538,8 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
         If Not IsNumeric(reco) Then reco = Val(Replace(CStr(reco), ",", "."))
         If Abs(CDbl(reco)) > zMax Then zMax = Abs(CDbl(reco))
     End If
-    If zMax > 0 Then zMax = Application.WorksheetFunction.RoundUp(zMax, 0)
+    ' Arrondi au multiple de 5 m supérieur (graduations 0, 5, 10...), 5 m au moins
+    zMax = Application.WorksheetFunction.Max(5, Application.WorksheetFunction.Ceiling(zMax, 5))
     ' Position : à droite du tableau (colonne AA + décalage), dans la largeur disponible
     ' jusqu'au tableau du diamètre suivant
     lg = 620
@@ -1608,8 +1609,10 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
         With .Axes(xlValue)
             .ReversePlotOrder = True
             .MinimumScale = 0
-            If zMax > 0 Then .MaximumScale = zMax
-            .TickLabels.NumberFormat = "0.0"
+            .MaximumScale = zMax
+            .MajorUnit = 5                        ' graduations 0, 5, 10, 15...
+            .MinorUnit = 1
+            .TickLabels.NumberFormat = "0"
             .HasMajorGridlines = True
             .HasMinorGridlines = True
             .MajorGridlines.Format.Line.ForeColor.RGB = RGB(166, 166, 166)
