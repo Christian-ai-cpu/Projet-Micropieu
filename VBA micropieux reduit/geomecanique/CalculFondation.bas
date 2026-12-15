@@ -988,23 +988,14 @@ Private Function Ad(ws As Worksheet, r As Long, c As Long) As String
     Ad = ws.Cells(r, c).Address(False, False)
 End Function
 Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
-    Dim co As ChartObject, f As String, nb As String, j As Long, cols As Variant, noms As Variant
-    Dim d As Long, col As String, lg As Double, reco As Variant
-    f = "'" & ws.Name & "'!"
+    Dim co As ChartObject, j As Long, cols As Variant, noms As Variant, n As Long
+    Dim d As Long, lg As Double, reco As Variant, rz As Range, rc As Range
     d = k * BLOC_PROFIL
-    nb = "MAX(1,COUNT(" & f & ws.Cells(LIGNE_PROFIL, 3 + d).Address & ":" & ws.Cells(LIGNE_PROFIL + NbPas(ws) - 1, 3 + d).Address & "))"
-    ws.Range("ZH" & LIGNE_PROFIL & ":ZH" & LIGNE_PROFIL + NbPas(ws) - 1).Formula = "=IF(ISNUMBER(C" & LIGNE_PROFIL & "),-C" & LIGNE_PROFIL & ","""")"
-    ws.Columns("ZH").Hidden = True
-    cols = Array(0, 18, 20, 22, 24)
+    n = NbPas(ws)
+    If n < 1 Then n = 1
+    cols = Array(3, 18, 20, 22, 24)
     noms = Array("Profondeur z", "ELS caractéristique - Rc;cr,d", "ELS quasi permanent - Rc;cr,d", "ELU fondamental - Rc,d", "ELU accidentel - Rc,d")
-    For j = 0 To 4
-        If j = 0 Then
-            col = ws.Range("ZH" & LIGNE_PROFIL).Address
-        Else
-            col = ws.Cells(LIGNE_PROFIL, cols(j) + d).Address
-        End If
-        ws.Names.Add Name:="CP" & k & "_" & IIf(j = 0, "z", CStr(j)), RefersTo:="=OFFSET(" & f & col & ",0,0," & nb & ")"
-    Next j
+    Set rz = ws.Range(ws.Cells(LIGNE_PROFIL, 3 + d), ws.Cells(LIGNE_PROFIL + n - 1, 3 + d))
     reco = ws.Parent.Worksheets("Données du projet").Range("D33").Value
     lg = 620
     If k < NB_DIAMETRES - 1 Then
@@ -1018,33 +1009,38 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
     co.Placement = xlFreeFloating
     With co.Chart
         .ChartType = xlXYScatterSmoothNoMarkers
-        .PlotVisibleOnly = False
         Do While .SeriesCollection.Count > 0
             .SeriesCollection(1).Delete
         Loop
         For j = 1 To 4
+            Set rc = ws.Range(ws.Cells(LIGNE_PROFIL, cols(j) + d), ws.Cells(LIGNE_PROFIL + n - 1, cols(j) + d))
             With .SeriesCollection.NewSeries
                 .Name = noms(j)
-                .XValues = "=" & f & "CP" & k & "_" & j
-                .Values = "=" & f & "CP" & k & "_z"
+                .XValues = rc
+                .Values = rz
                 .ChartType = xlXYScatterSmoothNoMarkers
-                .Smooth = True
-                .MarkerStyle = xlMarkerStyleNone
-                .Format.Line.Weight = 3
-                .Format.Line.ForeColor.RGB = Choose(((j - 1) Mod 4) + 1, 5898259, 11371036, 8964355, 8139520)
             End With
         Next j
         .HasTitle = True
         .ChartTitle.Text = "Capacité portante en compression en fonction de la profondeur - " & "diamètre B" & k & " = " & Format(ws.Parent.Worksheets("Données du projet").Range("G" & LIGNE_PIEU + 9 + k).Value, "0.000") & " m"
         .HasLegend = True
         .Legend.Position = xlLegendPositionBottom
+        On Error Resume Next
+        For j = 1 To .SeriesCollection.Count
+            With .SeriesCollection(j)
+                .Smooth = True
+                .MarkerStyle = xlMarkerStyleNone
+                .Format.Line.Weight = 3
+                .Format.Line.ForeColor.RGB = Choose(j, 5898259, 11371036, 8964355, 8139520)
+            End With
+        Next j
         With .Axes(xlValue)
-            .ReversePlotOrder = False
-            .MaximumScale = 0
+            .ReversePlotOrder = True
+            .MinimumScale = 0
             If IsNumeric(reco) And Not IsEmpty(reco) Then
-                If Abs(reco) > 0 Then .MinimumScale = -Abs(reco)
+                If Abs(reco) > 0 Then .MaximumScale = Abs(reco)
             End If
-            .Crosses = xlMaximum
+            .TickLabels.NumberFormat = """-""0.0;""-""0.0;0"
             .HasMajorGridlines = True
             .HasMinorGridlines = True
             .MajorGridlines.Format.Line.ForeColor.RGB = RGB(166, 166, 166)
@@ -1054,7 +1050,6 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
         End With
         With .Axes(xlCategory)
             .MinimumScale = 0
-            .TickLabelPosition = xlTickLabelPositionHigh
             .HasMajorGridlines = True
             .HasMinorGridlines = True
             .MajorGridlines.Format.Line.ForeColor.RGB = RGB(166, 166, 166)
@@ -1062,6 +1057,7 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
             .HasTitle = True
             .AxisTitle.Text = "Capacité portante (kN)"
         End With
+        On Error GoTo 0
     End With
 End Sub
 Private Function Derniere(col As String) As String

@@ -1496,35 +1496,22 @@ End Function
 ' Graphique de la capacité portante en compression en fonction de la profondeur pour
 ' le tableau par pas de calcul du diamètre Bk (k = 0 à NB_DIAMETRES - 1, tableau de Bk
 ' décalé de k x BLOC_PROFIL colonnes), à droite de ce tableau : Rc;cr,d ELS
-' caractéristique, Rc;cr,d ELS quasi permanent et Rc,d ELU fondamental en abscisse,
-' profondeur z en ordonnée, croissante vers le bas. Les séries renvoient à des noms de
-' la feuille (CPk_z, CPk_1 à CPk_3) limités aux pas renseignés (OFFSET sur le nombre de
-' z), pour que le graphique suive le nombre de couches et leurs épaisseurs.
+' caractéristique, Rc;cr,d ELS quasi permanent, Rc,d ELU fondamental et accidentel en
+' abscisse, profondeur z en ordonnée, croissante vers le bas et graduée en négatif,
+' jusqu'à la profondeur de reconnaissance, avec quadrillage. Les séries renvoient
+' directement aux plages du tableau (une ligne par pas) ; le graphique est recréé avec
+' la feuille quand le nombre de pas change.
 Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
-    Dim co As ChartObject, f As String, nb As String, j As Long, cols As Variant, noms As Variant
-    Dim d As Long, col As String, lg As Double, reco As Variant
-    f = "'" & ws.Name & "'!"
+    Dim co As ChartObject, j As Long, cols As Variant, noms As Variant, n As Long
+    Dim d As Long, lg As Double, reco As Variant, rz As Range, rc As Range
     d = k * BLOC_PROFIL
-    nb = "MAX(1,COUNT(" & f & ws.Cells(LIGNE_PROFIL, 3 + d).Address & ":" & _
-        ws.Cells(LIGNE_PROFIL + NbPas(ws) - 1, 3 + d).Address & "))"
-    ' Profondeur en négatif pour le graphique : colonne d'aide masquée ZH = -z (z en C,
-    ' identique pour tous les diamètres)
-    ws.Range("ZH" & LIGNE_PROFIL & ":ZH" & LIGNE_PROFIL + NbPas(ws) - 1).Formula = _
-        "=IF(ISNUMBER(C" & LIGNE_PROFIL & "),-C" & LIGNE_PROFIL & ","""")"
-    ws.Columns("ZH").Hidden = True
-    ' z (ZH, négatif), ELS cara. (R), ELS QP (T), ELU fond. (V), ELU acc. (X)
-    cols = Array(0, 18, 20, 22, 24)
+    n = NbPas(ws)                            ' une ligne par pas de calcul
+    If n < 1 Then n = 1
+    ' z (C), ELS cara. (R), ELS QP (T), ELU fond. (V), ELU acc. (X) du tableau du diamètre
+    cols = Array(3, 18, 20, 22, 24)
     noms = Array("Profondeur z", "ELS caractéristique - Rc;cr,d", "ELS quasi permanent - Rc;cr,d", _
         "ELU fondamental - Rc,d", "ELU accidentel - Rc,d")
-    For j = 0 To 4
-        If j = 0 Then
-            col = ws.Range("ZH" & LIGNE_PROFIL).Address
-        Else
-            col = ws.Cells(LIGNE_PROFIL, cols(j) + d).Address
-        End If
-        ws.Names.Add Name:="CP" & k & "_" & IIf(j = 0, "z", CStr(j)), _
-            RefersTo:="=OFFSET(" & f & col & ",0,0," & nb & ")"
-    Next j
+    Set rz = ws.Range(ws.Cells(LIGNE_PROFIL, 3 + d), ws.Cells(LIGNE_PROFIL + n - 1, 3 + d))
     ' Profondeur de reconnaissance (« Données du projet », D33) : bas de l'axe des z
     reco = ws.Parent.Worksheets("Données du projet").Range("D33").Value
     ' Position : à droite du tableau (colonne AA + décalage), largeur jusqu'au tableau du
@@ -1541,23 +1528,18 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
     co.Placement = xlFreeFloating
     With co.Chart
         .ChartType = xlXYScatterSmoothNoMarkers
-        ' Profondeur lue dans la colonne d'aide masquée ZH : données des colonnes masquées
-        ' tracées (sinon le graphique reste vide)
-        .PlotVisibleOnly = False
         Do While .SeriesCollection.Count > 0
             .SeriesCollection(1).Delete
         Loop
+        ' Courbes : capacité portante en abscisse, profondeur z en ordonnée (plages du
+        ' tableau par pas de calcul, une ligne par pas)
         For j = 1 To 4
+            Set rc = ws.Range(ws.Cells(LIGNE_PROFIL, cols(j) + d), ws.Cells(LIGNE_PROFIL + n - 1, cols(j) + d))
             With .SeriesCollection.NewSeries
                 .Name = noms(j)
-                .XValues = "=" & f & "CP" & k & "_" & j
-                .Values = "=" & f & "CP" & k & "_z"
-                ' Courbe lissée, sans marqueurs, épaisseur 3 pt
+                .XValues = rc
+                .Values = rz
                 .ChartType = xlXYScatterSmoothNoMarkers
-                .Smooth = True
-                .MarkerStyle = xlMarkerStyleNone
-                .Format.Line.Weight = 3
-                .Format.Line.ForeColor.RGB = Choose(((j - 1) Mod 4) + 1, 5898259, 11371036, 8964355, 8139520)   ' palette de la charte
             End With
         Next j
         .HasTitle = True
@@ -1566,15 +1548,25 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
             LIGNE_PIEU + 9 + k).Value, "0.000") & " m"
         .HasLegend = True
         .Legend.Position = xlLegendPositionBottom
-        ' Profondeur en négatif (0 en haut) jusqu'à la profondeur de reconnaissance ;
-        ' quadrillage principal et secondaire sur les deux axes
+        ' Mise en forme (une erreur de mise en forme ne vide pas le graphique)
+        On Error Resume Next
+        For j = 1 To .SeriesCollection.Count
+            With .SeriesCollection(j)
+                .Smooth = True
+                .MarkerStyle = xlMarkerStyleNone
+                .Format.Line.Weight = 3
+                .Format.Line.ForeColor.RGB = Choose(j, 5898259, 11371036, 8964355, 8139520)  ' charte
+            End With
+        Next j
+        ' Profondeur croissante vers le bas, de 0 à la profondeur de reconnaissance,
+        ' graduations affichées en négatif (-1, -2, ...) ; quadrillage sur les deux axes
         With .Axes(xlValue)
-            .ReversePlotOrder = False
-            .MaximumScale = 0
+            .ReversePlotOrder = True
+            .MinimumScale = 0
             If IsNumeric(reco) And Not IsEmpty(reco) Then
-                If Abs(reco) > 0 Then .MinimumScale = -Abs(reco)
+                If Abs(reco) > 0 Then .MaximumScale = Abs(reco)
             End If
-            .Crosses = xlMaximum                 ' axe des capacités en haut (z = 0)
+            .TickLabels.NumberFormat = """-""0.0;""-""0.0;0"
             .HasMajorGridlines = True
             .HasMinorGridlines = True
             .MajorGridlines.Format.Line.ForeColor.RGB = RGB(166, 166, 166)
@@ -1584,7 +1576,6 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
         End With
         With .Axes(xlCategory)
             .MinimumScale = 0
-            .TickLabelPosition = xlTickLabelPositionHigh
             .HasMajorGridlines = True
             .HasMinorGridlines = True
             .MajorGridlines.Format.Line.ForeColor.RGB = RGB(166, 166, 166)
@@ -1592,6 +1583,7 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
             .HasTitle = True
             .AxisTitle.Text = "Capacité portante (kN)"
         End With
+        On Error GoTo 0
     End With
 End Sub
 
