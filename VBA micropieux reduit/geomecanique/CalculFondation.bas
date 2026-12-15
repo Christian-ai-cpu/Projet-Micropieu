@@ -995,8 +995,8 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
     d = k * BLOC_PROFIL
     n = NbPas(ws)
     If n < 1 Then n = 1
-    cols = Array(3, 18, 20, 22, 24)
-    noms = Array("Profondeur z", "ELS caractéristique - Rc;cr,d", "ELS quasi permanent - Rc;cr,d", "ELU fondamental - Rc,d", "ELU accidentel - Rc,d")
+    cols = Array(3, 18, 19, 20, 21, 22, 23, 24, 25)
+    noms = Array("Profondeur z", "ELS caractéristique - Rc;cr,d", "ELS caractéristique - Rt;cr,d", "ELS quasi permanent - Rc;cr,d", "ELS quasi permanent - Rt;cr,d", "ELU fondamental - Rc,d", "ELU fondamental - Rt,d", "ELU accidentel - Rc,d", "ELU accidentel - Rt,d")
     Set rz = ws.Range(ws.Cells(LIGNE_PROFIL, 3 + d), ws.Cells(LIGNE_PROFIL + n - 1, 3 + d))
     reco = ws.Parent.Worksheets("Données du projet").Range("D33").Value
     lg = 620
@@ -1016,7 +1016,7 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
         Do While .SeriesCollection.Count > 0
             .SeriesCollection(1).Delete
         Loop
-        For j = 1 To 4
+        For j = 1 To 8
             Set rc = ws.Range(ws.Cells(LIGNE_PROFIL, cols(j) + d), ws.Cells(LIGNE_PROFIL + n - 1, cols(j) + d))
             .SeriesCollection.NewSeries.Formula = "=SERIES(""" & noms(j) & """," & f & rc.Address & "," & f & rz.Address & "," & j & ")"
         Next j
@@ -1027,7 +1027,7 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
             Err.Raise vbObjectError + 1, , "aucune courbe n'a pu être ajoutée au graphique (plages " & rz.Address & " et suivantes)"
         End If
         .HasTitle = True
-        .ChartTitle.Text = "Capacité portante en compression en fonction de la profondeur - " & "diamètre B" & k & " = " & Format(ws.Parent.Worksheets("Données du projet").Range("G" & LIGNE_PIEU + 9 + k).Value, "0.000") & " m"
+        .ChartTitle.Text = "Capacité portante en compression et en traction en fonction de la profondeur - " & "diamètre B" & k & " = " & Format(ws.Parent.Worksheets("Données du projet").Range("G" & LIGNE_PIEU + 9 + k).Value, "0.000") & " m"
         .HasLegend = True
         .Legend.Position = xlLegendPositionBottom
         On Error Resume Next
@@ -1035,8 +1035,9 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
             With .SeriesCollection(j)
                 .Smooth = True
                 .MarkerStyle = xlMarkerStyleNone
-                .Format.Line.Weight = 3
-                .Format.Line.ForeColor.RGB = Choose(j, 5898259, 11371036, 8964355, 8139520)
+                .Format.Line.ForeColor.RGB = Choose((j + 1) \ 2, 5898259, 11371036, 8964355, 8139520)
+                .Format.Line.Weight = IIf(j Mod 2 = 1, 3, 2)
+                .Format.Line.DashStyle = IIf(j Mod 2 = 1, msoLineSolid, msoLineDash)
             End With
         Next j
         With .Axes(xlValue)
@@ -1045,7 +1046,7 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
             If IsNumeric(reco) And Not IsEmpty(reco) Then
                 If Abs(reco) > 0 Then .MaximumScale = Abs(reco)
             End If
-            .TickLabels.NumberFormat = "0.0"
+            .TickLabels.NumberFormat = """-""0.0;""-""0.0;0.0"
             .HasMajorGridlines = True
             .HasMinorGridlines = True
             .MajorGridlines.Format.Line.ForeColor.RGB = RGB(166, 166, 166)

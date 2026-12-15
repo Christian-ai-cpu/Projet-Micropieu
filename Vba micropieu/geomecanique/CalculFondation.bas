@@ -1497,8 +1497,9 @@ End Function
 ' Graphique de la capacité portante en compression en fonction de la profondeur pour
 ' le tableau par pas de calcul du diamètre Bk (k = 0 à NB_DIAMETRES - 1, tableau de Bk
 ' décalé de k x BLOC_PROFIL colonnes), à droite de ce tableau : Rc;cr,d ELS
-' caractéristique, Rc;cr,d ELS quasi permanent, Rc,d ELU fondamental et accidentel en
-' abscisse, profondeur z en ordonnée, croissante vers le bas (valeurs positives),
+' caractéristique et quasi permanent, Rc,d ELU fondamental et accidentel, et les
+' résistances en traction (Rt;cr,d, Rt,d) de ces combinaisons, en
+' abscisse, profondeur z en ordonnée, croissante vers le bas et graduée en négatif,
 ' jusqu'à la profondeur de reconnaissance, avec quadrillage. Les séries renvoient
 ' directement aux plages du tableau (une ligne par pas) ; le graphique est recréé avec
 ' la feuille quand le nombre de pas change.
@@ -1509,10 +1510,12 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
     d = k * BLOC_PROFIL
     n = NbPas(ws)                            ' une ligne par pas de calcul
     If n < 1 Then n = 1
-    ' z (C), ELS cara. (R), ELS QP (T), ELU fond. (V), ELU acc. (X) du tableau du diamètre
-    cols = Array(3, 18, 20, 22, 24)
-    noms = Array("Profondeur z", "ELS caractéristique - Rc;cr,d", "ELS quasi permanent - Rc;cr,d", _
-        "ELU fondamental - Rc,d", "ELU accidentel - Rc,d")
+    ' z (C) puis toutes les combinaisons du tableau du diamètre, compression et traction :
+    ' ELS cara. (R, S), ELS QP (T, U), ELU fond. (V, W), ELU acc. (X, Y)
+    cols = Array(3, 18, 19, 20, 21, 22, 23, 24, 25)
+    noms = Array("Profondeur z", "ELS caractéristique - Rc;cr,d", "ELS caractéristique - Rt;cr,d", _
+        "ELS quasi permanent - Rc;cr,d", "ELS quasi permanent - Rt;cr,d", "ELU fondamental - Rc,d", _
+        "ELU fondamental - Rt,d", "ELU accidentel - Rc,d", "ELU accidentel - Rt,d")
     Set rz = ws.Range(ws.Cells(LIGNE_PROFIL, 3 + d), ws.Cells(LIGNE_PROFIL + n - 1, 3 + d))
     ' Profondeur de reconnaissance (« Données du projet », D33) : bas de l'axe des z
     reco = ws.Parent.Worksheets("Données du projet").Range("D33").Value
@@ -1538,7 +1541,7 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
         Loop
         ' Courbes écrites par leur formule SERIES : capacité portante en abscisse,
         ' profondeur z en ordonnée (plages du tableau par pas de calcul, une ligne par pas)
-        For j = 1 To 4
+        For j = 1 To 8
             Set rc = ws.Range(ws.Cells(LIGNE_PROFIL, cols(j) + d), ws.Cells(LIGNE_PROFIL + n - 1, cols(j) + d))
             .SeriesCollection.NewSeries.Formula = "=SERIES(""" & noms(j) & """," & f & rc.Address & "," & _
                 f & rz.Address & "," & j & ")"
@@ -1551,7 +1554,7 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
                 rz.Address & " et suivantes)"
         End If
         .HasTitle = True
-        .ChartTitle.Text = "Capacité portante en compression en fonction de la profondeur - " & _
+        .ChartTitle.Text = "Capacité portante en compression et en traction en fonction de la profondeur - " & _
             "diamètre B" & k & " = " & Format(ws.Parent.Worksheets("Données du projet").Range("G" & _
             LIGNE_PIEU + 9 + k).Value, "0.000") & " m"
         .HasLegend = True
@@ -1562,19 +1565,22 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
             With .SeriesCollection(j)
                 .Smooth = True
                 .MarkerStyle = xlMarkerStyleNone
-                .Format.Line.Weight = 3
-                .Format.Line.ForeColor.RGB = Choose(j, 5898259, 11371036, 8964355, 8139520)  ' charte
+                ' Couleur par combinaison (charte) ; compression trait plein 3 pt, traction
+                ' pointillés 2 pt
+                .Format.Line.ForeColor.RGB = Choose((j + 1) \ 2, 5898259, 11371036, 8964355, 8139520)
+                .Format.Line.Weight = IIf(j Mod 2 = 1, 3, 2)
+                .Format.Line.DashStyle = IIf(j Mod 2 = 1, msoLineSolid, msoLineDash)
             End With
         Next j
-        ' Profondeur positive, croissante vers le bas, de 0 à la profondeur de
-        ' reconnaissance ; quadrillage sur les deux axes
+        ' Profondeur croissante vers le bas, de 0 à la profondeur de reconnaissance,
+        ' graduations affichées en négatif (-2,0 ; -4,0...) ; quadrillage sur les deux axes
         With .Axes(xlValue)
             .ReversePlotOrder = True
             .MinimumScale = 0
             If IsNumeric(reco) And Not IsEmpty(reco) Then
                 If Abs(reco) > 0 Then .MaximumScale = Abs(reco)
             End If
-            .TickLabels.NumberFormat = "0.0"
+            .TickLabels.NumberFormat = """-""0.0;""-""0.0;0.0"
             .HasMajorGridlines = True
             .HasMinorGridlines = True
             .MajorGridlines.Format.Line.ForeColor.RGB = RGB(166, 166, 166)
