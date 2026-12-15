@@ -1605,7 +1605,7 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
                 .Format.Line.Visible = msoTrue
                 .Format.Line.DashStyle = msoLineSolid
                 .Format.Line.ForeColor.RGB = coul(j - 1)
-                .Format.Line.Weight = 1.25
+                .Format.Line.Weight = 1.4
             End With
         Next j
         ' Profondeur positive, croissante vers le bas ; quadrillage sur les deux axes
