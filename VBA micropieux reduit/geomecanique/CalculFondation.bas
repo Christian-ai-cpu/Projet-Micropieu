@@ -1018,6 +1018,7 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
     co.Placement = xlFreeFloating
     With co.Chart
         .ChartType = xlXYScatterSmoothNoMarkers
+        .PlotVisibleOnly = False
         Do While .SeriesCollection.Count > 0
             .SeriesCollection(1).Delete
         Loop

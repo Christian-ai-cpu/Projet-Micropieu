@@ -1541,6 +1541,9 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
     co.Placement = xlFreeFloating
     With co.Chart
         .ChartType = xlXYScatterSmoothNoMarkers
+        ' Profondeur lue dans la colonne d'aide masquée ZH : données des colonnes masquées
+        ' tracées (sinon le graphique reste vide)
+        .PlotVisibleOnly = False
         Do While .SeriesCollection.Count > 0
             .SeriesCollection(1).Delete
         Loop
