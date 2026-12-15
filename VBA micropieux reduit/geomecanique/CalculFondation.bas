@@ -1067,7 +1067,7 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
                 .Format.Line.Visible = msoTrue
                 .Format.Line.DashStyle = msoLineSolid
                 .Format.Line.ForeColor.RGB = coul(j - 1)
-                .Format.Line.Weight = 0.75
+                .Format.Line.Weight = 1.25
             End With
         Next j
         With .Axes(xlValue)

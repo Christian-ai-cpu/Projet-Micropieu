@@ -911,7 +911,7 @@ Private Sub GraphiquesProfil(ws As Worksheet, i As Long, r1 As Long, nb As Long,
                     .Smooth = True
                     .MarkerStyle = xlMarkerStyleNone
                     .Format.Line.DashStyle = msoLineSolid
-                    .Format.Line.Weight = 0.75
+                    .Format.Line.Weight = 1.5
                     .Format.Line.ForeColor.RGB = Choose((k Mod 4) + 1, 5898259, 11371036, 8964355, 8139520)   ' palette de la charte
                 End With
             Next k
