@@ -590,6 +590,7 @@ Private Sub Construire(activer As Boolean)
 Fin:
     Application.EnableEvents = evenements
     Application.ScreenUpdating = True
+    If Not ws Is Nothing Then RafraichirGraphiques ws
     Exit Sub
 Erreur:
     MsgBox "Erreur pendant la création de la feuille « Calcul Portance », partie « " & _
@@ -1528,6 +1529,7 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
     co.Placement = xlFreeFloating
     With co.Chart
         .ChartType = xlXYScatterSmoothNoMarkers
+        .PlotVisibleOnly = False              ' courbes tracées même si des lignes sont masquées
         Do While .SeriesCollection.Count > 0
             .SeriesCollection(1).Delete
         Loop
@@ -1585,6 +1587,47 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
         End With
         On Error GoTo 0
     End With
+End Sub
+
+' Graphiques de la capacité portante redessinés une fois l'affichage réactivé ; message
+' si un graphique n'a aucune courbe
+Private Sub RafraichirGraphiques(ws As Worksheet)
+    Dim co As ChartObject
+    On Error Resume Next
+    ws.Calculate
+    For Each co In ws.ChartObjects
+        co.Chart.Refresh
+        If co.Chart.SeriesCollection.Count = 0 Then
+            MsgBox "Le graphique « " & co.Name & " » de la feuille « " & ws.Name & " » n'a aucune " & _
+                "courbe. Lancez la macro TracerGraphiquesPortance pour le recréer et afficher l'erreur " & _
+                "éventuelle.", vbExclamation
+        End If
+    Next co
+End Sub
+
+' Recrée seulement les graphiques de la capacité portante de la feuille « Calcul
+' Portance » (sans recréer la feuille) ; une erreur est affichée avec sa description
+Public Sub TracerGraphiquesPortance()
+    Dim ws As Worksheet, kd As Long, co As ChartObject
+    On Error Resume Next
+    Set ws = ActiveWorkbook.Worksheets(NOM_FEUILLE)
+    On Error GoTo Erreur
+    If ws Is Nothing Then
+        MsgBox "Feuille « " & NOM_FEUILLE & " » introuvable.", vbExclamation
+        Exit Sub
+    End If
+    Do While ws.ChartObjects.Count > 0
+        ws.ChartObjects(1).Delete
+    Loop
+    ws.Calculate
+    For kd = 0 To NB_DIAMETRES - 1
+        If ws.Cells(LIGNE_PROFIL, 3 + kd * BLOC_PROFIL).HasFormula Then GraphiqueCapacite ws, kd
+    Next kd
+    RafraichirGraphiques ws
+    Exit Sub
+Erreur:
+    MsgBox "Erreur pendant le tracé du graphique de la capacité portante : " & Err.Description & _
+        " (n° " & Err.Number & ")", vbExclamation
 End Sub
 
 ' Valeur de la colonne col pour la dernière couche renseignée (nom en colonne C) du

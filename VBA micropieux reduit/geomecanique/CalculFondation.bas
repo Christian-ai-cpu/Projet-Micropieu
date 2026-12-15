@@ -353,6 +353,7 @@ Private Sub Construire(activer As Boolean)
 Fin:
     Application.EnableEvents = evenements
     Application.ScreenUpdating = True
+    If Not ws Is Nothing Then RafraichirGraphiques ws
     Exit Sub
 Erreur:
     MsgBox "Erreur pendant la création de la feuille « Calcul Portance », partie « " & etape & " »" & IIf(mCellule = "", "", ", cellule " & mCellule) & " : " & Err.Description & " (n° " & Err.Number & ")", vbExclamation
@@ -1009,6 +1010,7 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
     co.Placement = xlFreeFloating
     With co.Chart
         .ChartType = xlXYScatterSmoothNoMarkers
+        .PlotVisibleOnly = False
         Do While .SeriesCollection.Count > 0
             .SeriesCollection(1).Delete
         Loop
@@ -1059,6 +1061,38 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
         End With
         On Error GoTo 0
     End With
+End Sub
+Private Sub RafraichirGraphiques(ws As Worksheet)
+    Dim co As ChartObject
+    On Error Resume Next
+    ws.Calculate
+    For Each co In ws.ChartObjects
+        co.Chart.Refresh
+        If co.Chart.SeriesCollection.Count = 0 Then
+            MsgBox "Le graphique « " & co.Name & " » de la feuille « " & ws.Name & " » n'a aucune " & "courbe. Lancez la macro TracerGraphiquesPortance pour le recréer et afficher l'erreur " & "éventuelle.", vbExclamation
+        End If
+    Next co
+End Sub
+Public Sub TracerGraphiquesPortance()
+    Dim ws As Worksheet, kd As Long, co As ChartObject
+    On Error Resume Next
+    Set ws = ActiveWorkbook.Worksheets(NOM_FEUILLE)
+    On Error GoTo Erreur
+    If ws Is Nothing Then
+        MsgBox "Feuille « " & NOM_FEUILLE & " » introuvable.", vbExclamation
+        Exit Sub
+    End If
+    Do While ws.ChartObjects.Count > 0
+        ws.ChartObjects(1).Delete
+    Loop
+    ws.Calculate
+    For kd = 0 To NB_DIAMETRES - 1
+        If ws.Cells(LIGNE_PROFIL, 3 + kd * BLOC_PROFIL).HasFormula Then GraphiqueCapacite ws, kd
+    Next kd
+    RafraichirGraphiques ws
+    Exit Sub
+Erreur:
+    MsgBox "Erreur pendant le tracé du graphique de la capacité portante : " & Err.Description & " (n° " & Err.Number & ")", vbExclamation
 End Sub
 Private Function Derniere(col As String) As String
     Derniere = "=IFERROR(LOOKUP(2,1/($C$39:$C$53<>""""),$" & col & "$39:$" & col & "$53),"""")"
