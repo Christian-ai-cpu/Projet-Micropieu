@@ -601,7 +601,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     ws.Cells(r0, cD).Value = "DIAMÈTRE DU MICROPIEU (m)"
     ws.Cells(r0, cP).Value = "PROFONDEUR MINIMALE REQUISE (m)"
     ws.Cells(r0, cR).Value = "PROFONDEUR RETENUE (m)"
-    ws.Cells(r0, cL).Value = "VÉRIFICATION DE LA LONGUEUR (profondeur de reconnaissance - D >= 5 " & ChrW(934) & ")"
+    ws.Cells(r0, cL).Value = "VÉRIFICATION DE LA LONGUEUR (profondeur de reconnaissance - D >= 3 " & ChrW(934) & ")"
     ws.Range(ws.Cells(r0, 1), ws.Cells(r0 + 2, 1)).Merge
     ws.Range(ws.Cells(r0, 2), ws.Cells(r0, cC - 1)).Merge
     ws.Range(ws.Cells(r0, cC), ws.Cells(r0, cD - 1)).Merge
@@ -642,7 +642,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     ws.Range("L" & r0 + 2 & ":M" & r0 + 2).Value = Array("A max", "A min")
     ws.Range(ws.Cells(r0 + 1, cD), ws.Cells(r0 + 1, cD + 6)).Value = Array(ChrW(934) & " CARA", ChrW(934) & " QP", ChrW(934) & " FOND", ChrW(934) & " ACC", ChrW(934) & " PIEU", ChrW(934) & " MANUEL", ChrW(934) & " RETENU")
     ws.Cells(r0 + 2, cR).Value = "D"
-    ws.Range(ws.Cells(r0 + 1, cL), ws.Cells(r0 + 1, cF)).Value = Array("Profondeur de reconnaissance (m)", "Profondeur de reconnaissance - D réelle (m)", "5 x " & ChrW(934) & " retenu (m)", "Vérification")
+    ws.Range(ws.Cells(r0 + 1, cL), ws.Cells(r0 + 1, cF)).Value = Array("Profondeur de reconnaissance (m)", "Profondeur de reconnaissance - D réelle (m)", "3 x " & ChrW(934) & " retenu (m)", "Vérification")
     For k = 0 To 6
         ws.Range(ws.Cells(r0 + 1, cD + k), ws.Cells(r0 + 2, cD + k)).Merge
     Next k
@@ -694,7 +694,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     Commentaire ws.Cells(r0 + 1, cZ), "Ztête : altitude de la tête du micropieu = cote de l'arase " & "supérieure de la fondation (« Données du projet »)"
     Commentaire ws.Cells(r0 + 1, cZ + 1), "Zpointe : altitude de la pointe du micropieu = Ztête - D " & "(profondeur retenue)"
     Commentaire ws.Cells(r0 + 1, cL), "Profondeur de reconnaissance (« Données du projet »)"
-    Commentaire ws.Cells(r0 + 1, cL + 2), "5 " & ChrW(934) & " : longueur reconnue sous la base " & "(NF P94-262, annexe M, M.1)"
+    Commentaire ws.Cells(r0 + 1, cL + 2), "3 " & ChrW(934) & " : longueur reconnue minimale sous la " & "base du micropieu (3 fois le diamètre retenu)"
     tC = r0 + 2 + Application.Max(m, 1) + 3
     tP = tC + 8
     With ws.Range("A" & tC)
@@ -799,7 +799,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
         ws.Cells(r, cZ + 1).Formula = "=IF(AND(ISNUMBER(" & Ad(ws, r, cZ) & "),ISNUMBER(" & Ad(ws, r, cR) & "))," & Ad(ws, r, cZ) & "-" & Ad(ws, r, cR) & ","""")"
         ws.Cells(r, cL).Formula = "=IF(ISNUMBER(" & reco & ")," & reco & ","""")"
         ws.Cells(r, cL + 1).Formula = "=IF(AND(ISNUMBER(" & Ad(ws, r, cL) & "),ISNUMBER(" & Ad(ws, r, cRe) & "))," & Ad(ws, r, cL) & "-" & Ad(ws, r, cRe) & ","""")"
-        ws.Cells(r, cL + 2).Formula = "=IF(ISNUMBER(" & Ad(ws, r, cD + 6) & "),5*" & Ad(ws, r, cD + 6) & ","""")"
+        ws.Cells(r, cL + 2).Formula = "=IF(ISNUMBER(" & Ad(ws, r, cD + 6) & "),3*" & Ad(ws, r, cD + 6) & ","""")"
         ws.Cells(r, cF).Formula = "=IF(OR(" & Ad(ws, r, cL + 1) & "=""""," & Ad(ws, r, cL + 2) & "=""""),""-"",IF(" & Ad(ws, r, cL + 1) & ">=" & Ad(ws, r, cL + 2) & ",""Vérifiée"",""Non vérifiée""))"
     Next i
     mPhiManuel = Empty
