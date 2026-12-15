@@ -994,7 +994,14 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
     Dim reco As Variant, rz As Range, rc As Range, ecran As Boolean, sh As Shape
     Dim combis As Variant, colC As Variant, symC As Variant, coul As Variant
     d = k * BLOC_PROFIL
-    n = NbPas(ws)
+    ws.Calculate
+    n = 0
+    Do While n < 5000
+        If IsEmpty(ws.Cells(LIGNE_PROFIL + n, 3 + d).Value) Then Exit Do
+        If Not IsNumeric(ws.Cells(LIGNE_PROFIL + n, 3 + d).Value) Or VarType(ws.Cells(LIGNE_PROFIL + n, 3 + d).Value) = vbString Then Exit Do
+        n = n + 1
+    Loop
+    If n < NbPas(ws) And n = 0 Then n = NbPas(ws)
     If n < 1 Then n = 1
     combis = Array("ELS caractéristique", "ELS quasi permanent", "ELU fondamental", "ELU accidentel")
     colC = Array(18, 20, 22, 24)
