@@ -1010,8 +1010,9 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
     Set rz = ws.Range(ws.Cells(LIGNE_PROFIL, 3 + d), ws.Cells(LIGNE_PROFIL + n - 1, 3 + d))
     zMax = Application.WorksheetFunction.Max(rz)
     reco = ws.Parent.Worksheets("Données du projet").Range("D33").Value
-    If IsNumeric(reco) And Not IsEmpty(reco) Then
-        If Abs(reco) > zMax Then zMax = Abs(reco)
+    If Not IsEmpty(reco) Then
+        If Not IsNumeric(reco) Then reco = Val(Replace(CStr(reco), ",", "."))
+        If Abs(CDbl(reco)) > zMax Then zMax = Abs(CDbl(reco))
     End If
     If zMax > 0 Then zMax = Application.WorksheetFunction.RoundUp(zMax, 0)
     lg = 620

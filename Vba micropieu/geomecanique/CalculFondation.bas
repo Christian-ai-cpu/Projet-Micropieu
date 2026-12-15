@@ -1532,9 +1532,11 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
     ' Profondeur maximale de l'axe : la plus grande de la dernière profondeur du tableau
     ' et de la profondeur de reconnaissance (« Données du projet », D33), au mètre supérieur
     zMax = Application.WorksheetFunction.Max(rz)
+    ' (lue aussi si elle est écrite en texte : « 25 », « 25,0 », « 25 m »)
     reco = ws.Parent.Worksheets("Données du projet").Range("D33").Value
-    If IsNumeric(reco) And Not IsEmpty(reco) Then
-        If Abs(reco) > zMax Then zMax = Abs(reco)
+    If Not IsEmpty(reco) Then
+        If Not IsNumeric(reco) Then reco = Val(Replace(CStr(reco), ",", "."))
+        If Abs(CDbl(reco)) > zMax Then zMax = Abs(CDbl(reco))
     End If
     If zMax > 0 Then zMax = Application.WorksheetFunction.RoundUp(zMax, 0)
     ' Position : à droite du tableau (colonne AA + décalage), dans la largeur disponible
