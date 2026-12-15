@@ -694,7 +694,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     Commentaire ws.Cells(r0 + 1, cZ), "Ztête : altitude de la tête du micropieu = cote de l'arase " & "supérieure de la fondation (« Données du projet »)"
     Commentaire ws.Cells(r0 + 1, cZ + 1), "Zpointe : altitude de la pointe du micropieu = Ztête - D " & "(profondeur retenue)"
     Commentaire ws.Cells(r0 + 1, cL), "Profondeur de reconnaissance (« Données du projet »)"
-    Commentaire ws.Cells(r0 + 1, cL + 2), "3 " & ChrW(934) & " : longueur reconnue minimale sous la " & "base du micropieu (3 fois le diamètre retenu)"
+    Commentaire ws.Cells(r0 + 1, cL + 2), "3 " & ChrW(934) & " : longueur reconnue minimale sous la " & "base du micropieu (NF P94-262, annexe M, M.1 (2) Note 2 : formations sous la base des pieux " & "reconnues le plus souvent sur 3 à 5 fois leur diamètre, et bien au-delà si une couche de faible " & "résistance peut être rencontrée sous la couche de fondation)"
     tC = r0 + 2 + Application.Max(m, 1) + 3
     tP = tC + 8
     With ws.Range("A" & tC)

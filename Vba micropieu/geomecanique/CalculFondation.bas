@@ -633,7 +633,9 @@ End Sub
 '   diamètre Phi retenu, est supérieure ou égale à la charge (« Non atteinte » sinon) ;
 '   profondeur retenue : la plus grande des profondeurs requises du micropieu ;
 '   vérification de la longueur : profondeur de reconnaissance (« Données du projet »,
-'   D33) - profondeur retenue >= 3 Phi retenu.
+'   D33) - profondeur retenue >= 3 Phi retenu (NF P94-262, annexe M, M.1 (2) Note 2 :
+'   formations sous la base des pieux reconnues le plus souvent sur 3 à 5 fois leur
+'   diamètre).
 ' Le nombre de micropieux et de murs est lu à la création : recréer cette feuille
 ' après un changement dans la descente de charges.
 ' Recrée le tableau de vérification de la profondeur des micropieux (si la feuille
@@ -1052,7 +1054,9 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
         "(profondeur retenue)"
     Commentaire ws.Cells(r0 + 1, cL), "Profondeur de reconnaissance (« Données du projet »)"
     Commentaire ws.Cells(r0 + 1, cL + 2), "3 " & ChrW(934) & " : longueur reconnue minimale sous la " & _
-        "base du micropieu (3 fois le diamètre retenu)"
+        "base du micropieu (NF P94-262, annexe M, M.1 (2) Note 2 : formations sous la base des pieux " & _
+        "reconnues le plus souvent sur 3 à 5 fois leur diamètre, et bien au-delà si une couche de faible " & _
+        "résistance peut être rencontrée sous la couche de fondation)"
 
     ' Portance de chaque combinaison dans le tableau par pas de calcul : Rc;cr,d ELS
     ' caractéristique (R), ELS quasi permanent (T), Rc,d ELU fondamental (V), accidentel (X),
