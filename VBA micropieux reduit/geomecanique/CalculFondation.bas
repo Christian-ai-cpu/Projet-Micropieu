@@ -1064,8 +1064,10 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
             With .SeriesCollection(j)
                 .Smooth = True
                 .MarkerStyle = xlMarkerStyleNone
+                .Format.Line.Visible = msoTrue
+                .Format.Line.DashStyle = msoLineSolid
                 .Format.Line.ForeColor.RGB = coul(j - 1)
-                .Format.Line.Weight = 3
+                .Format.Line.Weight = 2.25
             End With
         Next j
         With .Axes(xlValue)

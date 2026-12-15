@@ -1599,10 +1599,13 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
         On Error Resume Next
         For j = 1 To .SeriesCollection.Count
             With .SeriesCollection(j)
+                ' Trait très lisse : courbe lissée, sans marqueurs, trait continu fin
                 .Smooth = True
                 .MarkerStyle = xlMarkerStyleNone
+                .Format.Line.Visible = msoTrue
+                .Format.Line.DashStyle = msoLineSolid
                 .Format.Line.ForeColor.RGB = coul(j - 1)
-                .Format.Line.Weight = 3
+                .Format.Line.Weight = 2.25
             End With
         Next j
         ' Profondeur positive, croissante vers le bas ; quadrillage sur les deux axes

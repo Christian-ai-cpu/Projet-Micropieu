@@ -635,7 +635,10 @@ Private Sub GraphiquesProfil(ws As Worksheet, i As Long, r1 As Long, nb As Long,
                     .XValues = ws.Range(ws.Cells(r1, 5 + 3 * k + g), ws.Cells(r1 + n - 1, 5 + 3 * k + g))
                     .Values = rz
                     .ChartType = xlXYScatterSmoothNoMarkers
-                    .Format.Line.Weight = 2
+                    .Smooth = True
+                    .MarkerStyle = xlMarkerStyleNone
+                    .Format.Line.DashStyle = msoLineSolid
+                    .Format.Line.Weight = 2.25
                     .Format.Line.ForeColor.RGB = Choose((k Mod 4) + 1, 5898259, 11371036, 8964355, 8139520)
                 End With
             Next k
