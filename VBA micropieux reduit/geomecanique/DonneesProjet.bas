@@ -326,6 +326,7 @@ Public Sub CreerDonneesProjet()
     ws.Cells.Font.Name = "CheGuevara Text Sans"
     AjusterTextes ws
     InsererLogo ws
+    DessinerSchemas ws
     AfficherTypeFondation ws
     AfficherCouches ws
     AfficherMethode ws
@@ -390,6 +391,7 @@ Public Sub ChangementDonnees(ws As Worksheet, Target As Range)
         Next f
         Application.Run "ActualiserVerificationProfondeur"
     End If
+    If Not Intersect(Target, Union(ws.Range("D29"), ws.Range("D" & LIGNE_DONNEES_FONDATION + 1 & ":D" & LIGNE_DONNEES_FONDATION + 5), ws.Range(CELLULE_NB_COUCHES), ws.Range("C" & LIGNE_COUCHES & ":N" & LIGNE_COUCHES + MAX_COUCHES - 1), ws.Range("D" & LIGNE_PIEU & ":D" & LIGNE_PIEU + 23), ws.Range("G" & LIGNE_PIEU + 9 & ":G" & LIGNE_PIEU + 8 + NB_DIAMETRES), ws.Range("D" & LIGNE_ACIER & ":D" & LIGNE_ACIER + 16))) Is Nothing Then DessinerSchemas ws
 Fin:
     Application.EnableEvents = True
 End Sub
@@ -600,4 +602,196 @@ Private Sub AjusterTextes(ws As Worksheet)
         If Not cel(k) Is Nothing Then ws.Shapes(k).Left = cel(k).Left
     Next k
     On Error GoTo 0
+End Sub
+Public Sub DessinerSchemas(ws As Worksheet)
+    Dim k As Long, ecran As Boolean
+    ecran = Application.ScreenUpdating
+    Application.ScreenUpdating = False
+    On Error Resume Next
+    For k = ws.Shapes.Count To 1 Step -1
+        If Left(ws.Shapes(k).Name, 7) = "Schema_" Then ws.Shapes(k).Delete
+    Next k
+    On Error GoTo 0
+    On Error Resume Next
+    SchemaProfil ws
+    SchemaPlan ws
+    SchemaPlatine ws
+    On Error GoTo 0
+    Application.ScreenUpdating = ecran
+End Sub
+Public Sub DessinerSchemasDonnees()
+    DessinerSchemas ActiveWorkbook.Worksheets(NOM_FEUILLE)
+End Sub
+Private Function SchNum(v As Variant) As Double
+    If IsError(v) Then Exit Function
+    If IsEmpty(v) Then Exit Function
+    If IsNumeric(v) Then SchNum = CDbl(v) Else SchNum = Val(Replace(CStr(v), ",", "."))
+End Function
+Private Function SchRect(ws As Worksheet, nom As String, x As Double, y As Double, w As Double, h As Double, fond As Long, Optional trait As Long = -1, Optional ovale As Boolean = False) As Shape
+    Dim s As Shape
+    Set s = ws.Shapes.AddShape(IIf(ovale, msoShapeOval, msoShapeRectangle), x, y, Application.WorksheetFunction.Max(w, 1), Application.WorksheetFunction.Max(h, 1))
+    s.Name = "Schema_" & nom
+    s.Fill.ForeColor.RGB = fond
+    If trait < 0 Then
+        s.Line.Visible = msoFalse
+    Else
+        s.Line.ForeColor.RGB = trait
+        s.Line.Weight = 0.75
+    End If
+    s.Placement = xlFreeFloating
+    Set SchRect = s
+End Function
+Private Function SchLigne(ws As Worksheet, nom As String, x1 As Double, y1 As Double, x2 As Double, y2 As Double, couleur As Long, epaisseur As Double, Optional tirets As Boolean = False) As Shape
+    Dim s As Shape
+    Set s = ws.Shapes.AddLine(x1, y1, x2, y2)
+    s.Name = "Schema_" & nom
+    s.Line.ForeColor.RGB = couleur
+    s.Line.Weight = epaisseur
+    If tirets Then s.Line.DashStyle = msoLineDash
+    s.Placement = xlFreeFloating
+    Set SchLigne = s
+End Function
+Private Sub SchTexte(ws As Worksheet, nom As String, x As Double, y As Double, w As Double, texte As String, Optional taille As Double = 8, Optional gras As Boolean = False, Optional couleur As Long = 0, Optional aligne As Long = 1)
+    Dim s As Shape
+    Set s = ws.Shapes.AddTextbox(msoTextOrientationHorizontal, x, y, w, taille * 2.2)
+    s.Name = "Schema_" & nom
+    s.Fill.Visible = msoFalse
+    s.Line.Visible = msoFalse
+    With s.TextFrame2
+        .MarginLeft = 1: .MarginRight = 1: .MarginTop = 0: .MarginBottom = 0
+        .WordWrap = msoTrue
+        .TextRange.Text = texte
+        .TextRange.Font.Size = taille
+        .TextRange.Font.Bold = IIf(gras, msoTrue, msoFalse)
+        .TextRange.Font.Fill.ForeColor.RGB = couleur
+        .TextRange.ParagraphFormat.Alignment = aligne
+    End With
+    s.Placement = xlFreeFloating
+End Sub
+Private Sub SchemaProfil(ws As Worksheet)
+    Dim x0 As Double, y0 As Double, w As Double, h As Double, xg As Double, wg As Double
+    Dim yG As Double, ech As Double, nb As Long, i As Long, z As Double, ep As Double
+    Dim zTot As Double, zMax As Double, zA As Double, zP As Double, reco As Double, zE As Double
+    Dim xc As Double, ang As Double, dx As Double, nom As String, neutre As Boolean
+    Dim tn As Double, ar As Double, phi As Double, ok As Boolean
+    x0 = ws.Range("I" & LIGNE_PIEU).Left
+    y0 = ws.Range("I" & LIGNE_PIEU).Top
+    w = 330: h = 400
+    SchRect ws, "ProfilCadre", x0, y0, w, h, RGB(255, 255, 255), COUL_TITRE
+    SchTexte ws, "ProfilTitre", x0, y0 + 4, w, "PROFIL EN LONG DU MICROPIEU", 10, True, COUL_TITRE, 2
+    nb = CLng(SchNum(ws.Range(CELLULE_NB_COUCHES).Value))
+    If nb < 1 Then nb = 1
+    If nb > MAX_COUCHES Then nb = MAX_COUCHES
+    For i = 0 To nb - 1
+        zTot = zTot + SchNum(ws.Range("F" & LIGNE_COUCHES + i).Value)
+        If CStr(ws.Range("N" & LIGNE_COUCHES + i).Value) = "Oui" Then zA = zTot
+    Next i
+    reco = Abs(SchNum(ws.Range("D" & LIGNE_DONNEES_FONDATION + 2).Value))
+    tn = SchNum(ws.Range("D29").Value)
+    ar = SchNum(ws.Range("D" & LIGNE_DONNEES_FONDATION + 1).Value)
+    zE = 0
+    If Not IsEmpty(ws.Range("D29").Value) And Not IsEmpty(ws.Range("D" & LIGNE_DONNEES_FONDATION + 1).Value) Then
+        zE = tn - ar
+        If zE < 0 Then zE = 0
+    End If
+    zP = zA
+    If zP <= zE Then zP = zE + 0.75 * Application.WorksheetFunction.Max(zTot - zE, 1)
+    zMax = Application.WorksheetFunction.Max(zTot, reco, zP, 1)
+    xg = x0 + 70: wg = w - 80
+    yG = y0 + 60
+    ech = (h - 60 - 30) / zMax
+    z = 0
+    For i = 0 To nb - 1
+        ep = SchNum(ws.Range("F" & LIGNE_COUCHES + i).Value)
+        If ep > 0 Then
+            neutre = (CStr(ws.Range("M" & LIGNE_COUCHES + i).Value) = "Oui")
+            SchRect ws, "Couche" & i + 1, xg, yG + z * ech, wg, ep * ech, IIf(neutre, RGB(210, 210, 210), IIf(i Mod 2 = 0, RGB(238, 226, 200), RGB(221, 204, 168))), RGB(160, 140, 110)
+            nom = CStr(ws.Range("C" & LIGNE_COUCHES + i).Value)
+            If nom = "" Then nom = "Couche " & i + 1
+            If neutre Then nom = nom & " (neutralisée)"
+            If ep * ech >= 10 Then SchTexte ws, "CoucheNom" & i + 1, xg + wg / 2 + 8, yG + (z + ep / 2) * ech - 8, wg / 2 - 10, nom, 7, False, RGB(80, 60, 30), 1
+            z = z + ep
+            SchTexte ws, "CoucheZ" & i + 1, x0 + 2, yG + z * ech - 7, 66, Format(z, "0.00") & " m", 7, False, 0, 3
+        End If
+    Next i
+    SchLigne ws, "TN", xg - 6, yG, xg + wg, yG, RGB(90, 70, 40), 2
+    SchTexte ws, "TNtexte", x0 + 2, yG - 9, 66, "TN 0.00 m", 7, True, 0, 3
+    If CStr(ws.Range("D" & LIGNE_DONNEES_FONDATION + 3).Value) = "Oui" Then
+        z = SchNum(ws.Range("D" & LIGNE_DONNEES_FONDATION + 5).Value)
+        If tn <> 0 And Abs(z) > zMax Then z = tn - z
+        z = Abs(z)
+        If z <= zMax Then
+            SchLigne ws, "Nappe", xg, yG + z * ech, xg + wg, yG + z * ech, RGB(0, 112, 192), 1.25, True
+            SchTexte ws, "NappeTexte", xg + 2, yG + z * ech - 11, 90, ChrW(9661) & " Nappe", 7, True, RGB(0, 112, 192), 1
+        End If
+    End If
+    If reco > 0 Then
+        SchLigne ws, "Reco", xg, yG + reco * ech, xg + wg, yG + reco * ech, RGB(192, 0, 0), 1, True
+        SchTexte ws, "RecoTexte", xg + wg / 2 - 20, yG + reco * ech + 1, wg / 2 + 18, "Profondeur de reconnaissance " & Format(reco, "0.00") & " m", 7, False, RGB(192, 0, 0), 3
+    End If
+    xc = xg + wg * 0.3
+    SchRect ws, "Semelle", xc - 35, yG + zE * ech - 4, 70, 18, RGB(166, 166, 166), RGB(64, 64, 64)
+    SchTexte ws, "SemelleTexte", xc - 36, yG + zE * ech - 18, 140, "Fondation existante", 7, False, 0, 1
+    ang = 0
+    If CStr(ws.Range("D" & LIGNE_PIEU + 2).Value) = "Oui" Then ang = SchNum(ws.Range("D" & LIGNE_PIEU + 3).Value)
+    dx = Tan(ang * Application.WorksheetFunction.Pi() / 180) * (zP - zE) * ech
+    SchLigne ws, "Pieu", xc, yG + zE * ech + 14, xc + dx, yG + zP * ech, COUL_TITRE, 5
+    phi = SchNum(ws.Range("G" & LIGNE_PIEU + 9).Value)
+    SchTexte ws, "PieuTexte", xc + 8 + dx / 2, yG + (zE + zP) / 2 * ech, 120, "Micropieu" & IIf(phi > 0, " " & ChrW(934) & " " & Format(phi, "0.000") & " m", "") & IIf(ang <> 0, " - " & ChrW(945) & " = " & Format(ang, "0.0") & "°", ""), 7, True, COUL_TITRE, 1
+    If zA > 0 Then SchTexte ws, "AncrageTexte", xc + dx + 6, yG + zP * ech - 4, 140, "Pointe (bas de la couche d'ancrage)", 7, False, COUL_TITRE, 1
+End Sub
+Private Sub SchemaPlan(ws As Worksheet)
+    Dim x0 As Double, y0 As Double, w As Double, h As Double, xc As Double, yc As Double
+    Dim b0 As Double, dE As Double, dI As Double, tube As Boolean, df As Double, de As Double, di As Double
+    x0 = ws.Range("G" & LIGNE_ACIER).Left
+    y0 = ws.Range("G" & LIGNE_ACIER).Top
+    w = 300: h = 230
+    SchRect ws, "PlanCadre", x0, y0, w, h, RGB(255, 255, 255), COUL_TITRE
+    SchTexte ws, "PlanTitre", x0, y0 + 4, w, "VUE EN PLAN DU MICROPIEU", 10, True, COUL_TITRE, 2
+    b0 = SchNum(ws.Range("G" & LIGNE_PIEU + 9).Value) * 1000
+    dE = SchNum(ws.Range("D" & LIGNE_ACIER + 2).Value)
+    dI = SchNum(ws.Range("D" & LIGNE_ACIER + 4).Value)
+    tube = (InStr(1, CStr(ws.Range("D" & LIGNE_ACIER).Value), "Tube", vbTextCompare) > 0)
+    If b0 <= 0 Then b0 = Application.WorksheetFunction.Max(dE * 1.5, 150)
+    df = 150
+    de = Application.WorksheetFunction.Max(df * dE / b0, 4)
+    di = IIf(tube And dI > 0, df * dI / b0, 0)
+    If di >= de Then di = de * 0.8
+    xc = x0 + 95: yc = y0 + 30 + 90
+    SchRect ws, "Forage", xc - df / 2, yc - df / 2, df, df, RGB(200, 200, 200), RGB(110, 110, 110), True
+    SchRect ws, "Armature", xc - de / 2, yc - de / 2, de, de, RGB(70, 70, 70), RGB(30, 30, 30), True
+    If di > 0 Then SchRect ws, "Interieur", xc - di / 2, yc - di / 2, di, di, RGB(255, 255, 255), RGB(30, 30, 30), True
+    SchLigne ws, "CoteForage", xc - df / 2, yc + df / 2 + 8, xc + df / 2, yc + df / 2 + 8, 0, 0.75
+    SchTexte ws, "ForageTexte", xc - df / 2, yc + df / 2 + 10, df, "Forage B0 = " & Format(b0, "0") & " mm (coulis)", 7, False, 0, 2
+    SchTexte ws, "Legende1", x0 + 185, y0 + 60, 112, IIf(tube, "Tube (armature)", "Barre (armature)"), 8, True, RGB(70, 70, 70), 1
+    SchTexte ws, "Legende2", x0 + 185, y0 + 78, 112, IIf(tube, "d ext = ", "d = ") & Format(dE, "0.0") & " mm", 8, False, 0, 1
+    If tube Then SchTexte ws, "Legende3", x0 + 185, y0 + 94, 112, "d int = " & Format(dI, "0.0") & " mm", 8, False, 0, 1
+    If tube Then SchTexte ws, "Legende4", x0 + 185, y0 + 110, 112, "e = " & Format(SchNum(ws.Range("D" & LIGNE_ACIER + 3).Value), "0.0") & " mm", 8, False, 0, 1
+    SchTexte ws, "Legende5", x0 + 185, y0 + 132, 112, "Coulis de ciment", 8, False, RGB(110, 110, 110), 1
+End Sub
+Private Sub SchemaPlatine(ws As Worksheet)
+    Dim zone As Range, f As String, sh As Shape, ext As Variant, xP As Double
+    xP = ws.Range("G" & LIGNE_ACIER).Left + 310
+    Set zone = ws.Range("G" & LIGNE_ACIER + 15)
+    If ActiveWorkbook.Path <> "" And LCase(Left(ActiveWorkbook.Path, 4)) <> "http" Then
+        For Each ext In Array("png", "jpg", "jpeg")
+            f = ActiveWorkbook.Path & Application.PathSeparator & "schema_platine." & ext
+            If Len(Dir(f)) > 0 Then Exit For
+            f = ""
+        Next ext
+    End If
+    If f <> "" Then
+        Set sh = Nothing
+        Set sh = ws.Shapes.AddPicture(f, msoFalse, msoTrue, xP, zone.Top, -1, -1)
+    End If
+    If Not sh Is Nothing Then
+        sh.Name = "Schema_Platine"
+        sh.LockAspectRatio = msoTrue
+        sh.Width = 260
+        sh.Placement = xlFreeFloating
+        SchTexte ws, "PlatineTitre", xP, zone.Top - 18, 260, "SCHÉMA DE LA PLATINE D'APPUI", 10, True, COUL_TITRE, 2
+    Else
+        SchRect ws, "PlatineCadre", xP, zone.Top, 260, 60, RGB(255, 255, 255), COUL_TITRE
+        SchTexte ws, "PlatineTexte", xP + 4, zone.Top + 18, 252, "Schéma de la platine : placer " & "schema_platine.png dans le dossier du classeur, puis lancer DessinerSchemasDonnees", 8, False, COUL_TITRE, 2
+    End If
 End Sub
