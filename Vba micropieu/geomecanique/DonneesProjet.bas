@@ -1021,16 +1021,18 @@ Private Sub AjusterTextes(ws As Worksheet)
 End Sub
 
 ' ===== Schémas de la feuille « Données du projet » =====
-' Profil en long du micropieu (à droite des caractéristiques de la fondation, colonne
-' I) : couches de sol à l'échelle (épaisseurs du tableau des couches, terrains
+' Profil en long du micropieu (dans la hauteur du bloc des caractéristiques de la
+' fondation, à droite du tableau des diamètres, colonne H) : couches de sol à l'échelle (épaisseurs du tableau des couches, terrains
 ' neutralisés en gris), terrain naturel, fondation existante à l'arase, micropieu
 ' (incliné de l'angle saisi) jusqu'au bas de la couche d'ancrage, nappe et profondeur
 ' de reconnaissance.
-' Vue en plan du micropieu (à droite des caractéristiques de l'acier, colonne G) :
+' Vue en plan du micropieu (dans la hauteur des lignes de l'armature, à droite des
+' caractéristiques de l'acier, colonne F) :
 ' forage de diamètre B0 rempli de coulis, armature (tube : diamètres extérieur et
 ' intérieur ; barre : diamètre nominal) à l'échelle des valeurs saisies.
-' Schéma de la platine (image schema_platine.png du dossier du classeur) à droite de
-' la vue en plan, au niveau de la platine d'appui. Redessinés quand une donnée utilisée change (ChangementDonnees).
+' Schéma de la platine (image schema_platine.png du dossier du classeur) au niveau des
+' lignes de la platine d'appui, sous la vue en plan. Les cotes et graduations sont
+' placées aux ordonnées et abscisses exactes des éléments qu'elles mesurent. Redessinés quand une donnée utilisée change (ChangementDonnees).
 Public Sub DessinerSchemas(ws As Worksheet)
     Dim k As Long, ecran As Boolean
     ecran = Application.ScreenUpdating
@@ -1072,7 +1074,7 @@ Private Function SchRect(ws As Worksheet, nom As String, x As Double, y As Doubl
         s.Line.ForeColor.RGB = trait
         s.Line.Weight = 0.75
     End If
-    s.Placement = xlFreeFloating
+    s.Placement = xlMove
     Set SchRect = s
 End Function
 
@@ -1084,42 +1086,71 @@ Private Function SchLigne(ws As Worksheet, nom As String, x1 As Double, y1 As Do
     s.Line.ForeColor.RGB = couleur
     s.Line.Weight = epaisseur
     If tirets Then s.Line.DashStyle = msoLineDash
-    s.Placement = xlFreeFloating
+    s.Placement = xlMove
     Set SchLigne = s
 End Function
 
 Private Sub SchTexte(ws As Worksheet, nom As String, x As Double, y As Double, w As Double, _
         texte As String, Optional taille As Double = 8, Optional gras As Boolean = False, _
         Optional couleur As Long = 0, Optional aligne As Long = 1)
-    Dim s As Shape
-    Set s = ws.Shapes.AddTextbox(msoTextOrientationHorizontal, x, y, w, taille * 2.2)
+    ' Zone de texte dont le milieu vertical est à l'ordonnée y (le texte est centré sur
+    ' la ligne ou la cote qu'il annote)
+    Dim s As Shape, h As Double
+    h = taille * 1.6
+    Set s = ws.Shapes.AddTextbox(msoTextOrientationHorizontal, x, y - h / 2, w, h)
     s.Name = "Schema_" & nom
     s.Fill.Visible = msoFalse
     s.Line.Visible = msoFalse
     With s.TextFrame2
         .MarginLeft = 1: .MarginRight = 1: .MarginTop = 0: .MarginBottom = 0
-        .WordWrap = msoTrue
+        .WordWrap = msoFalse
+        .AutoSize = msoAutoSizeNone
+        .VerticalAnchor = msoAnchorMiddle
         .TextRange.Text = texte
         .TextRange.Font.Size = taille
         .TextRange.Font.Bold = IIf(gras, msoTrue, msoFalse)
         .TextRange.Font.Fill.ForeColor.RGB = couleur
         .TextRange.ParagraphFormat.Alignment = aligne   ' 1 gauche, 2 centre, 3 droite
     End With
-    s.Placement = xlFreeFloating
+    s.Placement = xlMove
 End Sub
 
-' Profil en long : zone de 330 x 400 points à partir de la colonne I de la ligne LIGNE_PIEU
+' Cote : trait entre (x1, y1) et (x2, y2) avec une flèche à chaque bout ; texte centré
+' au-dessus d'une cote horizontale, à droite d'une cote verticale
+Private Sub SchCote(ws As Worksheet, nom As String, x1 As Double, y1 As Double, x2 As Double, _
+        y2 As Double, texte As String, Optional couleur As Long = 0)
+    Dim s As Shape
+    Set s = SchLigne(ws, nom, x1, y1, x2, y2, couleur, 0.75)
+    s.Line.BeginArrowheadStyle = msoArrowheadTriangle
+    s.Line.EndArrowheadStyle = msoArrowheadTriangle
+    s.Line.BeginArrowheadLength = msoArrowheadShort
+    s.Line.EndArrowheadLength = msoArrowheadShort
+    If Abs(y2 - y1) < 0.5 Then
+        SchTexte ws, nom & "T", (x1 + x2) / 2 - 70, y1 - 7, 140, texte, 7, False, couleur, 2
+    Else
+        SchTexte ws, nom & "T", x1 + 3, (y1 + y2) / 2, 90, texte, 7, False, couleur, 1
+    End If
+End Sub
+
+' Haut et hauteur visibles des lignes r1 à r2 (lignes masquées comprises : hauteur nulle)
+Private Function SchHaut(ws As Worksheet, r1 As Long, r2 As Long) As Double
+    SchHaut = ws.Rows(r2 + 1).Top - ws.Rows(r1).Top
+End Function
+
+' Profil en long : dans la hauteur du bloc « Caractéristiques de la fondation »
+' (lignes LIGNE_PIEU à LIGNE_PIEU + 23), à droite du tableau des diamètres (colonne H)
 Private Sub SchemaProfil(ws As Worksheet)
     Dim x0 As Double, y0 As Double, w As Double, h As Double, xg As Double, wg As Double
     Dim yG As Double, ech As Double, nb As Long, i As Long, z As Double, ep As Double
     Dim zTot As Double, zMax As Double, zA As Double, zP As Double, reco As Double, zE As Double
     Dim xc As Double, ang As Double, dx As Double, nom As String, neutre As Boolean
-    Dim tn As Double, ar As Double, phi As Double, ok As Boolean
-    x0 = ws.Range("I" & LIGNE_PIEU).Left
-    y0 = ws.Range("I" & LIGNE_PIEU).Top
-    w = 330: h = 400
+    Dim tn As Double, ar As Double, phi As Double, xAxe As Double, yZ As Double, xCote As Double
+    x0 = ws.Columns("H").Left + 10
+    y0 = ws.Rows(LIGNE_PIEU - 1).Top
+    w = 380
+    h = Application.WorksheetFunction.Max(SchHaut(ws, LIGNE_PIEU - 1, LIGNE_PIEU + 23), 300)
     SchRect ws, "ProfilCadre", x0, y0, w, h, RGB(255, 255, 255), COUL_TITRE
-    SchTexte ws, "ProfilTitre", x0, y0 + 4, w, "PROFIL EN LONG DU MICROPIEU", 10, True, COUL_TITRE, 2
+    SchTexte ws, "ProfilTitre", x0, y0 + 12, w, "PROFIL EN LONG DU MICROPIEU", 10, True, COUL_TITRE, 2
     ' Couches : épaisseurs (colonne F) jusqu'au nombre de couches
     nb = CLng(SchNum(ws.Range(CELLULE_NB_COUCHES).Value))
     If nb < 1 Then nb = 1
@@ -1137,15 +1168,18 @@ Private Sub SchemaProfil(ws As Worksheet)
         zE = tn - ar
         If zE < 0 Then zE = 0
     End If
-    ' Longueur du micropieu : bas de la couche d'ancrage, sinon 3/4 de la hauteur des couches
+    ' Pointe du micropieu : bas de la couche d'ancrage, sinon 3/4 de la hauteur des couches
     zP = zA
     If zP <= zE Then zP = zE + 0.75 * Application.WorksheetFunction.Max(zTot - zE, 1)
     zMax = Application.WorksheetFunction.Max(zTot, reco, zP, 1)
-    ' Échelle : terrain naturel à 60 pt du haut, 30 pt libres en bas
-    xg = x0 + 70: wg = w - 80
-    yG = y0 + 60
-    ech = (h - 60 - 30) / zMax
-    ' Couches à l'échelle (terrains neutralisés en gris), nom et profondeur du bas
+    ' Axe des profondeurs à gauche (graduations à chaque limite de couche), couches à
+    ' droite ; même échelle verticale pour tout le dessin
+    xAxe = x0 + 62
+    xg = xAxe + 6: wg = w - (xg - x0) - 10
+    yG = y0 + 50
+    ech = (h - 50 - 24) / zMax
+    SchLigne ws, "Axe", xAxe, yG, xAxe, yG + zMax * ech, 0, 0.75
+    SchTexte ws, "AxeTitre", x0 + 2, yG - 16, 120, "Profondeur / TN (m)", 7, True, 0, 1
     z = 0
     For i = 0 To nb - 1
         ep = SchNum(ws.Range("F" & LIGNE_COUCHES + i).Value)
@@ -1157,88 +1191,122 @@ Private Sub SchemaProfil(ws As Worksheet)
             nom = CStr(ws.Range("C" & LIGNE_COUCHES + i).Value)
             If nom = "" Then nom = "Couche " & i + 1
             If neutre Then nom = nom & " (neutralisée)"
-            If ep * ech >= 10 Then SchTexte ws, "CoucheNom" & i + 1, xg + wg / 2 + 8, _
-                yG + (z + ep / 2) * ech - 8, wg / 2 - 10, nom, 7, False, RGB(80, 60, 30), 1
+            ' Nom au milieu de la couche, dans la moitié droite
+            If ep * ech >= 10 Then SchTexte ws, "CoucheNom" & i + 1, xg + wg * 0.55, _
+                yG + (z + ep / 2) * ech, wg * 0.45 - 4, nom, 7, False, RGB(80, 60, 30), 1
             z = z + ep
-            SchTexte ws, "CoucheZ" & i + 1, x0 + 2, yG + z * ech - 7, 66, Format(z, "0.00") & " m", 7, False, 0, 3
+            ' Graduation et profondeur exactement au niveau de la limite de couche
+            yZ = yG + z * ech
+            SchLigne ws, "Grad" & i + 1, xAxe - 4, yZ, xAxe, yZ, 0, 0.75
+            SchTexte ws, "CoucheZ" & i + 1, x0 + 2, yZ, xAxe - x0 - 7, Format(z, "0.00"), 7, False, 0, 3
         End If
     Next i
-    ' Terrain naturel
-    SchLigne ws, "TN", xg - 6, yG, xg + wg, yG, RGB(90, 70, 40), 2
-    SchTexte ws, "TNtexte", x0 + 2, yG - 9, 66, "TN 0.00 m", 7, True, 0, 3
+    ' Terrain naturel (profondeur 0)
+    SchLigne ws, "TN", xAxe - 4, yG, xg + wg, yG, RGB(90, 70, 40), 2
+    SchTexte ws, "TNtexte", x0 + 2, yG, xAxe - x0 - 7, "TN 0.00", 7, True, 0, 3
     ' Nappe (niveau de l'eau en profondeur ; une cote est convertie avec le niveau du TN)
     If CStr(ws.Range("D" & LIGNE_DONNEES_FONDATION + 3).Value) = "Oui" Then
         z = SchNum(ws.Range("D" & LIGNE_DONNEES_FONDATION + 5).Value)
         If tn <> 0 And Abs(z) > zMax Then z = tn - z
         z = Abs(z)
         If z <= zMax Then
-            SchLigne ws, "Nappe", xg, yG + z * ech, xg + wg, yG + z * ech, RGB(0, 112, 192), 1.25, True
-            SchTexte ws, "NappeTexte", xg + 2, yG + z * ech - 11, 90, ChrW(9661) & " Nappe", 7, True, RGB(0, 112, 192), 1
+            yZ = yG + z * ech
+            SchLigne ws, "Nappe", xg, yZ, xg + wg, yZ, RGB(0, 112, 192), 1.25, True
+            SchTexte ws, "NappeTexte", xg + wg - 122, yZ - 7, 120, ChrW(9661) & " Nappe " & Format(z, "0.00") & _
+                " m", 7, True, RGB(0, 112, 192), 3
         End If
     End If
-    ' Profondeur de reconnaissance
+    ' Profondeur de reconnaissance (texte juste au-dessus de sa ligne)
     If reco > 0 Then
-        SchLigne ws, "Reco", xg, yG + reco * ech, xg + wg, yG + reco * ech, RGB(192, 0, 0), 1, True
-        SchTexte ws, "RecoTexte", xg + wg / 2 - 20, yG + reco * ech + 1, wg / 2 + 18, _
-            "Profondeur de reconnaissance " & Format(reco, "0.00") & " m", 7, False, RGB(192, 0, 0), 3
+        yZ = yG + reco * ech
+        SchLigne ws, "Reco", xAxe - 4, yZ, xg + wg, yZ, RGB(192, 0, 0), 1, True
+        SchTexte ws, "RecoTexte", xg + wg - 202, yZ - 7, 200, "Profondeur de reconnaissance " & _
+            Format(reco, "0.00") & " m", 7, False, RGB(192, 0, 0), 3
     End If
-    ' Fondation existante (semelle) à l'arase, micropieu depuis l'arase
-    xc = xg + wg * 0.3
-    SchRect ws, "Semelle", xc - 35, yG + zE * ech - 4, 70, 18, RGB(166, 166, 166), RGB(64, 64, 64)
-    SchTexte ws, "SemelleTexte", xc - 36, yG + zE * ech - 18, 140, "Fondation existante", 7, False, 0, 1
+    ' Fondation existante (semelle) posée sur l'arase, micropieu de l'arase à la pointe
+    xc = xg + wg * 0.28
+    SchRect ws, "Semelle", xc - 30, yG + zE * ech - 12, 60, 12, RGB(166, 166, 166), RGB(64, 64, 64)
+    SchTexte ws, "SemelleTexte", xc + 32, yG + zE * ech - 6, 110, "Fondation existante", 7, False, 0, 1
     ang = 0
     If CStr(ws.Range("D" & LIGNE_PIEU + 2).Value) = "Oui" Then ang = SchNum(ws.Range("D" & LIGNE_PIEU + 3).Value)
     dx = Tan(ang * Application.WorksheetFunction.Pi() / 180) * (zP - zE) * ech
-    SchLigne ws, "Pieu", xc, yG + zE * ech + 14, xc + dx, yG + zP * ech, COUL_TITRE, 5
+    SchLigne ws, "Pieu", xc, yG + zE * ech, xc + dx, yG + zP * ech, COUL_TITRE, 4
     phi = SchNum(ws.Range("G" & LIGNE_PIEU + 9).Value)
-    SchTexte ws, "PieuTexte", xc + 8 + dx / 2, yG + (zE + zP) / 2 * ech, 120, "Micropieu" & _
+    ' Nom du micropieu sous la pointe
+    SchTexte ws, "PieuTexte", xc - 20 + dx, yG + zP * ech + 9, 170, "Micropieu" & _
         IIf(phi > 0, " " & ChrW(934) & " " & Format(phi, "0.000") & " m", "") & _
         IIf(ang <> 0, " - " & ChrW(945) & " = " & Format(ang, "0.0") & "°", ""), 7, True, COUL_TITRE, 1
-    If zA > 0 Then SchTexte ws, "AncrageTexte", xc + dx + 6, yG + zP * ech - 4, 140, _
-        "Pointe (bas de la couche d'ancrage)", 7, False, COUL_TITRE, 1
+    ' Cotes verticales à droite du micropieu, aux ordonnées exactes du dessin :
+    ' profondeur de l'arase (TN -> arase) et longueur du micropieu (arase -> pointe),
+    ' avec une ligne de rappel au niveau de la pointe
+    xCote = xc + Application.WorksheetFunction.Max(dx, 0) + 40
+    If zE > 0 Then SchCote ws, "CoteArase", xCote, yG, xCote, yG + zE * ech, "e = " & Format(zE, "0.00") & " m"
+    SchCote ws, "CoteLongueur", xCote, yG + zE * ech, xCote, yG + zP * ech, "L = " & Format(zP - zE, "0.00") & " m", COUL_TITRE
+    SchLigne ws, "RappelPointe", xc + dx, yG + zP * ech, xCote + 4, yG + zP * ech, COUL_TITRE, 0.5, True
+    SchLigne ws, "RappelArase", xc + 30, yG + zE * ech, xCote + 4, yG + zE * ech, 0, 0.5, True
 End Sub
 
-' Vue en plan : forage B0 (coulis) et armature à l'échelle, colonne G de LIGNE_ACIER
+' Vue en plan : dans la hauteur des lignes de l'armature (LIGNE_ACIER à LIGNE_ACIER +
+' 14), à droite du bloc « Caractéristiques de l'acier » (colonne F) ; forage B0
+' (coulis) et armature à la même échelle, cotés par des lignes de cote aux bords des
+' cercles
 Private Sub SchemaPlan(ws As Worksheet)
     Dim x0 As Double, y0 As Double, w As Double, h As Double, xc As Double, yc As Double
     Dim b0 As Double, dExt As Double, dInt As Double, tube As Boolean, df As Double, de As Double, di As Double
-    x0 = ws.Range("G" & LIGNE_ACIER).Left
-    y0 = ws.Range("G" & LIGNE_ACIER).Top
-    w = 300: h = 230
+    Dim yH As Double, yB As Double
+    x0 = ws.Columns("F").Left + 10
+    y0 = ws.Rows(LIGNE_ACIER - 1).Top
+    w = 340
+    h = Application.WorksheetFunction.Max(SchHaut(ws, LIGNE_ACIER - 1, LIGNE_ACIER + 14), 240)
     SchRect ws, "PlanCadre", x0, y0, w, h, RGB(255, 255, 255), COUL_TITRE
-    SchTexte ws, "PlanTitre", x0, y0 + 4, w, "VUE EN PLAN DU MICROPIEU", 10, True, COUL_TITRE, 2
+    SchTexte ws, "PlanTitre", x0, y0 + 12, w, "VUE EN PLAN DU MICROPIEU", 10, True, COUL_TITRE, 2
     b0 = SchNum(ws.Range("G" & LIGNE_PIEU + 9).Value) * 1000          ' forage (mm)
-    dExt = SchNum(ws.Range("D" & LIGNE_ACIER + 2).Value)                  ' diamètre extérieur (mm)
-    dInt = SchNum(ws.Range("D" & LIGNE_ACIER + 4).Value)                  ' diamètre intérieur (mm)
+    dExt = SchNum(ws.Range("D" & LIGNE_ACIER + 2).Value)                ' diamètre extérieur (mm)
+    dInt = SchNum(ws.Range("D" & LIGNE_ACIER + 4).Value)                ' diamètre intérieur (mm)
     tube = (InStr(1, CStr(ws.Range("D" & LIGNE_ACIER).Value), "Tube", vbTextCompare) > 0)
     If b0 <= 0 Then b0 = Application.WorksheetFunction.Max(dExt * 1.5, 150)
-    ' Échelle : forage de 150 pt de diamètre
-    df = 150
-    de = Application.WorksheetFunction.Max(df * dExt / b0, 4)
+    ' Échelle : le forage occupe la hauteur disponible (cotes au-dessus et au-dessous)
+    df = Application.WorksheetFunction.Min(170, h - 110)
+    If df < 60 Then df = 60
+    de = df * dExt / b0
     di = IIf(tube And dInt > 0, df * dInt / b0, 0)
-    If di >= de Then di = de * 0.8
-    xc = x0 + 95: yc = y0 + 30 + 90
+    xc = x0 + 20 + df / 2: yc = y0 + 30 + 40 + df / 2
     SchRect ws, "Forage", xc - df / 2, yc - df / 2, df, df, RGB(200, 200, 200), RGB(110, 110, 110), True
-    SchRect ws, "Armature", xc - de / 2, yc - de / 2, de, de, RGB(70, 70, 70), RGB(30, 30, 30), True
+    If de > 0 Then SchRect ws, "Armature", xc - de / 2, yc - de / 2, de, de, RGB(70, 70, 70), RGB(30, 30, 30), True
     If di > 0 Then SchRect ws, "Interieur", xc - di / 2, yc - di / 2, di, di, RGB(255, 255, 255), RGB(30, 30, 30), True
-    ' Cotes et légende
-    SchLigne ws, "CoteForage", xc - df / 2, yc + df / 2 + 8, xc + df / 2, yc + df / 2 + 8, 0, 0.75
-    SchTexte ws, "ForageTexte", xc - df / 2, yc + df / 2 + 10, df, "Forage B0 = " & Format(b0, "0") & " mm (coulis)", 7, False, 0, 2
-    SchTexte ws, "Legende1", x0 + 185, y0 + 60, 112, IIf(tube, "Tube (armature)", "Barre (armature)"), 8, True, RGB(70, 70, 70), 1
-    SchTexte ws, "Legende2", x0 + 185, y0 + 78, 112, IIf(tube, "d ext = ", "d = ") & Format(dExt, "0.0") & " mm", 8, False, 0, 1
-    If tube Then SchTexte ws, "Legende3", x0 + 185, y0 + 94, 112, "d int = " & Format(dInt, "0.0") & " mm", 8, False, 0, 1
-    If tube Then SchTexte ws, "Legende4", x0 + 185, y0 + 110, 112, "e = " & Format(SchNum(ws.Range("D" & _
+    ' Cote du forage sous le cercle (lignes de rappel depuis les bords du forage)
+    yB = yc + df / 2 + 14
+    SchLigne ws, "RappelF1", xc - df / 2, yc, xc - df / 2, yB + 3, RGB(110, 110, 110), 0.5
+    SchLigne ws, "RappelF2", xc + df / 2, yc, xc + df / 2, yB + 3, RGB(110, 110, 110), 0.5
+    SchCote ws, "CoteForage", xc - df / 2, yB, xc + df / 2, yB, "B0 = " & Format(b0, "0") & " mm"
+    ' Cotes de l'armature au-dessus du cercle : diamètre extérieur, puis intérieur (tube)
+    If de > 0 Then
+        yH = yc - df / 2 - 12
+        SchLigne ws, "RappelE1", xc - de / 2, yc, xc - de / 2, yH - 3, RGB(30, 30, 30), 0.5
+        SchLigne ws, "RappelE2", xc + de / 2, yc, xc + de / 2, yH - 3, RGB(30, 30, 30), 0.5
+        SchCote ws, "CoteExt", xc - de / 2, yH, xc + de / 2, yH, IIf(tube, "d ext = ", "d = ") & _
+            Format(dExt, "0.0") & " mm"
+    End If
+    If di > 0 Then
+        SchCote ws, "CoteInt", xc - di / 2, yc, xc + di / 2, yc, "d int = " & Format(dInt, "0.0") & " mm"
+    End If
+    ' Légende à droite du dessin
+    SchTexte ws, "Legende1", xc + df / 2 + 15, yc - 36, 130, IIf(tube, "Armature : tube", "Armature : barre"), 8, True, RGB(70, 70, 70), 1
+    SchTexte ws, "Legende2", xc + df / 2 + 15, yc - 20, 130, IIf(tube, "d ext = ", "d = ") & Format(dExt, "0.0") & " mm", 8, False, 0, 1
+    If tube Then SchTexte ws, "Legende3", xc + df / 2 + 15, yc - 6, 130, "d int = " & Format(dInt, "0.0") & " mm", 8, False, 0, 1
+    If tube Then SchTexte ws, "Legende4", xc + df / 2 + 15, yc + 8, 130, "e = " & Format(SchNum(ws.Range("D" & _
         LIGNE_ACIER + 3).Value), "0.0") & " mm", 8, False, 0, 1
-    SchTexte ws, "Legende5", x0 + 185, y0 + 132, 112, "Coulis de ciment", 8, False, RGB(110, 110, 110), 1
+    SchTexte ws, "Legende5", xc + df / 2 + 15, yc + 26, 130, "Coulis : forage B0", 8, False, RGB(110, 110, 110), 1
 End Sub
 
 ' Schéma de la platine : image schema_platine.png du dossier du classeur (comme le logo),
-' à côté de la platine d'appui ; à défaut, cadre indiquant le fichier attendu
+' dans la hauteur des lignes de la platine (LIGNE_ACIER + 15 à + 21), à droite du bloc
+' de l'acier ; à défaut, cadre indiquant le fichier attendu
 Private Sub SchemaPlatine(ws As Worksheet)
-    Dim zone As Range, f As String, sh As Shape, ext As Variant, xP As Double
-    ' À droite de la vue en plan (300 pt de large à partir de la colonne G)
-    xP = ws.Range("G" & LIGNE_ACIER).Left + 310
-    Set zone = ws.Range("G" & LIGNE_ACIER + 15)    ' ligne de la platine d'appui
+    Dim f As String, sh As Shape, ext As Variant, x0 As Double, y0 As Double, h As Double
+    x0 = ws.Columns("F").Left + 10
+    y0 = ws.Rows(LIGNE_ACIER + 15).Top + 4
+    h = Application.WorksheetFunction.Max(SchHaut(ws, LIGNE_ACIER + 15, LIGNE_ACIER + 21) - 8, 120)
     If ActiveWorkbook.Path <> "" And LCase(Left(ActiveWorkbook.Path, 4)) <> "http" Then
         For Each ext In Array("png", "jpg", "jpeg")
             f = ActiveWorkbook.Path & Application.PathSeparator & "schema_platine." & ext
@@ -1246,19 +1314,21 @@ Private Sub SchemaPlatine(ws As Worksheet)
             f = ""
         Next ext
     End If
+    SchRect ws, "PlatineCadre", x0, y0, 340, h, RGB(255, 255, 255), COUL_TITRE
+    SchTexte ws, "PlatineTitre", x0, y0 + 12, 340, "SCHÉMA DE LA PLATINE D'APPUI", 10, True, COUL_TITRE, 2
     If f <> "" Then
         Set sh = Nothing
-        Set sh = ws.Shapes.AddPicture(f, msoFalse, msoTrue, xP, zone.Top, -1, -1)
+        Set sh = ws.Shapes.AddPicture(f, msoFalse, msoTrue, x0 + 10, y0 + 26, -1, -1)
     End If
     If Not sh Is Nothing Then
         sh.Name = "Schema_Platine"
         sh.LockAspectRatio = msoTrue
-        sh.Width = 260
-        sh.Placement = xlFreeFloating
-        SchTexte ws, "PlatineTitre", xP, zone.Top - 18, 260, "SCHÉMA DE LA PLATINE D'APPUI", 10, True, COUL_TITRE, 2
+        sh.Height = h - 34
+        If sh.Width > 320 Then sh.Width = 320
+        sh.Left = x0 + (340 - sh.Width) / 2
+        sh.Placement = xlMove
     Else
-        SchRect ws, "PlatineCadre", xP, zone.Top, 260, 60, RGB(255, 255, 255), COUL_TITRE
-        SchTexte ws, "PlatineTexte", xP + 4, zone.Top + 18, 252, "Schéma de la platine : placer " & _
-            "schema_platine.png dans le dossier du classeur, puis lancer DessinerSchemasDonnees", 8, False, COUL_TITRE, 2
+        SchTexte ws, "PlatineTexte", x0 + 4, y0 + h / 2, 332, "Placer schema_platine.png dans le dossier " & _
+            "du classeur, puis lancer DessinerSchemasDonnees", 8, False, COUL_TITRE, 2
     End If
 End Sub
