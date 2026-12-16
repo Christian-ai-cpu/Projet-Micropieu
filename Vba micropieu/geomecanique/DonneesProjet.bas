@@ -1201,21 +1201,21 @@ End Sub
 ' Vue en plan : forage B0 (coulis) et armature à l'échelle, colonne G de LIGNE_ACIER
 Private Sub SchemaPlan(ws As Worksheet)
     Dim x0 As Double, y0 As Double, w As Double, h As Double, xc As Double, yc As Double
-    Dim b0 As Double, dE As Double, dI As Double, tube As Boolean, df As Double, de As Double, di As Double
+    Dim b0 As Double, dExt As Double, dInt As Double, tube As Boolean, df As Double, de As Double, di As Double
     x0 = ws.Range("G" & LIGNE_ACIER).Left
     y0 = ws.Range("G" & LIGNE_ACIER).Top
     w = 300: h = 230
     SchRect ws, "PlanCadre", x0, y0, w, h, RGB(255, 255, 255), COUL_TITRE
     SchTexte ws, "PlanTitre", x0, y0 + 4, w, "VUE EN PLAN DU MICROPIEU", 10, True, COUL_TITRE, 2
     b0 = SchNum(ws.Range("G" & LIGNE_PIEU + 9).Value) * 1000          ' forage (mm)
-    dE = SchNum(ws.Range("D" & LIGNE_ACIER + 2).Value)                  ' diamètre extérieur (mm)
-    dI = SchNum(ws.Range("D" & LIGNE_ACIER + 4).Value)                  ' diamètre intérieur (mm)
+    dExt = SchNum(ws.Range("D" & LIGNE_ACIER + 2).Value)                  ' diamètre extérieur (mm)
+    dInt = SchNum(ws.Range("D" & LIGNE_ACIER + 4).Value)                  ' diamètre intérieur (mm)
     tube = (InStr(1, CStr(ws.Range("D" & LIGNE_ACIER).Value), "Tube", vbTextCompare) > 0)
-    If b0 <= 0 Then b0 = Application.WorksheetFunction.Max(dE * 1.5, 150)
+    If b0 <= 0 Then b0 = Application.WorksheetFunction.Max(dExt * 1.5, 150)
     ' Échelle : forage de 150 pt de diamètre
     df = 150
-    de = Application.WorksheetFunction.Max(df * dE / b0, 4)
-    di = IIf(tube And dI > 0, df * dI / b0, 0)
+    de = Application.WorksheetFunction.Max(df * dExt / b0, 4)
+    di = IIf(tube And dInt > 0, df * dInt / b0, 0)
     If di >= de Then di = de * 0.8
     xc = x0 + 95: yc = y0 + 30 + 90
     SchRect ws, "Forage", xc - df / 2, yc - df / 2, df, df, RGB(200, 200, 200), RGB(110, 110, 110), True
@@ -1225,8 +1225,8 @@ Private Sub SchemaPlan(ws As Worksheet)
     SchLigne ws, "CoteForage", xc - df / 2, yc + df / 2 + 8, xc + df / 2, yc + df / 2 + 8, 0, 0.75
     SchTexte ws, "ForageTexte", xc - df / 2, yc + df / 2 + 10, df, "Forage B0 = " & Format(b0, "0") & " mm (coulis)", 7, False, 0, 2
     SchTexte ws, "Legende1", x0 + 185, y0 + 60, 112, IIf(tube, "Tube (armature)", "Barre (armature)"), 8, True, RGB(70, 70, 70), 1
-    SchTexte ws, "Legende2", x0 + 185, y0 + 78, 112, IIf(tube, "d ext = ", "d = ") & Format(dE, "0.0") & " mm", 8, False, 0, 1
-    If tube Then SchTexte ws, "Legende3", x0 + 185, y0 + 94, 112, "d int = " & Format(dI, "0.0") & " mm", 8, False, 0, 1
+    SchTexte ws, "Legende2", x0 + 185, y0 + 78, 112, IIf(tube, "d ext = ", "d = ") & Format(dExt, "0.0") & " mm", 8, False, 0, 1
+    If tube Then SchTexte ws, "Legende3", x0 + 185, y0 + 94, 112, "d int = " & Format(dInt, "0.0") & " mm", 8, False, 0, 1
     If tube Then SchTexte ws, "Legende4", x0 + 185, y0 + 110, 112, "e = " & Format(SchNum(ws.Range("D" & _
         LIGNE_ACIER + 3).Value), "0.0") & " mm", 8, False, 0, 1
     SchTexte ws, "Legende5", x0 + 185, y0 + 132, 112, "Coulis de ciment", 8, False, RGB(110, 110, 110), 1
