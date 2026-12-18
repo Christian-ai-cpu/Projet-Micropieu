@@ -78,8 +78,8 @@ Public Sub CreerTableauxNFP94262()
         .Font.Size = 14
         .HorizontalAlignment = xlCenter
     End With
-    mHaut = 4                                ' deux lignes vides sous le titre
-    mBas = 4
+    mHaut = 2                                ' deux lignes vides sous le titre de la feuille
+    mBas = 2
     mEmpl = 0
 
     NouveauGroupe ws, "1. GÉNÉRALITÉS", 1
@@ -307,6 +307,7 @@ End Sub
 Private Sub NouveauGroupe(ws As Worksheet, titre As String, niveau As Long)
     If mEmpl > 0 Then mHaut = mBas
     mEmpl = 0
+    mHaut = mHaut + 2                        ' deux lignes vides au-dessus du titre
     With ws.Range(ws.Cells(mHaut, 2), ws.Cells(mHaut, 1 + LARGEUR_EMPL * NB_PAR_LIGNE - 1))
         .Merge
         .Value = titre
@@ -321,7 +322,7 @@ Private Sub NouveauGroupe(ws As Worksheet, titre As String, niveau As Long)
             .Font.Color = COUL_TITRE
         End If
     End With
-    mHaut = mHaut + 3                        ' deux lignes vides sous le titre
+    mHaut = mHaut + 1                        ' titre collé au contenu
     mBas = mHaut
 End Sub
 
@@ -357,13 +358,14 @@ Private Function QsMax() As String
 End Function
 
 ' Écrit un tableau à partir de la ligne r et de la colonne c0 : titre (gras,
-' souligné, sur la largeur de l'emplacement), deux lignes vides, ligne d'en-tête
+' souligné, sur la largeur de l'emplacement, deux lignes vides au-dessus), ligne d'en-tête
 ' (colonnes séparées par « | »), lignes de données (lignes séparées par « ; »,
 ' colonnes par « | », nombres avec un point décimal) puis une note éventuelle en
 ' italique. Renvoie la ligne libre suivante (une ligne vide après le tableau).
 Private Function EcrireTableau(ws As Worksheet, ByVal r As Long, c0 As Long, titre As String, _
         entetes As String, donnees As String, note As String) As Long
     Dim e As Variant, lignes As Variant, cols As Variant, i As Long, j As Long, debut As Long
+    r = r + 2                                ' deux lignes vides au-dessus du titre
 
     With ws.Range(ws.Cells(r, c0), ws.Cells(r, c0 + LARGEUR_EMPL - 2))
         .Merge
@@ -375,7 +377,7 @@ Private Function EcrireTableau(ws As Worksheet, ByVal r As Long, c0 As Long, tit
         .VerticalAlignment = xlBottom
     End With
     If ws.Rows(r).RowHeight < 30 Then ws.Rows(r).RowHeight = 30   ' titre sur 2 lignes
-    r = r + 3                                ' deux lignes vides sous le titre
+    r = r + 1                                ' en-tête collé au titre
     debut = r
     e = Split(entetes, "|")
     For j = 0 To UBound(e)

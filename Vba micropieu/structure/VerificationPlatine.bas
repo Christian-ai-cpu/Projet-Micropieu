@@ -256,7 +256,7 @@ Public Sub VerificationPlatine()
         .Delete
         .Add(xlTextString, String:="Non vérifiée", TextOperator:=xlContains).Font.Color = COUL_ALERTE
     End With
-    ' Deux lignes vides sous chaque titre (lors de la création de la feuille entière :
+    ' Titres collés à leur tableau, deux lignes vides au-dessus (création de la feuille entière :
     ' fait par CreerVerificationStructurelle)
     If Not VerificationStructurelle.CreationVerificationEnCours Then VerificationStructurelle.EspacerTitres ws
     Exit Sub

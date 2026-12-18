@@ -17,7 +17,6 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
     Dim nE As Long
     If ws Is Nothing Then Set ws = ActiveSheet
     L = LigneMatrice(ws)
-    L = L + 2
     n = Val(ws.Range("G1").Value)
     If n < 1 Then n = 1
     m = Val(ws.Range(CELLULE_NB_MICROPIEUX).Value)
@@ -82,14 +81,14 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
     End If
     derniere = ws.Cells(ws.Rows.Count, "B").End(xlUp).Row
     If derniere < L + 200 Then derniere = L + 200
-    ws.Range(ws.Rows(L - 2), ws.Rows(derniere)).Clear
+    ws.Range(ws.Rows(L), ws.Rows(derniere)).Clear
     For Each f In ws.Parent.Worksheets
         If f.Name = "Données du projet" Then nappe = (f.Range("D42").Value = "Oui")
     Next f
     For r = 5 To L - 1
         If CStr(ws.Range("B" & r).Value) = "G (kN/ml)" Or CStr(ws.Range("B" & r).Value) = "G (kN)" Then rG = r
     Next r
-    With ws.Range("B" & L - 2)
+    With ws.Range("B" & L)
         .Value = TITRE_MATRICE
         .Font.Bold = True
         .Font.Size = 12

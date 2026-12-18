@@ -61,7 +61,7 @@ Private Const COUL_CALCUL As Long = 15590349       ' RGB(205, 227, 237) : Bleu O
 Private Const NOM_FEUILLE As String = "Données du projet"
 Private Const CELLULE_PHASE As String = "C11"
 Private Const LIGNE_FONDATION As Long = 17
-Public Const LIGNE_DONNEES_FONDATION As Long = 39    ' données de la fondation existante : arase en +1, base +2, nappe +3 (sous-titre en -2)
+Public Const LIGNE_DONNEES_FONDATION As Long = 39    ' données de la fondation existante : arase en +1, base +2, nappe +3 (sous-titre en +0)
 Public Const LIGNE_TN As Long = 35                   ' niveau du terrain naturel (D) et unité des cotes (E)
 Public Const CELLULE_CATEGORIE_BAT As String = "C18" ' catégorie de bâtiment
 Public Const CELLULE_METHODE As String = "D43"      ' méthode de calcul retenue
@@ -222,7 +222,7 @@ Public Sub CreerDonneesProjet()
         .Borders(xlEdgeBottom).LineStyle = xlDot
     End With
     ws.Rows(4).RowHeight = 22
-    With ws.Range("B5:I5")
+    With ws.Range("B7:I7")
         .Merge
         .Value = "SYNTHÈSE DU PROJET"
         .Font.Bold = True
@@ -233,7 +233,7 @@ Public Sub CreerDonneesProjet()
         .VerticalAlignment = xlCenter
         .BorderAround xlContinuous, xlThin
     End With
-    ws.Rows(5).RowHeight = 22
+    ws.Rows(7).RowHeight = 22
     ws.Range("B8:B11").Value = Application.Transpose(Array("Nom du projet :", "Lieu :", _
         "Maître d'ouvrage :", "Phase du projet :"))
     For r = 8 To 11
@@ -250,7 +250,7 @@ Public Sub CreerDonneesProjet()
     ws.Range(CELLULE_PHASE).HorizontalAlignment = xlLeft
 
     ' --- Caractérisation générale de l'ouvrage ---
-    SousTitre ws, 13, "Caractérisation générale de l'ouvrage"
+    SousTitre ws, 15, "Caractérisation générale de l'ouvrage"
     ws.Range("B16:B20").Value = Application.Transpose(Array("Type d'ouvrage", _
         "Type de fondation", "Catégorie de bâtiment", "Altitude", "Zone de sismicité"))
     Liste ws.Range("C16"), "Bâtiment,Pont"
@@ -262,7 +262,7 @@ Public Sub CreerDonneesProjet()
     Liste ws.Range("C20"), "1,2,3,4,5"
 
     ' --- Références normatives : référence (date), intitulé fusionné de D à I ---
-    SousTitre ws, 22, "Références normatives"
+    SousTitre ws, 24, "Références normatives"
     ws.Range("B25:D25").Value = Array("Référence", "Date", "Intitulé")
     normes = Array( _
         Array("NF EN 1990", "mars 2003", _
@@ -300,7 +300,7 @@ Public Sub CreerDonneesProjet()
 
     ' --- Données de la fondation : intitulé sur B:C fusionnées, valeur en D, unité en E ---
     lm = LIGNE_DONNEES_FONDATION             ' sous-titre
-    SousTitre ws, lm - 2, "Données de la fondation existante"
+    SousTitre ws, lm, "Données de la fondation existante"
     ws.Range("B" & lm + 1 & ":B" & lm + 5).Value = Application.Transpose(Array( _
         "Cote de l'arase supérieure de la fondation", "Base du micropieu", _
         "Présence de nappe phréatique", "Méthode de sondage", _
@@ -325,7 +325,7 @@ Public Sub CreerDonneesProjet()
     '   H.2.1.1.2 de « Tableaux NF P94-262 ») pour la réaction du sol
     r = LIGNE_COUCHE_MOLLE
     zc = LIGNE_COUCHES & ":$"                 ' (morceau d'adresse des colonnes du tableau)
-    SousTitre ws, r - 3, "Caractéristiques de la couche molle"
+    SousTitre ws, r - 1, "Caractéristiques de la couche molle"
     ws.Range("B" & r & ":B" & r + 10).Value = Application.Transpose(Array( _
         "Nom de la couche molle", "Frottement négligé : épaisseur des terrains neutralisés", _
         "Couche molle : module", "Pression limite pl*", "Rapport EM / pl*", "Couche molle : épaisseur D", _
@@ -379,7 +379,7 @@ Public Sub CreerDonneesProjet()
     Next r
 
     ' --- Données géotechniques : nombre de couches puis tableau des couches ---
-    SousTitre ws, LIGNE_COUCHES - 5, "Données géotechniques"
+    SousTitre ws, LIGNE_COUCHES - 3, "Données géotechniques"
     ws.Range("B" & LIGNE_COUCHES - 2).Value = "Nombre de couches"
     With ws.Range(CELLULE_NB_COUCHES)
         .Value = 3
@@ -437,7 +437,7 @@ Public Sub CreerDonneesProjet()
     ' NF P94-262) ; le mode de fonctionnement (compression / traction) se choisit.
     ' Les hauteurs de la fondation sont calculées dans « Calcul Portance ».
     lp = LIGNE_PIEU
-    SousTitre ws, lp - 3, "Caractéristiques de la fondation"
+    SousTitre ws, lp - 1, "Caractéristiques de la fondation"
     ws.Range("B" & lp & ":B" & lp + 23).Value = Application.Transpose(Array( _
         "Type de pieu - technique de mise en oeuvre (NF P94-262, tableau A.1)", _
         "Diamètre constant", "Incliné", "Angle d'inclinaison sur la verticale (°)", _
@@ -529,7 +529,7 @@ Public Sub CreerDonneesProjet()
     ' --- Hypothèses relatives aux matériaux constitutifs des fondations profondes ---
     ' Intitulé sur B:C fusionnées, valeur en D, unité en E
     la = lp + 24                             ' titre de la partie matériaux
-    With ws.Range("B" & la & ":I" & la)
+    With ws.Range("B" & la + 2 & ":I" & la + 2)     ' deux lignes vides au-dessus du bandeau
         .Merge
         .Value = "HYPOTHÈSES RELATIVES AUX MATÉRIAUX CONSTITUTIFS DES FONDATIONS PROFONDES"
         .Font.Bold = True
@@ -540,7 +540,7 @@ Public Sub CreerDonneesProjet()
     ' Coulis de ciment du scellement : rapport E/C et dosage en ciment (saisis), masse
     ' volumique du coulis, résistance du coulis à 28 jours et coefficients gamma c (le
     ' rayon de corrosion n'est donné qu'une fois, dans les caractéristiques de l'acier)
-    SousTitre ws, la + 3, "Caractéristiques du coulis de ciment"
+    SousTitre ws, la + 5, "Caractéristiques du coulis de ciment"
     ws.Range("B" & la + 6 & ":B" & la + 12).Value = Application.Transpose(Array( _
         "Rapport eau / ciment E/C du coulis", _
         "Dosage en ciment du coulis C", _
@@ -565,7 +565,7 @@ Public Sub CreerDonneesProjet()
     ' Acier : la liste des désignations dépend du type d'armature, les dimensions et
     ' caractéristiques mécaniques sont remplies (voir MajArmature et MajAcier) ; perte
     ' d'épaisseur due à la corrosion selon l'environnement et la durée d'utilisation
-    SousTitre ws, LIGNE_ACIER - 3, "Caractéristiques de l'acier"
+    SousTitre ws, LIGNE_ACIER - 1, "Caractéristiques de l'acier"
     ws.Range("B" & LIGNE_ACIER & ":B" & LIGNE_ACIER + 21).Value = Application.Transpose(Array( _
         "Type d'armature", "Désignation de l'armature", "Diamètre extérieur (tube) ou nominal (barre)", _
         "Épaisseur e", "Diamètre intérieur", "Section d'acier As", "Module de Young E", _

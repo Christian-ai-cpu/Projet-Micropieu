@@ -93,7 +93,7 @@ Public Sub CreerDonneesProjet()
         .Borders(xlEdgeBottom).LineStyle = xlDot
     End With
     ws.Rows(4).RowHeight = 22
-    With ws.Range("B5:I5")
+    With ws.Range("B7:I7")
         .Merge
         .Value = "SYNTHÈSE DU PROJET"
         .Font.Bold = True
@@ -104,7 +104,7 @@ Public Sub CreerDonneesProjet()
         .VerticalAlignment = xlCenter
         .BorderAround xlContinuous, xlThin
     End With
-    ws.Rows(5).RowHeight = 22
+    ws.Rows(7).RowHeight = 22
     ws.Range("B8:B11").Value = Application.Transpose(Array("Nom du projet :", "Lieu :", "Maître d'ouvrage :", "Phase du projet :"))
     For r = 8 To 11
         With ws.Range("C" & r & ":F" & r)
@@ -118,7 +118,7 @@ Public Sub CreerDonneesProjet()
     ws.Rows("8:11").RowHeight = 22
     Liste ws.Range(CELLULE_PHASE), "G2-AVP,G2-PRO,G3,G4,G5,Maîtrise d'œuvre"
     ws.Range(CELLULE_PHASE).HorizontalAlignment = xlLeft
-    SousTitre ws, 13, "Caractérisation générale de l'ouvrage"
+    SousTitre ws, 15, "Caractérisation générale de l'ouvrage"
     ws.Range("B16:B20").Value = Application.Transpose(Array("Type d'ouvrage", "Type de fondation", "Catégorie de bâtiment", "Altitude", "Zone de sismicité"))
     Liste ws.Range("C16"), "Bâtiment,Pont"
     Liste ws.Range("C17"), "Micropieux"
@@ -126,7 +126,7 @@ Public Sub CreerDonneesProjet()
     Liste ws.Range("C18"), "A,B,C1,C2,C3,C4,C5,D1,D2,E1,E2,F,G"
     Liste ws.Range("C19"), "<=1000 m,>1000 m"
     Liste ws.Range("C20"), "1,2,3,4,5"
-    SousTitre ws, 22, "Références normatives"
+    SousTitre ws, 24, "Références normatives"
     ws.Range("B25:D25").Value = Array("Référence", "Date", "Intitulé")
     normes = Array( Array("NF EN 1990", "mars 2003", "Eurocode 0 - Bases de calcul des structures"), Array("NF EN 1992-1-1", "octobre 2005", "Eurocode 2 - Calcul des structures en béton - Partie 1-1 : règles générales et règles pour les bâtiments"), Array("NF P22-311-1", "octobre 2005", "Eurocode 3 (NF EN 1993-1-1) - Calcul des structures en acier - Partie 1-1 : règles générales et règles pour les bâtiments"), Array("NF P94-251-1", "juin 2005", "Eurocode 7 (NF EN 1997-1) - Calcul géotechnique - Partie 1 : règles générales"), Array("NF P94-262", "juillet 2012", "Justification des ouvrages géotechniques - Norme d'application nationale de l'Eurocode 7 - Fondations profondes"), Array("NF EN 1998-1", "septembre 2005", "Eurocode 8 - Calcul des structures pour leur résistance aux séismes - Partie 1 : règles générales, actions sismiques et règles pour les bâtiments"), Array("NF EN 1998-5", "septembre 2005", _
             "Eurocode 8 - Partie 5 : fondations, ouvrages de soutènement et aspects géotechniques"))
@@ -145,7 +145,7 @@ Public Sub CreerDonneesProjet()
     ws.Range("B34:C34").Merge
     ws.Range("B35:C35").Merge
     lm = LIGNE_DONNEES_FONDATION
-    SousTitre ws, lm - 2, "Données de la fondation existante"
+    SousTitre ws, lm, "Données de la fondation existante"
     ws.Range("B" & lm + 1 & ":B" & lm + 5).Value = Application.Transpose(Array( "Cote de l'arase supérieure de la fondation", "Base du micropieu", "Présence de nappe phréatique", "Méthode de sondage", "Niveau de l'eau (affiché si nappe phréatique)"))
     ws.Range("E" & lm + 1 & ":E" & lm + 2).Formula = "=$E$35"
     ws.Range("E" & lm + 5).Value = "m"
@@ -158,7 +158,7 @@ Public Sub CreerDonneesProjet()
     Next r
     r = LIGNE_COUCHE_MOLLE
     zc = LIGNE_COUCHES & ":$"
-    SousTitre ws, r - 3, "Caractéristiques de la couche molle"
+    SousTitre ws, r - 1, "Caractéristiques de la couche molle"
     ws.Range("B" & r & ":B" & r + 10).Value = Application.Transpose(Array( "Nom de la couche molle", "Frottement négligé : épaisseur des terrains neutralisés", "Couche molle : module", "Pression limite pl*", "Rapport EM / pl*", "Couche molle : épaisseur D", "Sol rocheux", "Nature du sol", "Type de sol (1 à 3) d'après EM/pl*", "Catégorie du sol (d'après EM/pl*)", "Coefficient rhéologique " & ChrW(945)))
     ws.Range("B" & r + 2).Formula = "=IF(" & CELLULE_METHODE & "=""Méthode pénétrométrique""," & """Couche molle : résistance de pointe qc"",""Couche molle : module pressiométrique EM"")"
     ws.Range("E" & r & ":E" & r + 10).Value = Application.Transpose(Array("", "m", "MPa", "MPa", "", "m", "", "", "", "", ""))
@@ -181,7 +181,7 @@ Public Sub CreerDonneesProjet()
     For r = LIGNE_COUCHE_MOLLE To LIGNE_COUCHE_MOLLE + 10
         ws.Range("B" & r & ":C" & r).Merge
     Next r
-    SousTitre ws, LIGNE_COUCHES - 5, "Données géotechniques"
+    SousTitre ws, LIGNE_COUCHES - 3, "Données géotechniques"
     ws.Range("B" & LIGNE_COUCHES - 2).Value = "Nombre de couches"
     With ws.Range(CELLULE_NB_COUCHES)
         .Value = 3
@@ -216,7 +216,7 @@ Public Sub CreerDonneesProjet()
     ws.Range("O" & LIGNE_COUCHES & ":P" & lc).NumberFormat = "General"
     ws.Range("B" & LIGNE_COUCHES & ":P" & lc).HorizontalAlignment = xlCenter
     lp = LIGNE_PIEU
-    SousTitre ws, lp - 3, "Caractéristiques de la fondation"
+    SousTitre ws, lp - 1, "Caractéristiques de la fondation"
     ws.Range("B" & lp & ":B" & lp + 23).Value = Application.Transpose(Array( "Type de pieu - technique de mise en oeuvre (NF P94-262, tableau A.1)", "Diamètre constant", "Incliné", "Angle d'inclinaison sur la verticale (°)", "Effet de groupe", "Nombre de lignes de pieux m", "Nombre de pieux par ligne n", "Entraxe des pieux d (m)", "Norme de référence", "Classe de la fondation", "Catégorie de la fondation", "Abréviation du type de pieu (NF P94-262, tableau A.1)", "Mode de fonctionnement", "Prise en compte de la résistance de pointe", "Type de mise en oeuvre", "Diamètre de référence B = B0 (m), tableau des diamètres en F:G", "Nombre de fondations / appui du bâtiment", "Nombre total de fondations", "Conditions en tête de la fondation", "Essai de contrôle", "Durée d'utilisation de l'ouvrage (ans)", "Type de sollicitation (courbe de réaction)", "Largeur de référence B0 pour la réaction du sol (m)", "Durée des charges pour le calcul de Kf (courte durée : Kf ; longue durée : Kf / 2)"))
     ListeLongue ws.Range("D" & lp), TypesPieux(), "Pieux NF P94-262"
     ws.Range("D" & lp).Value = Split(TypesPieux(), ",")(0)
@@ -271,7 +271,7 @@ Public Sub CreerDonneesProjet()
         ws.Range("B" & r & ":C" & r).Merge
     Next r
     la = lp + 24
-    With ws.Range("B" & la & ":I" & la)
+    With ws.Range("B" & la + 2 & ":I" & la + 2)
         .Merge
         .Value = "HYPOTHÈSES RELATIVES AUX MATÉRIAUX CONSTITUTIFS DES FONDATIONS PROFONDES"
         .Font.Bold = True
@@ -279,7 +279,7 @@ Public Sub CreerDonneesProjet()
         .Font.Size = 14
         .HorizontalAlignment = xlCenter
     End With
-    SousTitre ws, la + 3, "Caractéristiques du coulis de ciment"
+    SousTitre ws, la + 5, "Caractéristiques du coulis de ciment"
     ws.Range("B" & la + 6 & ":B" & la + 12).Value = Application.Transpose(Array( "Rapport eau / ciment E/C du coulis", "Dosage en ciment du coulis C", "Masse volumique du coulis = C (1 + E/C)", "Résistance du coulis à 28 jours fc28", "Coefficient " & ChrW(947) & "c - combinaison ELU fondamentale", "Coefficient " & ChrW(947) & "c - combinaison accidentelle", "Coefficient " & ChrW(947) & "c - combinaison sismique"))
     ws.Range("E" & la + 6 & ":E" & la + 9).Value = Application.Transpose(Array("", "kg/m3", "kN/m3", "MPa"))
     ws.Range("D" & la + 6).Value = 0.45
@@ -290,7 +290,7 @@ Public Sub CreerDonneesProjet()
     ws.Range("D" & la + 6).NumberFormat = "0.00"
     ws.Range("D" & la + 7).NumberFormat = "0"
     ws.Range("D" & la + 8 & ":D" & la + 12).NumberFormat = "0.00"
-    SousTitre ws, LIGNE_ACIER - 3, "Caractéristiques de l'acier"
+    SousTitre ws, LIGNE_ACIER - 1, "Caractéristiques de l'acier"
     ws.Range("B" & LIGNE_ACIER & ":B" & LIGNE_ACIER + 21).Value = Application.Transpose(Array( "Type d'armature", "Désignation de l'armature", "Diamètre extérieur (tube) ou nominal (barre)", "Épaisseur e", "Diamètre intérieur", "Section d'acier As", "Module de Young E", "Limite d'élasticité fyk", "Coefficient " & ChrW(947) & "s - combinaison ELU fondamentale", "Coefficient " & ChrW(947) & "s - combinaison accidentelle", "Coefficient " & ChrW(947) & "s - combinaison sismique", "Durée d'utilisation du projet", "Environnement de l'armature (NF EN 1993-5, tableaux 4.1 et 4.2)", "Rayon de corrosion (perte d'épaisseur due à la corrosion, selon la durée et l'environnement)", "Épaisseur résiduelle du tube (e - perte) ou diamètre résiduel de la barre (d - 2 x perte)", "Platine d'appui (liaison fondation / structure, NF EN 1993-1-8)", "Épaisseur t de la platine", "Nuance de l'acier de la platine (NF EN 10025-2, -3, -4)", "Limite d'élasticité fy (NF EN 1993-1-1, tableau 3.1, selon t)", _
         "Résistance ultime à la traction fu (NF EN 1993-1-1, tableau 3.1, selon t)", "Coefficient partiel " & ChrW(947) & "M0 (NF EN 1993-1-1, 6.1)", "Coefficient partiel " & ChrW(947) & "M2 (NF EN 1993-1-8, tableau 2.1)"))
     ws.Range("E" & LIGNE_ACIER + 2 & ":E" & LIGNE_ACIER + 21).Value = Application.Transpose(Array( "mm", "mm", "mm", "mm²", "MPa", "MPa", "", "", "", "ans", "", "mm", "mm", "", "mm", "", "MPa", "MPa", "", ""))

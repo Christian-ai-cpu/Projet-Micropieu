@@ -108,8 +108,7 @@ Public Sub CreerVerificationStructurelle()
     For Each f In ActiveWorkbook.Worksheets
         If TrouverLigneMatrice(f) > 0 Then
             Set wd = f
-            lMat = TrouverLigneMatrice(f) + 2 ' titre de la matrice (80, plus les lignes insérées)
-                                             ' + 2 lignes vides : lMat + 1 = tableau des éléments
+            lMat = TrouverLigneMatrice(f)     ' titre de la matrice (80, plus les lignes insérées)
             Exit For
         End If
     Next f
@@ -847,7 +846,7 @@ MiseEnForme:
         LancerVerification "VerificationMandel", "vérification au flambement (Mandel)"
         LancerVerification "VerificationPlatine", "dimensionnement des platines"
     End If
-    EspacerTitres ws                         ' deux lignes vides sous chaque titre
+    EspacerTitres ws                         ' titres collés à leur tableau, deux lignes vides au-dessus
     ws.Cells.Font.Name = "CheGuevara Text Sans"   ' police principale de la charte graphique GEOSKILLS
     AjusterTextes ws                      ' colonnes élargies pour la police de la charte
     ' Nombre de micropieux de la descente de charges (K1) mémorisé, et code de la feuille
@@ -1069,14 +1068,20 @@ Private Sub AjusterTextes(ws As Worksheet)
     On Error GoTo 0
 End Sub
 
-' Deux lignes vides sous chaque titre de la feuille : titres principaux (gras, taille 12
-' et plus, bleu nuit) et titres secondaires (vert émeraude), seuls sur leur ligne en
-' colonne A ou B et sans fond. Les lignes manquantes sont insérées sous le titre (formules,
-' graphiques et plages nommées suivent) ; sans effet si les deux lignes sont déjà vides.
+' Titres de la feuille (titres principaux : gras, taille 12 et plus, bleu nuit ; titres
+' secondaires : vert émeraude ; seuls sur leur ligne en colonne A ou B, sans fond) collés
+' à leur tableau (ou graphique) avec deux lignes vides au-dessus : les lignes vides sous
+' le titre passent au-dessus (titre descendu), les lignes manquantes sont insérées
+' (formules, graphiques et plages nommées suivent). Titre de la feuille (ligne 1) : deux
+' lignes vides en dessous. Sans effet si la disposition est déjà en place.
 Public Sub EspacerTitres(ws As Worksheet)
-    Dim fr As Range, r As Long, k As Long, n As Long, c As Range, titre As Boolean
+    Dim fr As Range, r As Long, k As Long, n As Long, m As Long, c As Range, titre As Boolean
+    Dim hauts As String, sh As Shape
     Set fr = ws.Cells.Find("*", LookIn:=xlFormulas, SearchOrder:=xlByRows, SearchDirection:=xlPrevious)
     If fr Is Nothing Then Exit Sub
+    For Each sh In ws.Shapes                 ' lignes du haut des graphiques et images
+        hauts = hauts & "|" & sh.TopLeftCell.Row & "|"
+    Next sh
     For r = fr.Row To 1 Step -1
         titre = False
         For k = 1 To 2
@@ -1088,15 +1093,32 @@ Public Sub EspacerTitres(ws As Worksheet)
             End If
         Next k
         If titre Then
+            ' lignes vides sous le titre (jusqu'au tableau ou au haut d'un graphique)
             n = 0
-            Do While n < 2
+            Do While n < 10
                 If Application.WorksheetFunction.CountA(ws.Rows(r + 1 + n)) > 0 Then Exit Do
+                If InStr(hauts, "|" & r + 1 + n & "|") > 0 Then Exit Do
                 n = n + 1
             Loop
-            If n < 2 Then
-                ws.Rows(r + 1).Resize(2 - n).Insert Shift:=xlDown
-                ws.Rows(r + 1).Resize(2 - n).ClearFormats
+            If r = 1 Then
+                If n < 2 Then
+                    ws.Rows(2).Resize(2 - n).Insert Shift:=xlDown
+                    ws.Rows(2).Resize(2 - n).ClearFormats
+                End If
+            Else
+                ' lignes vides au-dessus du titre
+                m = 0
+                Do While m < 2 And r - 1 - m >= 1
+                    If Application.WorksheetFunction.CountA(ws.Rows(r - 1 - m)) > 0 Then Exit Do
+                    m = m + 1
+                Loop
+                If n > 0 Then ws.Rows(r).Cut Destination:=ws.Rows(r + n)   ' titre sur son tableau
+                If m + n < 2 Then
+                    ws.Rows(r + n).Resize(2 - m - n).Insert Shift:=xlDown
+                    ws.Rows(r + n).Resize(2 - m - n).ClearFormats
+                End If
             End If
         End If
     Next r
+    Application.CutCopyMode = False
 End Sub

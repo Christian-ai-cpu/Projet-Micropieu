@@ -518,11 +518,11 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     For Each f In ActiveWorkbook.Worksheets
         If TrouverLigneMatrice(f) > 0 Then
             Set wd = f
-            lMat = TrouverLigneMatrice(f) + 2
+            lMat = TrouverLigneMatrice(f)
             Exit For
         End If
     Next f
-    With ws.Range("A" & L - 2)
+    With ws.Range("A" & L)
         .Value = "VÉRIFICATION DE LA PROFONDEUR DES MICROPIEUX (DESCENTE DE CHARGES)"
         .Font.Bold = True
         .Font.Size = 16
@@ -701,14 +701,14 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     Commentaire ws.Cells(r0 + 1, cL + 2), "3 " & ChrW(934) & " : longueur reconnue minimale sous la " & "base du micropieu (NF P94-262, annexe M, M.1 (2) Note 2 : formations sous la base des pieux " & "reconnues le plus souvent sur 3 à 5 fois leur diamètre, et bien au-delà si une couche de faible " & "résistance peut être rencontrée sous la couche de fondation)"
     tC = r0 + 2 + Application.Max(m, 1) + 3
     tP = tC + 8
+    tC = tC + 2
+    tP = tP + 2
     With ws.Range("A" & tC)
         .Value = "COEFFICIENTS DES COMBINAISONS D'ACTIONS (NF EN 1990)"
         .Font.Bold = True
         .Font.Size = 14
         .Font.Color = COUL_TITRE
     End With
-    tC = tC + 2
-    tP = tP + 2
     ws.Range("B" & tC + 1 & ":I" & tC + 1).Value = Array("Combinaison", "Expression (NF EN 1990)", ChrW(947) & "G,sup (Gstr max, Geo, Gsn)", ChrW(947) & "G,inf (Gstr min, Geo min)", ChrW(947) & "Q", ChrW(968) & " appliqué à Q", "Valeur de " & ChrW(968), ChrW(947) & "A (accidentel)")
     ws.Range("B" & tC + 2 & ":G" & tC + 2).Value = Array("ELS caractéristique", "6.14b (tableau A1.4)", 1, 1, 1, "- (Q dominante)")
     ws.Range("B" & tC + 3 & ":G" & tC + 3).Value = Array("ELS quasi permanent", "6.16b (tableau A1.4)", 1, 1, 1, ChrW(968) & "2")
@@ -903,7 +903,7 @@ Private Function ColonneInclinaison(ws As Worksheet, r0 As Long) As Long
 End Function
 Private Function NbPas(ws As Worksheet) As Long
     Dim v As Variant
-    v = ws.Range("ZA" & LIGNE_PROFIL - 5).Value
+    v = ws.Range("ZA" & LIGNE_PROFIL - 3).Value
     If Not IsEmpty(v) And IsNumeric(v) Then NbPas = CLng(v)
     If NbPas < 1 Then NbPas = MAX_COUCHES * NB_SUBDIV
 End Function
@@ -1028,8 +1028,8 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
         If lg < 300 Then lg = 300
     End If
     ht = 480
-    x0 = ws.Cells(LIGNE_PROFIL - 5, 27 + d).Left
-    y0 = ws.Cells(LIGNE_PROFIL - 5, 27 + d).Top
+    x0 = ws.Cells(LIGNE_PROFIL - 3, 27 + d).Left
+    y0 = ws.Cells(LIGNE_PROFIL - 3, 27 + d).Top
     f = "'" & Replace(ws.Name, "'", "''") & "'!"
     ecran = Application.ScreenUpdating
     Application.ScreenUpdating = True
@@ -1301,8 +1301,8 @@ End Sub
 Private Sub EspacerTitresCalcul(ws As Worksheet)
     Dim t As Variant
     For Each t In Array(88, 74, 65, 46, 37, 26, 7, 3)
-        ws.Rows(t + 1).Resize(2).Insert Shift:=xlDown
-        ws.Rows(t + 1).Resize(2).ClearFormats
+        ws.Rows(t).Resize(2).Insert Shift:=xlDown
+        ws.Rows(t).Resize(2).ClearFormats
     Next t
     ws.Rows(2).Insert Shift:=xlDown
     ws.Rows(2).ClearFormats

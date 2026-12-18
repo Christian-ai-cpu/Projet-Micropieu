@@ -61,10 +61,10 @@ Private Const NB_SUBDIV As Long = 20
 ' groupe) : couche 1 en LIGNE_FROT, pas de calcul saisis en colonne A
 Private Const LIGNE_FROT As Long = 59
 ' Le tableau de la capacité portante par pas de calcul a autant de lignes que le total
-' des subdivisions k (nombre écrit en ZA, ligne LIGNE_PROFIL - 5) ; la vérification
+' des subdivisions k (nombre écrit en ZA, ligne LIGNE_PROFIL - 3) ; la vérification
 ' de la profondeur commence au moins NB_MIN_LIGNES lignes plus bas (graphiques)
 Private Const NB_MIN_LIGNES As Long = 40
-Private Const LIGNE_PROFIL As Long = 108       ' 1re ligne du tableau par pas de calcul (titre en - 5)
+Private Const LIGNE_PROFIL As Long = 108       ' 1re ligne du tableau par pas de calcul (titre en - 3)
 ' Lignes écrites à la construction (avant l'ajout de deux lignes vides sous chaque titre,
 ' EspacerTitresCalcul) : tableau par pas de calcul en LIGNE_PROFIL_C, titre en - 3
 Private Const LIGNE_PROFIL_C As Long = 91
@@ -574,7 +574,7 @@ Private Sub Construire(activer As Boolean)
     ws.Range("A37").Insert Shift:=xlDown
     Application.CutCopyMode = False
 
-    ' Deux lignes vides sous chaque titre (lignes insérées, les formules suivent) :
+    ' Deux lignes vides au-dessus de chaque titre (lignes insérées, les formules suivent) :
     ' frottement axial en LIGNE_FROT, tableau par pas de calcul en LIGNE_PROFIL
     etape = "lignes vides sous les titres"
     EspacerTitresCalcul ws
@@ -822,13 +822,12 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     For Each f In ActiveWorkbook.Worksheets
         If TrouverLigneMatrice(f) > 0 Then
             Set wd = f
-            lMat = TrouverLigneMatrice(f) + 2 ' titre de la matrice (80, plus les lignes insérées)
-                                             ' + 2 lignes vides : lMat + 1 = tableau des éléments
+            lMat = TrouverLigneMatrice(f)     ' titre de la matrice (80, plus les lignes insérées)
             Exit For
         End If
     Next f
 
-    With ws.Range("A" & L - 2)                ' titre, puis deux lignes vides
+    With ws.Range("A" & L)                    ' titre collé au tableau (2 lignes vides au-dessus)
         .Value = "VÉRIFICATION DE LA PROFONDEUR DES MICROPIEUX (DESCENTE DE CHARGES)"
         .Font.Bold = True
         .Font.Size = 16
@@ -1086,14 +1085,14 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     ' psi du tableau A1.1 (valeurs recommandées) selon la catégorie du bâtiment
     tC = r0 + 2 + Application.Max(m, 1) + 3
     tP = tC + 8
+    tC = tC + 2                              ' deux lignes vides au-dessus du titre
+    tP = tP + 2
     With ws.Range("A" & tC)
         .Value = "COEFFICIENTS DES COMBINAISONS D'ACTIONS (NF EN 1990)"
         .Font.Bold = True
         .Font.Size = 14
         .Font.Color = COUL_TITRE
     End With
-    tC = tC + 2                              ' deux lignes vides sous le titre
-    tP = tP + 2
     ws.Range("B" & tC + 1 & ":I" & tC + 1).Value = Array("Combinaison", "Expression (NF EN 1990)", _
         ChrW(947) & "G,sup (Gstr max, Geo, Gsn)", ChrW(947) & "G,inf (Gstr min, Geo min)", ChrW(947) & "Q", _
         ChrW(968) & " appliqué à Q", "Valeur de " & ChrW(968), ChrW(947) & "A (accidentel)")
@@ -1383,7 +1382,7 @@ End Function
 ' ancienne feuille sans ce nombre : MAX_COUCHES x NB_SUBDIV
 Private Function NbPas(ws As Worksheet) As Long
     Dim v As Variant
-    v = ws.Range("ZA" & LIGNE_PROFIL - 5).Value
+    v = ws.Range("ZA" & LIGNE_PROFIL - 3).Value
     If Not IsEmpty(v) And IsNumeric(v) Then NbPas = CLng(v)
     If NbPas < 1 Then NbPas = MAX_COUCHES * NB_SUBDIV
 End Function
@@ -1391,7 +1390,7 @@ End Function
 ' Ligne du titre de la vérification de la profondeur des micropieux : sous le tableau
 ' de la capacité portante (et sous ses graphiques)
 Private Function LigneVerif(ws As Worksheet) As Long
-    LigneVerif = LIGNE_PROFIL + Application.Max(NbPas(ws), NB_MIN_LIGNES) + 4   ' titre en - 2
+    LigneVerif = LIGNE_PROFIL + Application.Max(NbPas(ws), NB_MIN_LIGNES) + 4   ' 2 lignes vides au-dessus
 End Function
 
 ' Lignes du tableau du frottement axial limitées au nombre de couches de « Données du
@@ -1565,8 +1564,8 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
         If lg < 300 Then lg = 300
     End If
     ht = 480
-    x0 = ws.Cells(LIGNE_PROFIL - 5, 27 + d).Left
-    y0 = ws.Cells(LIGNE_PROFIL - 5, 27 + d).Top
+    x0 = ws.Cells(LIGNE_PROFIL - 3, 27 + d).Left
+    y0 = ws.Cells(LIGNE_PROFIL - 3, 27 + d).Top
     f = "'" & Replace(ws.Name, "'", "''") & "'!"
     ' Graphiques créés avec l'affichage actif (sinon Excel peut ignorer les courbes)
     ecran = Application.ScreenUpdating
@@ -1941,15 +1940,16 @@ Private Sub AjusterTextes(ws As Worksheet)
     On Error GoTo 0
 End Sub
 
-' Deux lignes vides sous chaque titre de « Calcul Portance » (après le déplacement de
-' l'effet de groupe) : lignes insérées de bas en haut sous les titres des lignes 88
+' Deux lignes vides au-dessus de chaque titre de « Calcul Portance », titre collé à son
+' tableau (après le déplacement de l'effet de groupe) : lignes insérées de bas en haut
+' au-dessus des titres des lignes 88
 ' (capacité portante par pas de calcul), 74, 65, 46 (frottement axial), 37 (effet de
 ' groupe), 26, 7 et 3 ; une ligne sous le titre de la feuille (ligne 2 déjà vide)
 Private Sub EspacerTitresCalcul(ws As Worksheet)
     Dim t As Variant
     For Each t In Array(88, 74, 65, 46, 37, 26, 7, 3)
-        ws.Rows(t + 1).Resize(2).Insert Shift:=xlDown
-        ws.Rows(t + 1).Resize(2).ClearFormats
+        ws.Rows(t).Resize(2).Insert Shift:=xlDown   ' lignes vides au-dessus du titre
+        ws.Rows(t).Resize(2).ClearFormats
     Next t
     ws.Rows(2).Insert Shift:=xlDown
     ws.Rows(2).ClearFormats

@@ -63,7 +63,7 @@ Public Sub CreerVerificationStructurelle()
     For Each f In ActiveWorkbook.Worksheets
         If TrouverLigneMatrice(f) > 0 Then
             Set wd = f
-            lMat = TrouverLigneMatrice(f) + 2
+            lMat = TrouverLigneMatrice(f)
             Exit For
         End If
     Next f
@@ -751,9 +751,13 @@ Private Sub AjusterTextes(ws As Worksheet)
     On Error GoTo 0
 End Sub
 Public Sub EspacerTitres(ws As Worksheet)
-    Dim fr As Range, r As Long, k As Long, n As Long, c As Range, titre As Boolean
+    Dim fr As Range, r As Long, k As Long, n As Long, m As Long, c As Range, titre As Boolean
+    Dim hauts As String, sh As Shape
     Set fr = ws.Cells.Find("*", LookIn:=xlFormulas, SearchOrder:=xlByRows, SearchDirection:=xlPrevious)
     If fr Is Nothing Then Exit Sub
+    For Each sh In ws.Shapes
+        hauts = hauts & "|" & sh.TopLeftCell.Row & "|"
+    Next sh
     For r = fr.Row To 1 Step -1
         titre = False
         For k = 1 To 2
@@ -764,14 +768,29 @@ Public Sub EspacerTitres(ws As Worksheet)
         Next k
         If titre Then
             n = 0
-            Do While n < 2
+            Do While n < 10
                 If Application.WorksheetFunction.CountA(ws.Rows(r + 1 + n)) > 0 Then Exit Do
+                If InStr(hauts, "|" & r + 1 + n & "|") > 0 Then Exit Do
                 n = n + 1
             Loop
-            If n < 2 Then
-                ws.Rows(r + 1).Resize(2 - n).Insert Shift:=xlDown
-                ws.Rows(r + 1).Resize(2 - n).ClearFormats
+            If r = 1 Then
+                If n < 2 Then
+                    ws.Rows(2).Resize(2 - n).Insert Shift:=xlDown
+                    ws.Rows(2).Resize(2 - n).ClearFormats
+                End If
+            Else
+                m = 0
+                Do While m < 2 And r - 1 - m >= 1
+                    If Application.WorksheetFunction.CountA(ws.Rows(r - 1 - m)) > 0 Then Exit Do
+                    m = m + 1
+                Loop
+                If n > 0 Then ws.Rows(r).Cut Destination:=ws.Rows(r + n)
+                If m + n < 2 Then
+                    ws.Rows(r + n).Resize(2 - m - n).Insert Shift:=xlDown
+                    ws.Rows(r + n).Resize(2 - m - n).ClearFormats
+                End If
             End If
         End If
     Next r
+    Application.CutCopyMode = False
 End Sub

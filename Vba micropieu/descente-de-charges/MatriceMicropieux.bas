@@ -7,7 +7,7 @@ Private Const COUL_CALCUL As Long = 15590349       ' RGB(205, 227, 237) : Bleu O
 
 ' Module « Matrice des micropieux » : sous les tableaux de descente de charges des murs
 ' (à partir de la ligne LIGNE_MATRICE), répartition des charges des murs sur les
-' micropieux (titre en L - 2, suivi de deux lignes vides).
+' micropieux (titre en L, collé au tableau, lignes vides au-dessus).
 '   L+1 à L+3 : tableau Élément / Poids volumique (kN/m3) / Base b (m) / Hauteur h (m)
 '               avec une ligne Massif (carré b x b, hauteur h) et une ligne Longrine
 '               (section b x h)
@@ -58,7 +58,6 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
 
     If ws Is Nothing Then Set ws = ActiveSheet
     L = LigneMatrice(ws)                     ' titre du tableau (décalé si des lignes sont insérées)
-    L = L + 2                                ' contenu sous deux lignes vides (titre en L - 2)
     n = Val(ws.Range("G1").Value)
     If n < 1 Then n = 1
     m = Val(ws.Range(CELLULE_NB_MICROPIEUX).Value)
@@ -130,10 +129,10 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
         End If
     End If
 
-    ' --- Ancien tableau effacé (lignes à partir du titre, L - 2) ---
+    ' --- Ancien tableau effacé (lignes à partir du titre, L) ---
     derniere = ws.Cells(ws.Rows.Count, "B").End(xlUp).Row
     If derniere < L + 200 Then derniere = L + 200
-    ws.Range(ws.Rows(L - 2), ws.Rows(derniere)).Clear
+    ws.Range(ws.Rows(L), ws.Rows(derniere)).Clear
 
     ' --- Présence de nappe phréatique (« Données du projet », D42) : sinon eau = 0 ---
     For Each f In ws.Parent.Worksheets
@@ -146,7 +145,7 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
     Next r
 
     ' --- Titre et données d'entrée ---
-    With ws.Range("B" & L - 2)              ' titre, puis deux lignes vides
+    With ws.Range("B" & L)                   ' titre collé au tableau
         .Value = TITRE_MATRICE
         .Font.Bold = True
         .Font.Size = 12

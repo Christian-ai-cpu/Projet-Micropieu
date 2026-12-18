@@ -32,8 +32,8 @@ Public Sub CreerTableauxNFP94262()
         .Font.Size = 14
         .HorizontalAlignment = xlCenter
     End With
-    mHaut = 4
-    mBas = 4
+    mHaut = 2
+    mBas = 2
     mEmpl = 0
     NouveauGroupe ws, "1. GÉNÉRALITÉS", 1
     s = "1 bis|17|Micropieu type I|M1|NF EN 1536 / 14199 / 12699;" & "1 bis|18|Micropieu type II|M2|NF EN 1536 / 14199 / 12699;" & "8|19|Pieu ou micropieu injecté mode IGU (type III)|PIGU, MIGU|NF EN 1536 / 14199 / 12699;" & "8|20|Pieu ou micropieu injecté mode IRS (type IV)|PIRS, MIRS|NF EN 1536 / 14199 / 12699"
@@ -112,6 +112,7 @@ End Sub
 Private Sub NouveauGroupe(ws As Worksheet, titre As String, niveau As Long)
     If mEmpl > 0 Then mHaut = mBas
     mEmpl = 0
+    mHaut = mHaut + 2
     With ws.Range(ws.Cells(mHaut, 2), ws.Cells(mHaut, 1 + LARGEUR_EMPL * NB_PAR_LIGNE - 1))
         .Merge
         .Value = titre
@@ -126,7 +127,7 @@ Private Sub NouveauGroupe(ws As Worksheet, titre As String, niveau As Long)
             .Font.Color = COUL_TITRE
         End If
     End With
-    mHaut = mHaut + 3
+    mHaut = mHaut + 1
     mBas = mHaut
 End Sub
 Private Sub Placer(ws As Worksheet, titre As String, entetes As String, donnees As String, note As String)
@@ -150,6 +151,7 @@ Private Function QsMax() As String
 End Function
 Private Function EcrireTableau(ws As Worksheet, ByVal r As Long, c0 As Long, titre As String, entetes As String, donnees As String, note As String) As Long
     Dim e As Variant, lignes As Variant, cols As Variant, i As Long, j As Long, debut As Long
+    r = r + 2
     With ws.Range(ws.Cells(r, c0), ws.Cells(r, c0 + LARGEUR_EMPL - 2))
         .Merge
         .Value = titre
@@ -160,7 +162,7 @@ Private Function EcrireTableau(ws As Worksheet, ByVal r As Long, c0 As Long, tit
         .VerticalAlignment = xlBottom
     End With
     If ws.Rows(r).RowHeight < 30 Then ws.Rows(r).RowHeight = 30
-    r = r + 3
+    r = r + 1
     debut = r
     e = Split(entetes, "|")
     For j = 0 To UBound(e)
