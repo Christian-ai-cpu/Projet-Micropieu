@@ -51,7 +51,7 @@ Private Const COUL_CALCUL As Long = 15590349       ' RGB(205, 227, 237) : Bleu O
 '               d'épaisseur due à la corrosion (NF EN 1993-5, tableaux 4.1 et 4.2),
 '               épaisseur ou diamètre résiduel, platine d'appui NF EN 1993-1-8,
 '               épaisseur, nuance, fy et fu selon l'épaisseur, gamma M0 et M2)
-' Les valeurs se saisissent dans les cases vert émeraude. Le type de fondation (ligne 13)
+' Les valeurs se saisissent dans les cases vert émeraude. Le type de fondation (ligne 17)
 ' s'affiche quand la phase (C9) vaut G5 (AfficherTypeFondation) et le tableau des
 ' couches suit le nombre de couches (AfficherCouches) : voir CodeFeuilleDonnees.txt.
 ' Les listes de plus de 255 caractères (limite d'Excel, ex. types de pieux ou
@@ -59,18 +59,21 @@ Private Const COUL_CALCUL As Long = 15590349       ' RGB(205, 227, 237) : Bleu O
 
 ' Constantes publiques : utilisées aussi par le module CalculFondation.
 Private Const NOM_FEUILLE As String = "Données du projet"
-Private Const CELLULE_PHASE As String = "C9"
-Private Const LIGNE_FONDATION As Long = 13
-Private Const LIGNE_DONNEES_FONDATION As Long = 31   ' sous-titre « Données de la fondation »
-Public Const CELLULE_METHODE As String = "D35"      ' méthode de calcul retenue
-Public Const LIGNE_COUCHE_MOLLE As Long = 57 ' caractéristiques de la couche molle (57 à 67)
-Public Const CELLULE_NB_COUCHES As String = "C38"   ' nombre de couches saisi
-Public Const LIGNE_COUCHES As Long = 40       ' première couche de sol
+Private Const CELLULE_PHASE As String = "C11"
+Private Const LIGNE_FONDATION As Long = 17
+Public Const LIGNE_DONNEES_FONDATION As Long = 39    ' données de la fondation existante : arase en +1, base +2, nappe +3 (sous-titre en -2)
+Public Const LIGNE_TN As Long = 35                   ' niveau du terrain naturel (D) et unité des cotes (E)
+Public Const CELLULE_CATEGORIE_BAT As String = "C18" ' catégorie de bâtiment
+Public Const CELLULE_METHODE As String = "D43"      ' méthode de calcul retenue
+Public Const LIGNE_COUCHE_MOLLE As Long = 70 ' caractéristiques de la couche molle (70 à 80)
+Public Const CELLULE_NB_COUCHES As String = "C49"   ' nombre de couches saisi
+Public Const LIGNE_COUCHES As Long = 51       ' première couche de sol
 Public Const MAX_COUCHES As Long = 15         ' lignes prévues (au-delà du nombre : masquées)
-Public Const LIGNE_PIEU As Long = 70          ' type de pieu (caractéristiques de la fondation)
-Public Const NB_DIAMETRES As Long = 4         ' diamètres B0 à B3 (G79:G82, à droite)
+Public Const LIGNE_PIEU As Long = 85          ' type de pieu (caractéristiques de la fondation)
+Public Const NB_DIAMETRES As Long = 4         ' diamètres B0 à B3 (colonne G, à droite)
 Private Const ABREVIATIONS As String = "M1|M2|PIGU, MIGU|PIRS, MIRS"   ' tableau A.1, catégories 17 à 20
-Public Const LIGNE_ACIER As Long = 107         ' type d'armature (caractéristiques de l'acier)
+Public Const LIGNE_COULIS As Long = LIGNE_PIEU + 30 ' coulis de ciment : E/C, dosage, ..., gamma c en +4 à +6
+Public Const LIGNE_ACIER As Long = 126         ' type d'armature (caractéristiques de l'acier)
 ' Armatures des micropieux : 3 types, caractéristiques mécaniques associées
 ' automatiquement (MajAcier), à confirmer selon le produit retenu :
 '   Tube N80   : fyk = 560 MPa, E = 210 000 MPa ; « Øde x e mm » donne les dimensions
@@ -231,9 +234,9 @@ Public Sub CreerDonneesProjet()
         .BorderAround xlContinuous, xlThin
     End With
     ws.Rows(5).RowHeight = 22
-    ws.Range("B6:B9").Value = Application.Transpose(Array("Nom du projet :", "Lieu :", _
+    ws.Range("B8:B11").Value = Application.Transpose(Array("Nom du projet :", "Lieu :", _
         "Maître d'ouvrage :", "Phase du projet :"))
-    For r = 6 To 9
+    For r = 8 To 11
         With ws.Range("C" & r & ":F" & r)
             .Merge
             .Interior.Color = COUL_SAISIE
@@ -242,25 +245,25 @@ Public Sub CreerDonneesProjet()
             .Borders(xlEdgeBottom).LineStyle = xlDot
         End With
     Next r
-    ws.Rows("6:9").RowHeight = 22
+    ws.Rows("8:11").RowHeight = 22
     Liste ws.Range(CELLULE_PHASE), "G2-AVP,G2-PRO,G3,G4,G5,Maîtrise d'œuvre"
     ws.Range(CELLULE_PHASE).HorizontalAlignment = xlLeft
 
     ' --- Caractérisation générale de l'ouvrage ---
-    SousTitre ws, 11, "Caractérisation générale de l'ouvrage"
-    ws.Range("B12:B16").Value = Application.Transpose(Array("Type d'ouvrage", _
+    SousTitre ws, 13, "Caractérisation générale de l'ouvrage"
+    ws.Range("B16:B20").Value = Application.Transpose(Array("Type d'ouvrage", _
         "Type de fondation", "Catégorie de bâtiment", "Altitude", "Zone de sismicité"))
-    Liste ws.Range("C12"), "Bâtiment,Pont"
-    Liste ws.Range("C13"), "Micropieux"
-    ws.Range("C13").Value = "Micropieux"
+    Liste ws.Range("C16"), "Bâtiment,Pont"
+    Liste ws.Range("C17"), "Micropieux"
+    ws.Range("C17").Value = "Micropieux"
     ' Catégories d'usage (NF EN 1991-1-1) avec sous-catégories
-    Liste ws.Range("C14"), "A,B,C1,C2,C3,C4,C5,D1,D2,E1,E2,F,G"
-    Liste ws.Range("C15"), "<=1000 m,>1000 m"
-    Liste ws.Range("C16"), "1,2,3,4,5"
+    Liste ws.Range("C18"), "A,B,C1,C2,C3,C4,C5,D1,D2,E1,E2,F,G"
+    Liste ws.Range("C19"), "<=1000 m,>1000 m"
+    Liste ws.Range("C20"), "1,2,3,4,5"
 
     ' --- Références normatives : référence (date), intitulé fusionné de D à I ---
-    SousTitre ws, 18, "Références normatives"
-    ws.Range("B19:D19").Value = Array("Référence", "Date", "Intitulé")
+    SousTitre ws, 22, "Références normatives"
+    ws.Range("B25:D25").Value = Array("Référence", "Date", "Intitulé")
     normes = Array( _
         Array("NF EN 1990", "mars 2003", _
             "Eurocode 0 - Bases de calcul des structures"), _
@@ -277,34 +280,34 @@ Public Sub CreerDonneesProjet()
         Array("NF EN 1998-5", "septembre 2005", _
             "Eurocode 8 - Partie 5 : fondations, ouvrages de soutènement et aspects géotechniques"))
     For r = 0 To UBound(normes)
-        ws.Range("B" & 20 + r & ":D" & 20 + r).Value = normes(r)
+        ws.Range("B" & 26 + r & ":D" & 26 + r).Value = normes(r)
     Next r
-    For r = 19 To 26
+    For r = 25 To 32
         ws.Range("D" & r & ":I" & r).Merge
     Next r
 
     ' --- Référentiel altimétrique et niveau du terrain naturel ---
     ' Intitulé sur B:C fusionnées, valeur en D, unité en E (m + référentiel choisi)
-    ws.Range("B28").Value = "Référentiel altimétrique"
-    ws.Range("B29").Value = "Niveau du terrain naturel"
-    Liste ws.Range("D28"), "NGF-IGN69,NGF-IGN78,NVP,IGN,Local"
-    ws.Range("D29").NumberFormat = "0.00"
+    ws.Range("B34").Value = "Référentiel altimétrique"
+    ws.Range("B35").Value = "Niveau du terrain naturel"
+    Liste ws.Range("D34"), "NGF-IGN69,NGF-IGN78,NVP,IGN,Local"
+    ws.Range("D35").NumberFormat = "0.00"
     ' Unité : m + référentiel, ou m/TN pour un référentiel local (cotes depuis le TN)
-    ws.Range("E29").Formula = "=IF(D28=""Local"",""m/TN"",""m ""&D28)"
-    ws.Range("D28:E29").HorizontalAlignment = xlCenter
-    ws.Range("B28:C28").Merge
-    ws.Range("B29:C29").Merge
+    ws.Range("E35").Formula = "=IF(D34=""Local"",""m/TN"",""m ""&D34)"
+    ws.Range("D34:E35").HorizontalAlignment = xlCenter
+    ws.Range("B34:C34").Merge
+    ws.Range("B35:C35").Merge
 
     ' --- Données de la fondation : intitulé sur B:C fusionnées, valeur en D, unité en E ---
     lm = LIGNE_DONNEES_FONDATION             ' sous-titre
-    SousTitre ws, lm, "Données de la fondation existante"
+    SousTitre ws, lm - 2, "Données de la fondation existante"
     ws.Range("B" & lm + 1 & ":B" & lm + 5).Value = Application.Transpose(Array( _
         "Cote de l'arase supérieure de la fondation", "Base du micropieu", _
         "Présence de nappe phréatique", "Méthode de sondage", _
         "Niveau de l'eau (affiché si nappe phréatique)"))
-    ' Unités des cotes et profondeurs : celle du niveau du terrain naturel (E29, m +
+    ' Unités des cotes et profondeurs : celle du niveau du terrain naturel (E35, m +
     ' référentiel altimétrique)
-    ws.Range("E" & lm + 1 & ":E" & lm + 2).Formula = "=$E$29"
+    ws.Range("E" & lm + 1 & ":E" & lm + 2).Formula = "=$E$35"
     ws.Range("E" & lm + 5).Value = "m"
     ws.Range("D" & lm + 1 & ":D" & lm + 2 & ",D" & lm + 5).NumberFormat = "0.00"
     ws.Range("D" & lm + 1 & ":E" & lm + 5).HorizontalAlignment = xlCenter
@@ -315,14 +318,14 @@ Public Sub CreerDonneesProjet()
         ws.Range("B" & r & ":C" & r).Merge
     Next r
     ' Caractéristiques de la couche molle (1re couche neutralisée du tableau des couches),
-    ' sous les données géotechniques, lignes 57 à 67, intitulé en B:C, valeur en D :
+    ' sous les données géotechniques, lignes 70 à 80, intitulé en B:C, valeur en D :
     '   +0 nom, +1 épaisseur des terrains neutralisés, +2 EM (ou qc), +3 pl*, +4 EM/pl*,
     '   +5 épaisseur D, +6 sol rocheux, +7 nature du sol, +8 type de sol (1 à 3) d'après
     '   EM/pl*, +9 catégorie, +10 coefficient rhéologique alpha (tableaux H.2.1.1.1 et
     '   H.2.1.1.2 de « Tableaux NF P94-262 ») pour la réaction du sol
     r = LIGNE_COUCHE_MOLLE
     zc = LIGNE_COUCHES & ":$"                 ' (morceau d'adresse des colonnes du tableau)
-    SousTitre ws, r - 1, "Caractéristiques de la couche molle"
+    SousTitre ws, r - 3, "Caractéristiques de la couche molle"
     ws.Range("B" & r & ":B" & r + 10).Value = Application.Transpose(Array( _
         "Nom de la couche molle", "Frottement négligé : épaisseur des terrains neutralisés", _
         "Couche molle : module", "Pression limite pl*", "Rapport EM / pl*", "Couche molle : épaisseur D", _
@@ -376,7 +379,7 @@ Public Sub CreerDonneesProjet()
     Next r
 
     ' --- Données géotechniques : nombre de couches puis tableau des couches ---
-    SousTitre ws, LIGNE_COUCHES - 3, "Données géotechniques"
+    SousTitre ws, LIGNE_COUCHES - 5, "Données géotechniques"
     ws.Range("B" & LIGNE_COUCHES - 2).Value = "Nombre de couches"
     With ws.Range(CELLULE_NB_COUCHES)
         .Value = 3
@@ -395,7 +398,7 @@ Public Sub CreerDonneesProjet()
         "Cohésion c' (kPa)", "Angle de frottement " & ChrW(966) & "' (°)", _
         "Terrain neutralisé", "Prise comme couche d'ancrage")
     ' Unité de la profondeur : celle du niveau du terrain naturel (m + référentiel)
-    ws.Range("F" & LIGNE_COUCHES - 1).Formula = "=""Prof. bas (""&$E$29&"")"""
+    ws.Range("F" & LIGNE_COUCHES - 1).Formula = "=""Prof. bas (""&$E$35&"")"""
     For r = LIGNE_COUCHES To LIGNE_COUCHES + MAX_COUCHES - 1
         ws.Range("B" & r).Value = r - LIGNE_COUCHES + 1
         ws.Range("C" & r).Validation.Delete  ' nom de couche : saisie libre (majuscule initiale)
@@ -434,7 +437,7 @@ Public Sub CreerDonneesProjet()
     ' NF P94-262) ; le mode de fonctionnement (compression / traction) se choisit.
     ' Les hauteurs de la fondation sont calculées dans « Calcul Portance ».
     lp = LIGNE_PIEU
-    SousTitre ws, lp - 1, "Caractéristiques de la fondation"
+    SousTitre ws, lp - 3, "Caractéristiques de la fondation"
     ws.Range("B" & lp & ":B" & lp + 23).Value = Application.Transpose(Array( _
         "Type de pieu - technique de mise en oeuvre (NF P94-262, tableau A.1)", _
         "Diamètre constant", "Incliné", "Angle d'inclinaison sur la verticale (°)", _
@@ -537,8 +540,8 @@ Public Sub CreerDonneesProjet()
     ' Coulis de ciment du scellement : rapport E/C et dosage en ciment (saisis), masse
     ' volumique du coulis, résistance du coulis à 28 jours et coefficients gamma c (le
     ' rayon de corrosion n'est donné qu'une fois, dans les caractéristiques de l'acier)
-    SousTitre ws, la + 2, "Caractéristiques du coulis de ciment"
-    ws.Range("B" & la + 3 & ":B" & la + 9).Value = Application.Transpose(Array( _
+    SousTitre ws, la + 3, "Caractéristiques du coulis de ciment"
+    ws.Range("B" & la + 6 & ":B" & la + 12).Value = Application.Transpose(Array( _
         "Rapport eau / ciment E/C du coulis", _
         "Dosage en ciment du coulis C", _
         "Masse volumique du coulis = C (1 + E/C)", _
@@ -546,23 +549,23 @@ Public Sub CreerDonneesProjet()
         "Coefficient " & ChrW(947) & "c - combinaison ELU fondamentale", _
         "Coefficient " & ChrW(947) & "c - combinaison accidentelle", _
         "Coefficient " & ChrW(947) & "c - combinaison sismique"))
-    ws.Range("E" & la + 3 & ":E" & la + 6).Value = Application.Transpose(Array("", "kg/m3", "kN/m3", "MPa"))
-    ws.Range("D" & la + 3).Value = 0.45      ' E/C < 0,5 (protection de l'armature par le coulis)
+    ws.Range("E" & la + 6 & ":E" & la + 9).Value = Application.Transpose(Array("", "kg/m3", "kN/m3", "MPa"))
+    ws.Range("D" & la + 6).Value = 0.45      ' E/C < 0,5 (protection de l'armature par le coulis)
     ' Dosage théorique d'un coulis pur : C = 1000 / (1 / rho ciment + E/C) (kg/m3),
     ' modifiable (saisie)
-    ws.Range("D" & la + 4).Value = Round(1000 / (1 / RHO_CIMENT + 0.45), 0)
-    ws.Range("D" & la + 5).Formula = "=IF(OR(N(D" & la + 3 & ")=0,N(D" & la + 4 & ")=0),""""," & _
-        "D" & la + 4 & "*(1+D" & la + 3 & ")*9.81/1000)"
-    ws.Range("D" & la + 6).Value = 25
-    ws.Range("D" & la + 7 & ":D" & la + 9).Value = Application.Transpose(Array(1.5, 1.2, 1.3))
-    ws.Range("D" & la + 3).NumberFormat = "0.00"
-    ws.Range("D" & la + 4).NumberFormat = "0"
-    ws.Range("D" & la + 5 & ":D" & la + 9).NumberFormat = "0.00"
+    ws.Range("D" & la + 7).Value = Round(1000 / (1 / RHO_CIMENT + 0.45), 0)
+    ws.Range("D" & la + 8).Formula = "=IF(OR(N(D" & la + 6 & ")=0,N(D" & la + 7 & ")=0),""""," & _
+        "D" & la + 7 & "*(1+D" & la + 6 & ")*9.81/1000)"
+    ws.Range("D" & la + 9).Value = 25
+    ws.Range("D" & la + 10 & ":D" & la + 12).Value = Application.Transpose(Array(1.5, 1.2, 1.3))
+    ws.Range("D" & la + 6).NumberFormat = "0.00"
+    ws.Range("D" & la + 7).NumberFormat = "0"
+    ws.Range("D" & la + 8 & ":D" & la + 12).NumberFormat = "0.00"
 
     ' Acier : la liste des désignations dépend du type d'armature, les dimensions et
     ' caractéristiques mécaniques sont remplies (voir MajArmature et MajAcier) ; perte
     ' d'épaisseur due à la corrosion selon l'environnement et la durée d'utilisation
-    SousTitre ws, LIGNE_ACIER - 1, "Caractéristiques de l'acier"
+    SousTitre ws, LIGNE_ACIER - 3, "Caractéristiques de l'acier"
     ws.Range("B" & LIGNE_ACIER & ":B" & LIGNE_ACIER + 21).Value = Application.Transpose(Array( _
         "Type d'armature", "Désignation de l'armature", "Diamètre extérieur (tube) ou nominal (barre)", _
         "Épaisseur e", "Diamètre intérieur", "Section d'acier As", "Module de Young E", _
@@ -616,22 +619,22 @@ Public Sub CreerDonneesProjet()
     ws.Range("D" & LIGNE_ACIER + 20 & ":D" & LIGNE_ACIER + 21).Value = Application.Transpose(Array(1, 1.25))
     ws.Range("D" & LIGNE_ACIER + 16).NumberFormat = "0"
     ws.Range("D" & LIGNE_ACIER + 20 & ":D" & LIGNE_ACIER + 21).NumberFormat = "0.00"
-    ws.Range("D" & la + 3 & ":E" & LIGNE_ACIER + 21).HorizontalAlignment = xlCenter
-    For r = la + 3 To LIGNE_ACIER + 21
-        If r <> LIGNE_ACIER - 1 And r <> LIGNE_ACIER - 2 Then ws.Range("B" & r & ":C" & r).Merge
+    ws.Range("D" & la + 6 & ":E" & LIGNE_ACIER + 21).HorizontalAlignment = xlCenter
+    For r = la + 6 To LIGNE_ACIER + 21
+        If r <= la + 12 Or r >= LIGNE_ACIER Then ws.Range("B" & r & ":C" & r).Merge
     Next r
 
     ' --- Mise en forme ---
-    With ws.Range("B12:C16,B19:I26,B28:E29,B" & LIGNE_COUCHES - 2 & ":C" & LIGNE_COUCHES - 2 & _
+    With ws.Range("B16:C20,B25:I32,B34:E35,B" & LIGNE_COUCHES - 2 & ":C" & LIGNE_COUCHES - 2 & _
             ",B" & LIGNE_COUCHES - 1 & ":P" & lc & ",B" & lm + 1 & ":E" & lm + 5 & _
             ",B" & LIGNE_COUCHE_MOLLE & ":E" & LIGNE_COUCHE_MOLLE + 10 & ",B" & lp & ":D" & lp + 23 & _
-            ",B" & la + 3 & ":E" & la + 9 & ",B" & LIGNE_ACIER & ":E" & LIGNE_ACIER + 21)
+            ",B" & la + 6 & ":E" & la + 12 & ",B" & LIGNE_ACIER & ":E" & LIGNE_ACIER + 21)
         .Borders.LineStyle = xlContinuous
         .VerticalAlignment = xlCenter
         .WrapText = True
     End With
-    ws.Range("B19:I19,B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES - 1).Font.Bold = True
-    ws.Range("B19:I19,B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES - 1).Interior.Color = COUL_ENTETE
+    ws.Range("B25:I25,B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES - 1).Font.Bold = True
+    ws.Range("B25:I25,B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES - 1).Interior.Color = COUL_ENTETE
     ws.Range("B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES - 1).HorizontalAlignment = xlCenter
     ' Cases à remplir en vert émeraude, valeurs calculées en bleu clair (caractéristiques de la
     ' fondation comprises) ; sans couleur : données géotechniques (laboratoire) et
@@ -639,12 +642,12 @@ Public Sub CreerDonneesProjet()
     ws.Range("D" & lp & ":D" & lp + 7 & ",D" & lp + 12 & ",D" & lp + 16 & ":D" & lp + 23 _
         ).Interior.Color = COUL_SAISIE
     ws.Range("D" & lp + 8 & ":D" & lp + 11 & ",D" & lp + 13 & ":D" & lp + 15).Interior.Color = COUL_CALCUL
-    ws.Range("C12:C16,D28:D29," & CELLULE_NB_COUCHES & ",D" & la + 3 & ":D" & la + 4 & _
-        ",D" & la + 6 & ":D" & la + 9 & _
+    ws.Range("C16:C20,D34:D35," & CELLULE_NB_COUCHES & ",D" & la + 6 & ":D" & la + 7 & _
+        ",D" & la + 9 & ":D" & la + 12 & _
         ",D" & LIGNE_ACIER & ":D" & LIGNE_ACIER + 1 & ",D" & LIGNE_ACIER + 8 & ":D" & _
         LIGNE_ACIER + 10 & ",D" & LIGNE_ACIER + 12 & ",D" & LIGNE_ACIER + 15 & ",D" & LIGNE_ACIER + 17 & ",D" & LIGNE_ACIER + 20 & ":D" & _
         LIGNE_ACIER + 21).Interior.Color = COUL_SAISIE
-    ws.Range("D" & la + 5 & ",D" & LIGNE_ACIER + 2 & ":D" & LIGNE_ACIER + 7 & _
+    ws.Range("D" & la + 8 & ",D" & LIGNE_ACIER + 2 & ":D" & LIGNE_ACIER + 7 & _
         ",D" & LIGNE_ACIER + 11 & ":D" & LIGNE_ACIER + 14 & _
         ",D" & LIGNE_ACIER + 16 & ",D" & LIGNE_ACIER + 18 & ":D" & LIGNE_ACIER + 19).Interior.Color = COUL_CALCUL
     ws.Columns("A").ColumnWidth = 3
@@ -652,7 +655,7 @@ Public Sub CreerDonneesProjet()
     ws.Columns("C").ColumnWidth = 40
     ws.Columns("D").ColumnWidth = 28         ' valeurs de la fondation, catégorie de sol
     ws.Columns("E:P").ColumnWidth = 14
-    ws.Rows("19:" & LIGNE_ACIER + 21).AutoFit
+    ws.Rows("25:" & LIGNE_ACIER + 21).AutoFit
     ws.Cells.Font.Name = "CheGuevara Text Sans"   ' police principale de la charte graphique GEOSKILLS
     AjusterTextes ws                      ' colonnes élargies pour la police de la charte
     AjusterCellulesDonnees ws                ' colonnes et lignes élargies là où un texte dépasse
@@ -764,7 +767,7 @@ Public Sub ChangementDonnees(ws As Worksheet, Target As Range)
     End If
     ' Profil en long et vue en plan redessinés (en dernier, après la mise à jour de l'armature) quand une donnée utilisée change (TN,
     ' fondation, couches, caractéristiques du pieu, diamètres, armature)
-    If Not Intersect(Target, Union(ws.Range("D29"), ws.Range("D" & LIGNE_DONNEES_FONDATION + 1 & ":D" & _
+    If Not Intersect(Target, Union(ws.Range("D" & LIGNE_TN), ws.Range("D" & LIGNE_DONNEES_FONDATION + 1 & ":D" & _
             LIGNE_DONNEES_FONDATION + 5), ws.Range(CELLULE_NB_COUCHES), ws.Range("C" & LIGNE_COUCHES & _
             ":P" & LIGNE_COUCHES + MAX_COUCHES - 1), ws.Range("D" & LIGNE_PIEU & ":D" & LIGNE_PIEU + 23), _
             ws.Range("G" & LIGNE_PIEU + 9 & ":G" & LIGNE_PIEU + 8 + NB_DIAMETRES), _
@@ -816,8 +819,8 @@ Public Sub AfficherMethode(ws As Worksheet)
     ws.Columns("K").Hidden = (m = "Méthode pressiométrique")
 End Sub
 
-' Affiche autant de lignes de couches que le nombre saisi en C39 (1 à MAX_COUCHES),
-' les autres lignes du tableau sont masquées. Appelée aussi quand C39 change
+' Affiche autant de lignes de couches que le nombre saisi (CELLULE_NB_COUCHES, 1 à MAX_COUCHES),
+' les autres lignes du tableau sont masquées. Appelée aussi quand ce nombre change
 ' (voir CodeFeuilleDonnees.txt).
 Public Sub AfficherCouches(ws As Worksheet)
     Dim nb As Long
@@ -845,7 +848,7 @@ Private Function FormuleNuanceEp(v40 As String, v80 As String, ligne As Long, _
         Mid(FormuleNuance(v40, ligne), 2) & "," & Mid(FormuleNuance(v80, ligne), 2) & ")))"
 End Function
 
-' Type d'armature choisi (D92) : la liste « Désignation de l'armature » propose les
+' Type d'armature choisi (D, LIGNE_ACIER) : la liste « Désignation de l'armature » propose les
 ' tubes N80 (TUBES), les barres HA (BARRES) ou les barres GEWI, GEWI Plus et DYWIDAG
 ' (GEWI) ; épaisseur et diamètre intérieur ne sont affichés que pour un tube.
 ' Appelée aussi quand le type change (voir CodeFeuilleDonnees.txt).
@@ -866,7 +869,7 @@ Public Sub MajArmature(ws As Worksheet)
     MajAcier ws
 End Sub
 
-' Désignation de l'armature choisie (D93) : dimensions, section As, module E et limite
+' Désignation de l'armature choisie (D, LIGNE_ACIER + 1) : dimensions, section As, module E et limite
 ' d'élasticité fyk associés au type d'armature :
 '   Tube N80   : « Øde x e mm » -> de et e, di = de - 2 e, As = pi (de² - di²) / 4,
 '                E = 210 000 MPa, fyk = 560 MPa
@@ -1221,10 +1224,10 @@ Private Sub SchemaProfil(ws As Worksheet)
     Next i
     reco = Abs(SchNum(ws.Range("D" & LIGNE_DONNEES_FONDATION + 2).Value))
     ' Arase : profondeur = niveau du TN - cote de l'arase (si les deux cotes sont saisies)
-    tn = SchNum(ws.Range("D29").Value)
+    tn = SchNum(ws.Range("D" & LIGNE_TN).Value)
     ar = SchNum(ws.Range("D" & LIGNE_DONNEES_FONDATION + 1).Value)
     zE = 0
-    If Not IsEmpty(ws.Range("D29").Value) And Not IsEmpty(ws.Range("D" & LIGNE_DONNEES_FONDATION + 1).Value) Then
+    If Not IsEmpty(ws.Range("D" & LIGNE_TN).Value) And Not IsEmpty(ws.Range("D" & LIGNE_DONNEES_FONDATION + 1).Value) Then
         zE = tn - ar
         If zE < 0 Then zE = 0
     End If

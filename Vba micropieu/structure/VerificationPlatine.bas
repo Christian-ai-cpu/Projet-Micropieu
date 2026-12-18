@@ -58,7 +58,7 @@ Public Sub VerificationPlatine()
         Exit Sub
     End If
     a = LIGNE_ACIER
-    la = LIGNE_PIEU + 24                      ' partie matériaux (coulis) de « Données du projet »
+    la = LIGNE_COULIS - 3                      ' partie matériaux (coulis) de « Données du projet »
 
     ' --- Micropieux et combinaisons (« Calcul Portance ») ---
     etape = "micropieux de « Calcul Portance »"
@@ -256,6 +256,9 @@ Public Sub VerificationPlatine()
         .Delete
         .Add(xlTextString, String:="Non vérifiée", TextOperator:=xlContains).Font.Color = COUL_ALERTE
     End With
+    ' Deux lignes vides sous chaque titre (lors de la création de la feuille entière :
+    ' fait par CreerVerificationStructurelle)
+    If Not VerificationStructurelle.CreationVerificationEnCours Then VerificationStructurelle.EspacerTitres ws
     Exit Sub
 Erreur:
     MsgBox "Erreur pendant le dimensionnement des platines, partie « " & etape & " » : " & _

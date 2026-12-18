@@ -274,7 +274,7 @@ Public Sub CreerVerificationStructurelle()
     r = r + 1: Ligne ws, r, "Micropieu le plus long (plus grande profondeur réelle)", "MP" & iMax, ""
     r = r + 1: Ligne ws, r, ChrW(934) & " retenu (vérification de la profondeur)", _
         IIf(cPhi > 0, "=IF(ISNUMBER(" & CALCUL & wc.Cells(ci, cPhi).Address & ")," & CALCUL & _
-        wc.Cells(ci, cPhi).Address & ",N(" & CALCUL & "$D$19))", "=N(" & CALCUL & "$D$19)"), "m": vPhi = "$D$" & r
+        wc.Cells(ci, cPhi).Address & ",N(" & CALCUL & "$D$24))", "=N(" & CALCUL & "$D$24)"), "m": vPhi = "$D$" & r
     r = r + 1: Ligne ws, r, LIB_AUTRE, "", "m": vAut = "$D$" & r
     If IsNumeric(autre) And Not IsEmpty(autre) Then ws.Range("D" & r).Value = autre
     ws.Range("D" & r).Interior.Color = COUL_SAISIE
@@ -284,8 +284,8 @@ Public Sub CreerVerificationStructurelle()
     r = r + 1: Ligne ws, r, "Diamètre intérieur di (tube)", "=IF(" & tube & "," & dI & ",0)", "mm": vdi = "$D$" & r
     r = r + 1: Ligne ws, r, "Enrobage c = (B - d) / 2", "=MAX(0,(1000*" & vB & "-" & vdA & ")/2)", "mm": vc = "$D$" & r
     r = r + 1: Ligne ws, r, "Protection par le coulis (c >= 50 mm, C > 500 kg/m3, E/C < 0,5, compression)", _
-        "=IF(AND(" & vc & ">=50,N(" & DONNEES & "D" & lp + 28 & ")>500,N(" & DONNEES & "D" & lp + 27 & _
-        ")>0,N(" & DONNEES & "D" & lp + 27 & ")<0.5," & DONNEES & "D" & lp + 12 & _
+        "=IF(AND(" & vc & ">=50,N(" & DONNEES & "D" & LIGNE_COULIS + 1 & ")>500,N(" & DONNEES & "D" & LIGNE_COULIS & _
+        ")>0,N(" & DONNEES & "D" & LIGNE_COULIS & ")<0.5," & DONNEES & "D" & lp + 12 & _
         "<>""Traction""),""Efficace"",""Non efficace"")", "": vPro = "$D$" & r
     r = r + 1: Ligne ws, r, "Rayon de corrosion (« Données du projet »)", "=N(" & DONNEES & "D" & a + 13 & ")", _
         "mm": vrcD = "$D$" & r
@@ -364,7 +364,7 @@ Public Sub CreerVerificationStructurelle()
         ")=0),"""",(4*" & vEI & "/(" & vEs & "*1000))^0.25)", "m": vl0 = "$D$" & r
     r = r + 1: Ligne ws, r, ChrW(955) & " = 1 / l0", "=IF(N(" & vl0 & ")<=0,"""",1/" & vl0 & ")", "1/m": vLam = "$D$" & r
     r = r + 1: Ligne ws, r, "Profondeur réelle du micropieu D", IIf(cDr > 0, "=N(" & CALCUL & _
-        wc.Cells(ci, cDr).Address & ")", "=N(" & CALCUL & "$D$20)"), "m": vD = "$D$" & r
+        wc.Cells(ci, cDr).Address & ")", "=N(" & CALCUL & "$D$25)"), "m": vD = "$D$" & r
     r = r + 1: Ligne ws, r, "x = D / l0", "=IF(" & vLam & "="""",""""," & vLam & "*" & vD & ")", "": vx = "$D$" & r
     r = r + 1: Ligne ws, r, "Comportement du micropieu", "=IF(" & vx & "="""",""-"",IF(" & vx & "<=1," & _
         """Rigide (l0 >= D)"",IF(" & vx & ">=3,""Pieu long (D >= 3 l0)"",""Intermédiaire (calcul approché)"")))", ""
@@ -846,6 +846,7 @@ MiseEnForme:
         LancerVerification "VerificationMandel", "vérification au flambement (Mandel)"
         LancerVerification "VerificationPlatine", "dimensionnement des platines"
     End If
+    EspacerTitres ws                         ' deux lignes vides sous chaque titre
     ws.Cells.Font.Name = "CheGuevara Text Sans"   ' police principale de la charte graphique GEOSKILLS
     AjusterTextes ws                      ' colonnes élargies pour la police de la charte
     ' Nombre de micropieux de la descente de charges (K1) mémorisé, et code de la feuille
@@ -1065,4 +1066,36 @@ Private Sub AjusterTextes(ws As Worksheet)
         If Not cel(k) Is Nothing Then ws.Shapes(k).Left = cel(k).Left
     Next k
     On Error GoTo 0
+End Sub
+
+' Deux lignes vides sous chaque titre de la feuille : titres principaux (gras, taille 12
+' et plus, bleu nuit) et titres secondaires (vert émeraude), seuls sur leur ligne en
+' colonne A ou B et sans fond. Les lignes manquantes sont insérées sous le titre (formules,
+' graphiques et plages nommées suivent) ; sans effet si les deux lignes sont déjà vides.
+Public Sub EspacerTitres(ws As Worksheet)
+    Dim fr As Range, r As Long, k As Long, n As Long, c As Range, titre As Boolean
+    Set fr = ws.Cells.Find("*", LookIn:=xlFormulas, SearchOrder:=xlByRows, SearchDirection:=xlPrevious)
+    If fr Is Nothing Then Exit Sub
+    For r = fr.Row To 1 Step -1
+        titre = False
+        For k = 1 To 2
+            Set c = ws.Cells(r, k)
+            If Not titre And Not IsEmpty(c.Value) Then
+                If c.Font.Bold = True And c.Font.Size >= 12 And c.Interior.ColorIndex = xlNone And _
+                    (c.Font.Color = COUL_TITRE Or c.Font.Color = 6919680) Then _
+                    titre = (Application.WorksheetFunction.CountA(ws.Rows(r)) = 1)
+            End If
+        Next k
+        If titre Then
+            n = 0
+            Do While n < 2
+                If Application.WorksheetFunction.CountA(ws.Rows(r + 1 + n)) > 0 Then Exit Do
+                n = n + 1
+            Loop
+            If n < 2 Then
+                ws.Rows(r + 1).Resize(2 - n).Insert Shift:=xlDown
+                ws.Rows(r + 1).Resize(2 - n).ClearFormats
+            End If
+        End If
+    Next r
 End Sub

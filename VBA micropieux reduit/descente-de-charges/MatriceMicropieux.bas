@@ -83,7 +83,7 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
     If derniere < L + 200 Then derniere = L + 200
     ws.Range(ws.Rows(L), ws.Rows(derniere)).Clear
     For Each f In ws.Parent.Worksheets
-        If f.Name = "Données du projet" Then nappe = (f.Range("D34").Value = "Oui")
+        If f.Name = "Données du projet" Then nappe = (f.Range("D42").Value = "Oui")
     Next f
     For r = 5 To L - 1
         If CStr(ws.Range("B" & r).Value) = "G (kN/ml)" Or CStr(ws.Range("B" & r).Value) = "G (kN)" Then rG = r

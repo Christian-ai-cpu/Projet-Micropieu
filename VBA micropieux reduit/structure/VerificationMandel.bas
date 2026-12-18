@@ -89,7 +89,7 @@ Public Sub VerificationMandel()
     longue = (CStr(ActiveWorkbook.Worksheets("Données du projet").Range("D" & lp + 23).Value) <> "Courte durée")
     dur = "IF(" & DONNEES & "$D$" & lp + 23 & "=""Courte durée"",1,2)"
     lt = "IF(" & enc & ",1.75,1)"
-    coulis = "N(" & DONNEES & "D" & lp + 28 & ")>500,N(" & DONNEES & "D" & lp + 27 & ")>0,N(" & DONNEES & "D" & lp + 27 & ")<0.5," & DONNEES & "D" & lp + 12 & "<>""Traction"""
+    coulis = "N(" & DONNEES & "D" & LIGNE_COULIS + 1 & ")>500,N(" & DONNEES & "D" & LIGNE_COULIS & ")>0,N(" & DONNEES & "D" & LIGNE_COULIS & ")<0.5," & DONNEES & "D" & lp + 12 & "<>""Traction"""
     etape = "titre"
     With ws.Range("A" & rT)
         .Value = TITRE

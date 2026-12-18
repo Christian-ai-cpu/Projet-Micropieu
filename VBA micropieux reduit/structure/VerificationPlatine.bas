@@ -28,7 +28,7 @@ Public Sub VerificationPlatine()
         Exit Sub
     End If
     a = LIGNE_ACIER
-    la = LIGNE_PIEU + 24
+    la = LIGNE_COULIS - 3
     etape = "micropieux de « Calcul Portance »"
     v = Application.Match("N° MICROPIEU", wc.Range("A1:A5000"), 0)
     If IsError(v) Then Exit Sub
@@ -167,6 +167,7 @@ Public Sub VerificationPlatine()
         .Delete
         .Add(xlTextString, String:="Non vérifiée", TextOperator:=xlContains).Font.Color = COUL_ALERTE
     End With
+    If Not VerificationStructurelle.CreationVerificationEnCours Then VerificationStructurelle.EspacerTitres ws
     Exit Sub
 Erreur:
     MsgBox "Erreur pendant le dimensionnement des platines, partie « " & etape & " » : " & Err.Description & " (n° " & Err.Number & ")", vbExclamation

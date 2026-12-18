@@ -59,12 +59,15 @@ Private Const DONNEES As String = "'Données du projet'!"
 Private Const NB_SUBDIV As Long = 20
 ' Lignes du tableau par couche du frottement axial (après déplacement de l'effet de
 ' groupe) : couche 1 en LIGNE_FROT, pas de calcul saisis en colonne A
-Private Const LIGNE_FROT As Long = 48
+Private Const LIGNE_FROT As Long = 59
 ' Le tableau de la capacité portante par pas de calcul a autant de lignes que le total
-' des subdivisions k (nombre écrit en ZA, ligne LIGNE_PROFIL - 3) ; la vérification
+' des subdivisions k (nombre écrit en ZA, ligne LIGNE_PROFIL - 5) ; la vérification
 ' de la profondeur commence au moins NB_MIN_LIGNES lignes plus bas (graphiques)
 Private Const NB_MIN_LIGNES As Long = 40
-Private Const LIGNE_PROFIL As Long = 91        ' 1re ligne du tableau par pas de calcul
+Private Const LIGNE_PROFIL As Long = 108       ' 1re ligne du tableau par pas de calcul (titre en - 5)
+' Lignes écrites à la construction (avant l'ajout de deux lignes vides sous chaque titre,
+' EspacerTitresCalcul) : tableau par pas de calcul en LIGNE_PROFIL_C, titre en - 3
+Private Const LIGNE_PROFIL_C As Long = 91
 ' Tableaux par pas de calcul des diamètres B0, B1, ... côte à côte : tableau de Bk à
 ' partir de la colonne 2 + k x BLOC_PROFIL (24 colonnes), graphique de B0 à droite du sien
 Private Const BLOC_PROFIL As Long = 40
@@ -272,7 +275,7 @@ Private Sub Construire(activer As Boolean)
         "fsol,i (kPa)", ChrW(945) & "pieu-sol x fsol,i (kPa)", "qs,max (kPa)", "qs = min (kPa)", _
         "As,i = " & ChrW(960) & ".B.hi (m²)", "qs,i,k (kPa)", "Rs,i,k (kN)", "Terrain neutralisé")
     ' Unité de la profondeur : celle de « Données du projet » (m + référentiel altimétrique)
-    ws.Range("E" & r + 1).Formula = "=""Profondeur (""&" & DONNEES & "$E$29&"")"""
+    ws.Range("E" & r + 1).Formula = "=""Profondeur (""&" & DONNEES & "$E$" & LIGNE_TN & "&"")"""
     ' En-têtes selon la méthode de calcul : pl* et tableaux F, ou qc et tableaux G
     If mPenetro Then
         ws.Range("G" & r + 1 & ":J" & r + 1).Value = Array("qc,i (MPa)", "Courbe fsol (G.5.2.2)", _
@@ -418,11 +421,11 @@ Private Sub Construire(activer As Boolean)
     mPas = Empty
 
     ' Nombre total de pas (somme des k) : nombre de lignes du tableau de la capacité
-    ' portante, écrit en ZA (ligne LIGNE_PROFIL - 3) pour les autres procédures
+    ' portante, écrit en ZA (ligne LIGNE_PROFIL_C - 3) pour les autres procédures
     ws.Calculate
     nPas = Application.Max(ws.Range("ZA39:ZA53"))
     If nPas < 1 Then nPas = 1
-    ws.Range("ZA" & LIGNE_PROFIL - 3).Value = nPas
+    ws.Range("ZA" & LIGNE_PROFIL_C - 3).Value = nPas
 
     etape = "capacité portante par pas de calcul"
     ' Valeurs cumulées en profondeur, pas par pas : ligne précédente + apport du pas
@@ -432,10 +435,10 @@ Private Sub Construire(activer As Boolean)
     '   As,i = pi x Phi x pas (Phi = B0), 0 si le terrain est neutralisé ;
     '   valeurs de calcul déduites de Rs,k et Rt,k cumulés (mêmes relations que le
     '   tableau des valeurs de calcul)
-    lt = LIGNE_PROFIL + nPas - 1             ' dernière ligne : une ligne par pas
-    SousTitre ws, LIGNE_PROFIL - 3, "Capacité portante des micropieux en fonction de la " & _
+    lt = LIGNE_PROFIL_C + nPas - 1             ' dernière ligne : une ligne par pas
+    SousTitre ws, LIGNE_PROFIL_C - 3, "Capacité portante des micropieux en fonction de la " & _
         "profondeur (par pas de calcul, valeurs cumulées) - diamètre B0"
-    r = LIGNE_PROFIL - 2
+    r = LIGNE_PROFIL_C - 2
     ws.Range("B" & r).Value = "Références suivant couche"
     ws.Range("R" & r).Value = "ELS caractéristique (14.2.1.1)"
     ws.Range("T" & r).Value = "ELS quasi permanent (14.2.1.2)"
@@ -450,11 +453,11 @@ Private Sub Construire(activer As Boolean)
         ChrW(947) & "R;d1 traction", ChrW(947) & "R;d2", "qs (kPa)", "Rs,k (kN)", "Rt,k (kN)", _
         "ple* (MPa)", "h (m)", "kp max", "Def (m)", "Rb,k (kN)", "Rc;cr,d (kN)", "Rt;cr,d (kN)", _
         "Rc;cr,d (kN)", "Rt;cr,d (kN)", "Rc,d (kN)", "Rt,d (kN)", "Rc,d (kN)", "Rt,d (kN)")
-    ws.Range("D" & r + 1).Formula = "=""Cote (""&" & DONNEES & "$E$29&"")"""
-    ' Formules de la 1re ligne (j = rang du pas = ligne - LIGNE_PROFIL + 1), recopiées
+    ws.Range("D" & r + 1).Formula = "=""Cote (""&" & DONNEES & "$E$" & LIGNE_TN & "&"")"""
+    ' Formules de la 1re ligne (j = rang du pas = ligne - LIGNE_PROFIL_C + 1), recopiées
     ' vers le bas ; la ligne précédente de la 1re ligne est l'en-tête (texte -> N() = 0)
-    r = LIGNE_PROFIL
-    c = "(ROW()-" & LIGNE_PROFIL - 1 & ")"                   ' rang j du pas
+    r = LIGNE_PROFIL_C
+    c = "(ROW()-" & LIGNE_PROFIL_C - 1 & ")"                   ' rang j du pas
     ws.Range("$ZD" & r).Formula = "=IF(OR(COUNT($ZA$39:$ZA$53)=0," & c & ">MAX($ZA$39:$ZA$53)),""""," & _
         "COUNTIF($ZA$39:$ZA$53,""<""&" & c & ")+1)"
     ws.Range("$ZE" & r).Formula = "=IF($ZD" & r & "="""",""""," & c & "-IF($ZD" & r & "=1,0," & _
@@ -474,8 +477,8 @@ Private Sub Construire(activer As Boolean)
         "),INDEX($F$39:$F$53,$ZD" & r & ")))"
     ws.Range("C" & r).Formula = "=IF($ZD" & r & "="""","""",IF($ZD" & r & "=1,0,INDEX($ZB$39:$ZB$53,$ZD" & _
         r & "-1))+N" & r & ")"
-    ws.Range("D" & r).Formula = "=IF(C" & r & "="""","""",IF(ISNUMBER(" & DONNEES & "$D$29)," & _
-        DONNEES & "$D$29-C" & r & ",-C" & r & "))"
+    ws.Range("D" & r).Formula = "=IF(C" & r & "="""","""",IF(ISNUMBER(" & DONNEES & "$D$" & LIGNE_TN & ")," & _
+        DONNEES & "$D$" & LIGNE_TN & "-C" & r & ",-C" & r & "))"
     ' qs de la couche (frottement axial unitaire limite, colonne « qs = min »)
     ws.Range("J" & r).Formula = "=IF($ZD" & r & "="""","""",INDEX($M$39:$M$53,$ZD" & r & "))"
     ' Rs,k et Rt,k cumulés : ligne précédente + qs x As,i / (gamma R;d1 x gamma R;d2), avec
@@ -507,12 +510,12 @@ Private Sub Construire(activer As Boolean)
     ws.Range("E" & r & ":F" & lt).NumberFormat = "0.000"
     ws.Range("G" & r & ":I" & lt).NumberFormat = "0.00"
     ws.Range("J" & r & ":L" & lt & ",Q" & r & ":Y" & lt).NumberFormat = "0.0"
-    With ws.Range("B" & LIGNE_PROFIL - 2 & ":Y" & lt)
+    With ws.Range("B" & LIGNE_PROFIL_C - 2 & ":Y" & lt)
         .Borders.LineStyle = xlContinuous
         .HorizontalAlignment = xlCenter
         .VerticalAlignment = xlCenter
     End With
-    With ws.Range("B" & LIGNE_PROFIL - 2 & ":Y" & LIGNE_PROFIL - 1)
+    With ws.Range("B" & LIGNE_PROFIL_C - 2 & ":Y" & LIGNE_PROFIL_C - 1)
         .Font.Bold = True
         .Interior.Color = COUL_ENTETE
         .WrapText = True
@@ -524,12 +527,12 @@ Private Sub Construire(activer As Boolean)
     etape = "capacité portante des autres diamètres"
     For kd = 1 To NB_DIAMETRES - 1
         If True Then                         ' tableau toujours créé (vide si Bk n'est pas saisi)
-            ws.Range(ws.Cells(LIGNE_PROFIL - 3, 2), ws.Cells(lt, 25)).Copy _
-                Destination:=ws.Cells(LIGNE_PROFIL - 3, 2 + kd * BLOC_PROFIL)
-            ws.Range(ws.Cells(LIGNE_PROFIL, 2 + kd * BLOC_PROFIL), ws.Cells(lt, 25 + kd * BLOC_PROFIL)).Replace _
+            ws.Range(ws.Cells(LIGNE_PROFIL_C - 3, 2), ws.Cells(lt, 25)).Copy _
+                Destination:=ws.Cells(LIGNE_PROFIL_C - 3, 2 + kd * BLOC_PROFIL)
+            ws.Range(ws.Cells(LIGNE_PROFIL_C, 2 + kd * BLOC_PROFIL), ws.Cells(lt, 25 + kd * BLOC_PROFIL)).Replace _
                 What:="$G$" & LIGNE_PIEU + 9, Replacement:="$G$" & LIGNE_PIEU + 9 + kd, _
                 LookAt:=xlPart, MatchCase:=False
-            ws.Cells(LIGNE_PROFIL - 3, 2 + kd * BLOC_PROFIL).Value = UCase("Capacité portante des micropieux " & _
+            ws.Cells(LIGNE_PROFIL_C - 3, 2 + kd * BLOC_PROFIL).Value = UCase("Capacité portante des micropieux " & _
                 "en fonction de la profondeur (par pas de calcul, valeurs cumulées) - diamètre B" & kd)
             ws.Range(ws.Columns(2 + kd * BLOC_PROFIL), ws.Columns(25 + kd * BLOC_PROFIL)).ColumnWidth = 12
         End If
@@ -571,6 +574,11 @@ Private Sub Construire(activer As Boolean)
     ws.Range("A37").Insert Shift:=xlDown
     Application.CutCopyMode = False
 
+    ' Deux lignes vides sous chaque titre (lignes insérées, les formules suivent) :
+    ' frottement axial en LIGNE_FROT, tableau par pas de calcul en LIGNE_PROFIL
+    etape = "lignes vides sous les titres"
+    EspacerTitresCalcul ws
+
     etape = "vérification de la profondeur des micropieux"
     VerificationProfondeur ws
 
@@ -599,7 +607,7 @@ Erreur:
     Resume Fin
 End Sub
 
-' Bloc de l'effet de groupe (lignes 37 à 45, avant le frottement axial) masqué quand
+ Bloc de l'effet de groupe (lignes 44 à 54, avant le frottement axial) masqué quand
 ' « Effet de groupe » vaut Non dans « Données du projet ». Appelée à la création
 ' et quand ce choix change (ChangementDonnees, module DonneesProjet).
 Public Sub AfficherGroupe(Optional ws As Worksheet)
@@ -610,7 +618,7 @@ Public Sub AfficherGroupe(Optional ws As Worksheet)
         On Error GoTo 0
         If ws Is Nothing Then Exit Sub
     End If
-    ws.Rows("37:45").Hidden = (ActiveWorkbook.Worksheets("Données du projet").Range("D" & _
+    ws.Rows("44:54").Hidden = (ActiveWorkbook.Worksheets("Données du projet").Range("D" & _
         LIGNE_PIEU + 4).Value <> "Oui")
 End Sub
 
@@ -819,7 +827,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
         End If
     Next f
 
-    With ws.Range("A" & L)
+    With ws.Range("A" & L - 2)                ' titre, puis deux lignes vides
         .Value = "VÉRIFICATION DE LA PROFONDEUR DES MICROPIEUX (DESCENTE DE CHARGES)"
         .Font.Bold = True
         .Font.Size = 16
@@ -833,7 +841,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
         .Value = IIf(gmin = "0", "0", "G")
         .Interior.Color = COUL_SAISIE
     End With
-    Ligne ws, L + 3, "Catégorie du bâtiment", "=" & DONNEES & "C14", ""
+    Ligne ws, L + 3, "Catégorie du bâtiment", "=" & DONNEES & CELLULE_CATEGORIE_BAT, ""
     Ligne ws, L + 4, ChrW(968) & "1 (combinaison accidentelle)", "=IFERROR(CHOOSE(MATCH(LEFT(D" & _
         L + 3 & ",1),{""A"",""B"",""C"",""D"",""E"",""F"",""G""},0),0.5,0.5,0.7,0.7,0.9,0.7,0.5),0.5)", ""
     Ligne ws, L + 5, ChrW(968) & "2 (combinaison quasi permanente)", "=IFERROR(CHOOSE(MATCH(LEFT(D" & _
@@ -846,7 +854,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
         .Font.Bold = True
     End With
 
-    reco = DONNEES & "$D$33"
+    reco = DONNEES & "$D$" & LIGNE_DONNEES_FONDATION + 2
     colCap = Array("R", "T", "V", "X")
     phiT = DONNEES & "$G$" & LIGNE_PIEU + 9 & ":$G$" & LIGNE_PIEU + 8 + NB_DIAMETRES   ' B0, B1, ...
     If wd Is Nothing Then
@@ -894,9 +902,9 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     If cGd = 0 Then cGd = 8 + n
 
     ' Charges de l'eau (EB basses eaux, EH hautes eaux, EE eaux exceptionnelles) : colonnes
-    ' créées seulement s'il y a une nappe phréatique (« Données du projet », D34) et si la
+    ' créées seulement s'il y a une nappe phréatique (« Données du projet ») et si la
     ' matrice de la descente de charges les contient
-    eau = (CStr(ActiveWorkbook.Worksheets("Données du projet").Range("D34").Value) = "Oui") And (cEd > 0)
+    eau = (CStr(ActiveWorkbook.Worksheets("Données du projet").Range("D" & LIGNE_DONNEES_FONDATION + 3).Value) = "Oui") And (cEd > 0)
     ' Colonnes : A micropieu ; B à E Gmax, Gmin, Qmax, Qmin ; F, G Geo max, Geo min ;
     ' H, I, J eau EB, EH, EE (descente de charges, 0 sans nappe) ; K Gsn ; L, M A max,
     ' A min (saisis) ; cC
@@ -948,7 +956,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     ws.Cells(r0, cRe).Value = "PROFONDEUR RÉELLE (m)"
     ws.Range(ws.Cells(r0, cRe), ws.Cells(r0 + 1, cRe)).Merge
     ws.Cells(r0 + 2, cRe).Value = "D / cos " & ChrW(945)
-    ws.Cells(r0, cZ).Formula = "=""ALTITUDES (""&" & DONNEES & "$E$29&"")"""
+    ws.Cells(r0, cZ).Formula = "=""ALTITUDES (""&" & DONNEES & "$E$" & LIGNE_TN & "&"")"""
     ws.Range(ws.Cells(r0, cZ), ws.Cells(r0, cZ + 1)).Merge
     ws.Cells(r0 + 1, cZ).Value = "Ztête"
     ws.Cells(r0 + 1, cZ + 1).Value = "Zpointe"
@@ -1083,6 +1091,8 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
         .Font.Size = 14
         .Font.Color = COUL_TITRE
     End With
+    tC = tC + 2                              ' deux lignes vides sous le titre
+    tP = tP + 2
     ws.Range("B" & tC + 1 & ":I" & tC + 1).Value = Array("Combinaison", "Expression (NF EN 1990)", _
         ChrW(947) & "G,sup (Gstr max, Geo, Gsn)", ChrW(947) & "G,inf (Gstr min, Geo min)", ChrW(947) & "Q", _
         ChrW(968) & " appliqué à Q", "Valeur de " & ChrW(968), ChrW(947) & "A (accidentel)")
@@ -1230,9 +1240,10 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
         ' Profondeur réelle : D / cos(angle) si incliné, D sinon
         ws.Cells(r, cRe).Formula = "=IF(ISNUMBER(" & Ad(ws, r, cR) & "),IF(" & Ad(ws, r, cI) & "=""Oui""," & _
             Ad(ws, r, cR) & "/COS(RADIANS(N(" & Ad(ws, r, cA) & ")))," & Ad(ws, r, cR) & "),"""")"
-        ' Altitudes : Ztête = cote de l'arase supérieure (« Données du projet », D32),
+        ' Altitudes : Ztête = cote de l'arase supérieure (« Données du projet »),
         ' Zpointe = Ztête - D (profondeur retenue)
-        ws.Cells(r, cZ).Formula = "=IF(ISNUMBER(" & DONNEES & "$D$32)," & DONNEES & "$D$32,"""")"
+        ws.Cells(r, cZ).Formula = "=IF(ISNUMBER(" & DONNEES & "$D$" & LIGNE_DONNEES_FONDATION + 1 & ")," & DONNEES & "$D$" & _
+            LIGNE_DONNEES_FONDATION + 1 & ","""")"
         ws.Cells(r, cZ + 1).Formula = "=IF(AND(ISNUMBER(" & Ad(ws, r, cZ) & "),ISNUMBER(" & Ad(ws, r, cR) & "))," & _
             Ad(ws, r, cZ) & "-" & Ad(ws, r, cR) & ","""")"
         ' Vérification de la longueur : profondeur de reconnaissance - D >= 3 Phi retenu
@@ -1254,9 +1265,9 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     ' des micropieux (B0 de « Données du projet » s'il n'y en a pas) ; il sert à évaluer
     ' la section As,i = pi x B x hi du tableau du frottement axial (et Ab, Pe)
     If m > 0 Then
-        ws.Range("B19").Value = "Diamètre final retenu du micropieu B (plus grand " & ChrW(934) & _
+        ws.Range("B24").Value = "Diamètre final retenu du micropieu B (plus grand " & ChrW(934) & _
             " retenu, sinon B0)"
-        ws.Range("D19").Formula = "=IF(COUNT(" & ws.Range(ws.Cells(r0 + 3, cD + 6), ws.Cells(rt, cD + 6)).Address & _
+        ws.Range("D24").Formula = "=IF(COUNT(" & ws.Range(ws.Cells(r0 + 3, cD + 6), ws.Cells(rt, cD + 6)).Address & _
             ")>0,MAX(" & ws.Range(ws.Cells(r0 + 3, cD + 6), ws.Cells(rt, cD + 6)).Address & ")," & _
             DONNEES & "D" & LIGNE_PIEU + 15 & ")"
     End If
@@ -1371,7 +1382,7 @@ End Function
 ' ancienne feuille sans ce nombre : MAX_COUCHES x NB_SUBDIV
 Private Function NbPas(ws As Worksheet) As Long
     Dim v As Variant
-    v = ws.Range("ZA" & LIGNE_PROFIL - 3).Value
+    v = ws.Range("ZA" & LIGNE_PROFIL - 5).Value
     If Not IsEmpty(v) And IsNumeric(v) Then NbPas = CLng(v)
     If NbPas < 1 Then NbPas = MAX_COUCHES * NB_SUBDIV
 End Function
@@ -1379,7 +1390,7 @@ End Function
 ' Ligne du titre de la vérification de la profondeur des micropieux : sous le tableau
 ' de la capacité portante (et sous ses graphiques)
 Private Function LigneVerif(ws As Worksheet) As Long
-    LigneVerif = LIGNE_PROFIL + Application.Max(NbPas(ws), NB_MIN_LIGNES) + 2
+    LigneVerif = LIGNE_PROFIL + Application.Max(NbPas(ws), NB_MIN_LIGNES) + 4   ' titre en - 2
 End Function
 
 ' Lignes du tableau du frottement axial limitées au nombre de couches de « Données du
@@ -1534,10 +1545,10 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
     coul = Array(5898259, 11371036, 8964355, 8139520)   ' charte GEOSKILLS
     Set rz = ws.Range(ws.Cells(LIGNE_PROFIL, 3 + d), ws.Cells(LIGNE_PROFIL + n - 1, 3 + d))
     ' Profondeur maximale de l'axe : la plus grande de la dernière profondeur du tableau
-    ' et de la profondeur de reconnaissance (« Données du projet », D33), au mètre supérieur
+    ' et de la profondeur de reconnaissance (« Données du projet », base du micropieu), au mètre supérieur
     zMax = Application.WorksheetFunction.Max(rz)
     ' (lue aussi si elle est écrite en texte : « 25 », « 25,0 », « 25 m »)
-    reco = ws.Parent.Worksheets("Données du projet").Range("D33").Value
+    reco = ws.Parent.Worksheets("Données du projet").Range("D" & LIGNE_DONNEES_FONDATION + 2).Value
     If Not IsEmpty(reco) Then
         If Not IsNumeric(reco) Then reco = Val(Replace(CStr(reco), ",", "."))
         If Abs(CDbl(reco)) > zMax Then zMax = Abs(CDbl(reco))
@@ -1553,8 +1564,8 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
         If lg < 300 Then lg = 300
     End If
     ht = 480
-    x0 = ws.Cells(LIGNE_PROFIL - 3, 27 + d).Left
-    y0 = ws.Cells(LIGNE_PROFIL - 3, 27 + d).Top
+    x0 = ws.Cells(LIGNE_PROFIL - 5, 27 + d).Left
+    y0 = ws.Cells(LIGNE_PROFIL - 5, 27 + d).Top
     f = "'" & Replace(ws.Name, "'", "''") & "'!"
     ' Graphiques créés avec l'affichage actif (sinon Excel peut ignorer les courbes)
     ecran = Application.ScreenUpdating
@@ -1927,4 +1938,18 @@ Private Sub AjusterTextes(ws As Worksheet)
         If Not cel(k) Is Nothing Then ws.Shapes(k).Left = cel(k).Left
     Next k
     On Error GoTo 0
+End Sub
+
+' Deux lignes vides sous chaque titre de « Calcul Portance » (après le déplacement de
+' l'effet de groupe) : lignes insérées de bas en haut sous les titres des lignes 88
+' (capacité portante par pas de calcul), 74, 65, 46 (frottement axial), 37 (effet de
+' groupe), 26, 7 et 3 ; une ligne sous le titre de la feuille (ligne 2 déjà vide)
+Private Sub EspacerTitresCalcul(ws As Worksheet)
+    Dim t As Variant
+    For Each t In Array(88, 74, 65, 46, 37, 26, 7, 3)
+        ws.Rows(t + 1).Resize(2).Insert Shift:=xlDown
+        ws.Rows(t + 1).Resize(2).ClearFormats
+    Next t
+    ws.Rows(2).Insert Shift:=xlDown
+    ws.Rows(2).ClearFormats
 End Sub

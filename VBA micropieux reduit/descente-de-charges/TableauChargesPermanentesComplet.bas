@@ -111,7 +111,7 @@ Public Sub CreerLigneNiveau(ws As Worksheet)
         .Validation.Add Type:=xlValidateList, AlertStyle:=xlValidAlertStop, Formula1:="A,B,C1,C2,C3,C4,C5,D1,D2,E1,E2,F,G"
         .Validation.InCellDropdown = True
         .Validation.ErrorMessage = "Choisir une catégorie de bâtiment (A à G et sous-catégories)."
-        If FeuilleExiste("Données du projet") Then .Formula = "='Données du projet'!C14"
+        If FeuilleExiste("Données du projet") Then .Formula = "='Données du projet'!C18"
         .Font.Bold = True
         .HorizontalAlignment = xlCenter
         .BorderAround LineStyle:=xlContinuous, Weight:=xlMedium

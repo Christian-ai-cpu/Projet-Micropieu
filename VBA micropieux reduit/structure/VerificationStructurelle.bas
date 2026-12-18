@@ -192,7 +192,7 @@ Public Sub CreerVerificationStructurelle()
     End With
     r = 4
     r = r + 1: Ligne ws, r, "Micropieu le plus long (plus grande profondeur réelle)", "MP" & iMax, ""
-    r = r + 1: Ligne ws, r, ChrW(934) & " retenu (vérification de la profondeur)", IIf(cPhi > 0, "=IF(ISNUMBER(" & CALCUL & wc.Cells(ci, cPhi).Address & ")," & CALCUL & wc.Cells(ci, cPhi).Address & ",N(" & CALCUL & "$D$19))", "=N(" & CALCUL & "$D$19)"), "m": vPhi = "$D$" & r
+    r = r + 1: Ligne ws, r, ChrW(934) & " retenu (vérification de la profondeur)", IIf(cPhi > 0, "=IF(ISNUMBER(" & CALCUL & wc.Cells(ci, cPhi).Address & ")," & CALCUL & wc.Cells(ci, cPhi).Address & ",N(" & CALCUL & "$D$24))", "=N(" & CALCUL & "$D$24)"), "m": vPhi = "$D$" & r
     r = r + 1: Ligne ws, r, LIB_AUTRE, "", "m": vAut = "$D$" & r
     If IsNumeric(autre) And Not IsEmpty(autre) Then ws.Range("D" & r).Value = autre
     ws.Range("D" & r).Interior.Color = COUL_SAISIE
@@ -201,7 +201,7 @@ Public Sub CreerVerificationStructurelle()
     r = r + 1: Ligne ws, r, "Diamètre de l'armature d", "=" & dA, "mm": vdA = "$D$" & r
     r = r + 1: Ligne ws, r, "Diamètre intérieur di (tube)", "=IF(" & tube & "," & dI & ",0)", "mm": vdi = "$D$" & r
     r = r + 1: Ligne ws, r, "Enrobage c = (B - d) / 2", "=MAX(0,(1000*" & vB & "-" & vdA & ")/2)", "mm": vc = "$D$" & r
-    r = r + 1: Ligne ws, r, "Protection par le coulis (c >= 50 mm, C > 500 kg/m3, E/C < 0,5, compression)", "=IF(AND(" & vc & ">=50,N(" & DONNEES & "D" & lp + 28 & ")>500,N(" & DONNEES & "D" & lp + 27 & ")>0,N(" & DONNEES & "D" & lp + 27 & ")<0.5," & DONNEES & "D" & lp + 12 & "<>""Traction""),""Efficace"",""Non efficace"")", "": vPro = "$D$" & r
+    r = r + 1: Ligne ws, r, "Protection par le coulis (c >= 50 mm, C > 500 kg/m3, E/C < 0,5, compression)", "=IF(AND(" & vc & ">=50,N(" & DONNEES & "D" & LIGNE_COULIS + 1 & ")>500,N(" & DONNEES & "D" & LIGNE_COULIS & ")>0,N(" & DONNEES & "D" & LIGNE_COULIS & ")<0.5," & DONNEES & "D" & lp + 12 & "<>""Traction""),""Efficace"",""Non efficace"")", "": vPro = "$D$" & r
     r = r + 1: Ligne ws, r, "Rayon de corrosion (« Données du projet »)", "=N(" & DONNEES & "D" & a + 13 & ")", "mm": vrcD = "$D$" & r
     r = r + 1: Ligne ws, r, "Rayon de corrosion retenu rc (0 si protection efficace)", "=IF(" & vPro & "=""Efficace"",0," & vrcD & ")", "mm": vrc = "$D$" & r
     r = r + 1: Ligne ws, r, "Diamètre après corrosion d - 2 rc", "=MAX(0," & vdA & "-2*" & vrc & ")", "mm": vdc = "$D$" & r
@@ -233,7 +233,7 @@ Public Sub CreerVerificationStructurelle()
     r = r + 1: Ligne ws, r, "=IF(" & pen & ",""Palier ultime Pu = B.qc / " & ChrW(946) & "2"",""Palier " & "ultime Pu = pl*.B"")", "=IF(" & pen & ",IF(N(" & vEM & ")>0,1000*" & vB & "*" & vEM & "/" & vB2 & ",""""),IF(N(" & vPl & ")>0,1000*" & vPl & "*" & vB & ",""""))", "kN/ml"
     r = r + 1: Ligne ws, r, "Longueur de transfert l0 = (4 EI / Es)^(1/4)", "=IF(OR(" & vEs & "="""",N(" & vEs & ")=0),"""",(4*" & vEI & "/(" & vEs & "*1000))^0.25)", "m": vl0 = "$D$" & r
     r = r + 1: Ligne ws, r, ChrW(955) & " = 1 / l0", "=IF(N(" & vl0 & ")<=0,"""",1/" & vl0 & ")", "1/m": vLam = "$D$" & r
-    r = r + 1: Ligne ws, r, "Profondeur réelle du micropieu D", IIf(cDr > 0, "=N(" & CALCUL & wc.Cells(ci, cDr).Address & ")", "=N(" & CALCUL & "$D$20)"), "m": vD = "$D$" & r
+    r = r + 1: Ligne ws, r, "Profondeur réelle du micropieu D", IIf(cDr > 0, "=N(" & CALCUL & wc.Cells(ci, cDr).Address & ")", "=N(" & CALCUL & "$D$25)"), "m": vD = "$D$" & r
     r = r + 1: Ligne ws, r, "x = D / l0", "=IF(" & vLam & "="""",""""," & vLam & "*" & vD & ")", "": vx = "$D$" & r
     r = r + 1: Ligne ws, r, "Comportement du micropieu", "=IF(" & vx & "="""",""-"",IF(" & vx & "<=1," & """Rigide (l0 >= D)"",IF(" & vx & ">=3,""Pieu long (D >= 3 l0)"",""Intermédiaire (calcul approché)"")))", ""
     r = r + 1: Ligne ws, r, "Micropieu incliné", IIf(cIn > 0, "=IF(" & CALCUL & wc.Cells(ci, cIn).Address & "=""Oui"",""Oui"",""Non"")", "Non"), "": vInc = "$D$" & r
@@ -576,6 +576,7 @@ MiseEnForme:
         LancerVerification "VerificationMandel", "vérification au flambement (Mandel)"
         LancerVerification "VerificationPlatine", "dimensionnement des platines"
     End If
+    EspacerTitres ws
     ws.Cells.Font.Name = "CheGuevara Text Sans"
     AjusterTextes ws
     If Not wd Is Nothing Then
@@ -748,4 +749,29 @@ Private Sub AjusterTextes(ws As Worksheet)
         If Not cel(k) Is Nothing Then ws.Shapes(k).Left = cel(k).Left
     Next k
     On Error GoTo 0
+End Sub
+Public Sub EspacerTitres(ws As Worksheet)
+    Dim fr As Range, r As Long, k As Long, n As Long, c As Range, titre As Boolean
+    Set fr = ws.Cells.Find("*", LookIn:=xlFormulas, SearchOrder:=xlByRows, SearchDirection:=xlPrevious)
+    If fr Is Nothing Then Exit Sub
+    For r = fr.Row To 1 Step -1
+        titre = False
+        For k = 1 To 2
+            Set c = ws.Cells(r, k)
+            If Not titre And Not IsEmpty(c.Value) Then
+                If c.Font.Bold = True And c.Font.Size >= 12 And c.Interior.ColorIndex = xlNone And (c.Font.Color = COUL_TITRE Or c.Font.Color = 6919680) Then titre = (Application.WorksheetFunction.CountA(ws.Rows(r)) = 1)
+            End If
+        Next k
+        If titre Then
+            n = 0
+            Do While n < 2
+                If Application.WorksheetFunction.CountA(ws.Rows(r + 1 + n)) > 0 Then Exit Do
+                n = n + 1
+            Loop
+            If n < 2 Then
+                ws.Rows(r + 1).Resize(2 - n).Insert Shift:=xlDown
+                ws.Rows(r + 1).Resize(2 - n).ClearFormats
+            End If
+        End If
+    Next r
 End Sub

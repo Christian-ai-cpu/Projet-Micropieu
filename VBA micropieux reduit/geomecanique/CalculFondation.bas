@@ -8,9 +8,10 @@ Private Const COUL_ALERTE As Long = 192
 Private Const NOM_FEUILLE As String = "Calcul Portance"
 Private Const DONNEES As String = "'Données du projet'!"
 Private Const NB_SUBDIV As Long = 20
-Private Const LIGNE_FROT As Long = 48
+Private Const LIGNE_FROT As Long = 59
 Private Const NB_MIN_LIGNES As Long = 40
-Private Const LIGNE_PROFIL As Long = 91
+Private Const LIGNE_PROFIL As Long = 108
+Private Const LIGNE_PROFIL_C As Long = 91
 Private Const BLOC_PROFIL As Long = 40
 Private Const TABLEAUX As String = "Tableaux NF P94-262"
 Private mCellule As String
@@ -147,7 +148,7 @@ Private Sub Construire(activer As Boolean)
     SousTitre ws, r, "Frottement axial unitaire et résistance par couche"
     ws.Range("B" & r).Formula = "=UPPER(""Frottement axial unitaire et résistance par couche (""&$D$5&"")"")"
     ws.Range("B" & r + 1 & ":Q" & r + 1).Value = Array("N°", "Nom de couche", "Catégorie de sol", "Profondeur (m/TN)", "hi (m)", "pl*,i (MPa)", "Courbe fsol", ChrW(945) & "pieu-sol", "fsol,i (kPa)", ChrW(945) & "pieu-sol x fsol,i (kPa)", "qs,max (kPa)", "qs = min (kPa)", "As,i = " & ChrW(960) & ".B.hi (m²)", "qs,i,k (kPa)", "Rs,i,k (kN)", "Terrain neutralisé")
-    ws.Range("E" & r + 1).Formula = "=""Profondeur (""&" & DONNEES & "$E$29&"")"""
+    ws.Range("E" & r + 1).Formula = "=""Profondeur (""&" & DONNEES & "$E$" & LIGNE_TN & "&"")"""
     If mPenetro Then
         ws.Range("G" & r + 1 & ":J" & r + 1).Value = Array("qc,i (MPa)", "Courbe fsol (G.5.2.2)", ChrW(945) & "pieu-sol (G.5.2.1)", "fsol,i = (a.qc + b)(1 - e^-c.qc) (kPa)")
         ws.Range("L" & r + 1).Value = "qs,max (G.5.2.3) (kPa)"
@@ -244,11 +245,11 @@ Private Sub Construire(activer As Boolean)
     ws.Calculate
     nPas = Application.Max(ws.Range("ZA39:ZA53"))
     If nPas < 1 Then nPas = 1
-    ws.Range("ZA" & LIGNE_PROFIL - 3).Value = nPas
+    ws.Range("ZA" & LIGNE_PROFIL_C - 3).Value = nPas
     etape = "capacité portante par pas de calcul"
-    lt = LIGNE_PROFIL + nPas - 1
-    SousTitre ws, LIGNE_PROFIL - 3, "Capacité portante des micropieux en fonction de la " & "profondeur (par pas de calcul, valeurs cumulées) - diamètre B0"
-    r = LIGNE_PROFIL - 2
+    lt = LIGNE_PROFIL_C + nPas - 1
+    SousTitre ws, LIGNE_PROFIL_C - 3, "Capacité portante des micropieux en fonction de la " & "profondeur (par pas de calcul, valeurs cumulées) - diamètre B0"
+    r = LIGNE_PROFIL_C - 2
     ws.Range("B" & r).Value = "Références suivant couche"
     ws.Range("R" & r).Value = "ELS caractéristique (14.2.1.1)"
     ws.Range("T" & r).Value = "ELS quasi permanent (14.2.1.2)"
@@ -259,9 +260,9 @@ Private Sub Construire(activer As Boolean)
         ws.Range(Chr(Asc("R") + 2 * i) & r & ":" & Chr(Asc("S") + 2 * i) & r).Merge
     Next i
     ws.Range("B" & r + 1 & ":Y" & r + 1).Value = Array("N° de couche", "Profondeur z (m)", "Cote", ChrW(934) & " (m)", "Pas de calcul (m)", ChrW(947) & "R;d1 compression", ChrW(947) & "R;d1 traction", ChrW(947) & "R;d2", "qs (kPa)", "Rs,k (kN)", "Rt,k (kN)", "ple* (MPa)", "h (m)", "kp max", "Def (m)", "Rb,k (kN)", "Rc;cr,d (kN)", "Rt;cr,d (kN)", "Rc;cr,d (kN)", "Rt;cr,d (kN)", "Rc,d (kN)", "Rt,d (kN)", "Rc,d (kN)", "Rt,d (kN)")
-    ws.Range("D" & r + 1).Formula = "=""Cote (""&" & DONNEES & "$E$29&"")"""
-    r = LIGNE_PROFIL
-    c = "(ROW()-" & LIGNE_PROFIL - 1 & ")"
+    ws.Range("D" & r + 1).Formula = "=""Cote (""&" & DONNEES & "$E$" & LIGNE_TN & "&"")"""
+    r = LIGNE_PROFIL_C
+    c = "(ROW()-" & LIGNE_PROFIL_C - 1 & ")"
     ws.Range("$ZD" & r).Formula = "=IF(OR(COUNT($ZA$39:$ZA$53)=0," & c & ">MAX($ZA$39:$ZA$53)),""""," & "COUNTIF($ZA$39:$ZA$53,""<""&" & c & ")+1)"
     ws.Range("$ZE" & r).Formula = "=IF($ZD" & r & "="""",""""," & c & "-IF($ZD" & r & "=1,0," & "INDEX($ZA$39:$ZA$53,$ZD" & r & "-1)))"
     ws.Range("B" & r).Formula = "=IF($ZD" & r & "="""","""",INDEX($B$39:$B$53,$ZD" & r & "))"
@@ -272,7 +273,7 @@ Private Sub Construire(activer As Boolean)
     ws.Range("I" & r).Formula = "=IF($ZD" & r & "="""","""",INDEX(" & zF21 & ",1,3))"
     ws.Range("N" & r).Formula = "=IF($ZD" & r & "="""","""",MIN($ZE" & r & "*INDEX($ZF$39:$ZF$53,$ZD" & r & "),INDEX($F$39:$F$53,$ZD" & r & ")))"
     ws.Range("C" & r).Formula = "=IF($ZD" & r & "="""","""",IF($ZD" & r & "=1,0,INDEX($ZB$39:$ZB$53,$ZD" & r & "-1))+N" & r & ")"
-    ws.Range("D" & r).Formula = "=IF(C" & r & "="""","""",IF(ISNUMBER(" & DONNEES & "$D$29)," & DONNEES & "$D$29-C" & r & ",-C" & r & "))"
+    ws.Range("D" & r).Formula = "=IF(C" & r & "="""","""",IF(ISNUMBER(" & DONNEES & "$D$" & LIGNE_TN & ")," & DONNEES & "$D$" & LIGNE_TN & "-C" & r & ",-C" & r & "))"
     ws.Range("J" & r).Formula = "=IF($ZD" & r & "="""","""",INDEX($M$39:$M$53,$ZD" & r & "))"
     ws.Range("K" & r).Formula = "=IF($ZD" & r & "="""","""",N(K" & r - 1 & ")+IF(INDEX($Q$39:$Q$53,$ZD" & r & ")=""Oui"",0,N(J" & r & ")*PI()*E" & r & "*F" & r & "/(G" & r & "*I" & r & ")))"
     ws.Range("L" & r).Formula = "=IF($ZD" & r & "="""","""",N(L" & r - 1 & ")+IF(INDEX($Q$39:$Q$53,$ZD" & r & ")=""Oui"",0,N(J" & r & ")*PI()*E" & r & "*F" & r & "/(H" & r & "*I" & r & ")))"
@@ -292,12 +293,12 @@ Private Sub Construire(activer As Boolean)
     ws.Range("E" & r & ":F" & lt).NumberFormat = "0.000"
     ws.Range("G" & r & ":I" & lt).NumberFormat = "0.00"
     ws.Range("J" & r & ":L" & lt & ",Q" & r & ":Y" & lt).NumberFormat = "0.0"
-    With ws.Range("B" & LIGNE_PROFIL - 2 & ":Y" & lt)
+    With ws.Range("B" & LIGNE_PROFIL_C - 2 & ":Y" & lt)
         .Borders.LineStyle = xlContinuous
         .HorizontalAlignment = xlCenter
         .VerticalAlignment = xlCenter
     End With
-    With ws.Range("B" & LIGNE_PROFIL - 2 & ":Y" & LIGNE_PROFIL - 1)
+    With ws.Range("B" & LIGNE_PROFIL_C - 2 & ":Y" & LIGNE_PROFIL_C - 1)
         .Font.Bold = True
         .Interior.Color = COUL_ENTETE
         .WrapText = True
@@ -306,9 +307,9 @@ Private Sub Construire(activer As Boolean)
     etape = "capacité portante des autres diamètres"
     For kd = 1 To NB_DIAMETRES - 1
         If True Then
-            ws.Range(ws.Cells(LIGNE_PROFIL - 3, 2), ws.Cells(lt, 25)).Copy Destination:=ws.Cells(LIGNE_PROFIL - 3, 2 + kd * BLOC_PROFIL)
-            ws.Range(ws.Cells(LIGNE_PROFIL, 2 + kd * BLOC_PROFIL), ws.Cells(lt, 25 + kd * BLOC_PROFIL)).Replace What:="$G$" & LIGNE_PIEU + 9, Replacement:="$G$" & LIGNE_PIEU + 9 + kd, LookAt:=xlPart, MatchCase:=False
-            ws.Cells(LIGNE_PROFIL - 3, 2 + kd * BLOC_PROFIL).Value = UCase("Capacité portante des micropieux " & "en fonction de la profondeur (par pas de calcul, valeurs cumulées) - diamètre B" & kd)
+            ws.Range(ws.Cells(LIGNE_PROFIL_C - 3, 2), ws.Cells(lt, 25)).Copy Destination:=ws.Cells(LIGNE_PROFIL_C - 3, 2 + kd * BLOC_PROFIL)
+            ws.Range(ws.Cells(LIGNE_PROFIL_C, 2 + kd * BLOC_PROFIL), ws.Cells(lt, 25 + kd * BLOC_PROFIL)).Replace What:="$G$" & LIGNE_PIEU + 9, Replacement:="$G$" & LIGNE_PIEU + 9 + kd, LookAt:=xlPart, MatchCase:=False
+            ws.Cells(LIGNE_PROFIL_C - 3, 2 + kd * BLOC_PROFIL).Value = UCase("Capacité portante des micropieux " & "en fonction de la profondeur (par pas de calcul, valeurs cumulées) - diamètre B" & kd)
             ws.Range(ws.Columns(2 + kd * BLOC_PROFIL), ws.Columns(25 + kd * BLOC_PROFIL)).ColumnWidth = 12
         End If
     Next kd
@@ -337,6 +338,8 @@ Private Sub Construire(activer As Boolean)
     ws.Range("A78:ZG86").Cut
     ws.Range("A37").Insert Shift:=xlDown
     Application.CutCopyMode = False
+    etape = "lignes vides sous les titres"
+    EspacerTitresCalcul ws
     etape = "vérification de la profondeur des micropieux"
     VerificationProfondeur ws
     etape = "graphique de la capacité portante"
@@ -359,6 +362,7 @@ Erreur:
     MsgBox "Erreur pendant la création de la feuille « Calcul Portance », partie « " & etape & " »" & IIf(mCellule = "", "", ", cellule " & mCellule) & " : " & Err.Description & " (n° " & Err.Number & ")", vbExclamation
     Resume Fin
 End Sub
+ Bloc de l
 Public Sub AfficherGroupe(Optional ws As Worksheet)
     If ws Is Nothing Then
         On Error Resume Next
@@ -367,7 +371,7 @@ Public Sub AfficherGroupe(Optional ws As Worksheet)
         On Error GoTo 0
         If ws Is Nothing Then Exit Sub
     End If
-    ws.Rows("37:45").Hidden = (ActiveWorkbook.Worksheets("Données du projet").Range("D" & LIGNE_PIEU + 4).Value <> "Oui")
+    ws.Rows("44:54").Hidden = (ActiveWorkbook.Worksheets("Données du projet").Range("D" & LIGNE_PIEU + 4).Value <> "Oui")
 End Sub
 Public Sub ActualiserVerificationProfondeur()
     Dim ws As Worksheet, L As Long, gmin As String
@@ -518,7 +522,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
             Exit For
         End If
     Next f
-    With ws.Range("A" & L)
+    With ws.Range("A" & L - 2)
         .Value = "VÉRIFICATION DE LA PROFONDEUR DES MICROPIEUX (DESCENTE DE CHARGES)"
         .Font.Bold = True
         .Font.Size = 16
@@ -532,7 +536,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
         .Value = IIf(gmin = "0", "0", "G")
         .Interior.Color = COUL_SAISIE
     End With
-    Ligne ws, L + 3, "Catégorie du bâtiment", "=" & DONNEES & "C14", ""
+    Ligne ws, L + 3, "Catégorie du bâtiment", "=" & DONNEES & CELLULE_CATEGORIE_BAT, ""
     Ligne ws, L + 4, ChrW(968) & "1 (combinaison accidentelle)", "=IFERROR(CHOOSE(MATCH(LEFT(D" & L + 3 & ",1),{""A"",""B"",""C"",""D"",""E"",""F"",""G""},0),0.5,0.5,0.7,0.7,0.9,0.7,0.5),0.5)", ""
     Ligne ws, L + 5, ChrW(968) & "2 (combinaison quasi permanente)", "=IFERROR(CHOOSE(MATCH(LEFT(D" & L + 3 & ",1),{""A"",""B"",""C"",""D"",""E"",""F"",""G""},0),0.3,0.3,0.6,0.6,0.8,0.6,0.3),0.3)", ""
     ws.Range("D" & L + 1 & ":D" & L + 5).HorizontalAlignment = xlCenter
@@ -542,7 +546,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
         .Borders.LineStyle = xlContinuous
         .Font.Bold = True
     End With
-    reco = DONNEES & "$D$33"
+    reco = DONNEES & "$D$" & LIGNE_DONNEES_FONDATION + 2
     colCap = Array("R", "T", "V", "X")
     phiT = DONNEES & "$G$" & LIGNE_PIEU + 9 & ":$G$" & LIGNE_PIEU + 8 + NB_DIAMETRES
     If wd Is Nothing Then
@@ -579,7 +583,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
         If Left(CStr(wd.Cells(lMat + 8 + n, c).Value), 15) = "CHARGES DE L'EA" Then cEd = c
     Next c
     If cGd = 0 Then cGd = 8 + n
-    eau = (CStr(ActiveWorkbook.Worksheets("Données du projet").Range("D34").Value) = "Oui") And (cEd > 0)
+    eau = (CStr(ActiveWorkbook.Worksheets("Données du projet").Range("D" & LIGNE_DONNEES_FONDATION + 3).Value) = "Oui") And (cEd > 0)
     cE = 8
     cC = 14
     cD = cC + 8
@@ -617,7 +621,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     ws.Cells(r0, cRe).Value = "PROFONDEUR RÉELLE (m)"
     ws.Range(ws.Cells(r0, cRe), ws.Cells(r0 + 1, cRe)).Merge
     ws.Cells(r0 + 2, cRe).Value = "D / cos " & ChrW(945)
-    ws.Cells(r0, cZ).Formula = "=""ALTITUDES (""&" & DONNEES & "$E$29&"")"""
+    ws.Cells(r0, cZ).Formula = "=""ALTITUDES (""&" & DONNEES & "$E$" & LIGNE_TN & "&"")"""
     ws.Range(ws.Cells(r0, cZ), ws.Cells(r0, cZ + 1)).Merge
     ws.Cells(r0 + 1, cZ).Value = "Ztête"
     ws.Cells(r0 + 1, cZ + 1).Value = "Zpointe"
@@ -703,6 +707,8 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
         .Font.Size = 14
         .Font.Color = COUL_TITRE
     End With
+    tC = tC + 2
+    tP = tP + 2
     ws.Range("B" & tC + 1 & ":I" & tC + 1).Value = Array("Combinaison", "Expression (NF EN 1990)", ChrW(947) & "G,sup (Gstr max, Geo, Gsn)", ChrW(947) & "G,inf (Gstr min, Geo min)", ChrW(947) & "Q", ChrW(968) & " appliqué à Q", "Valeur de " & ChrW(968), ChrW(947) & "A (accidentel)")
     ws.Range("B" & tC + 2 & ":G" & tC + 2).Value = Array("ELS caractéristique", "6.14b (tableau A1.4)", 1, 1, 1, "- (Q dominante)")
     ws.Range("B" & tC + 3 & ":G" & tC + 3).Value = Array("ELS quasi permanent", "6.16b (tableau A1.4)", 1, 1, 1, ChrW(968) & "2")
@@ -795,7 +801,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
             End If
         End If
         ws.Cells(r, cRe).Formula = "=IF(ISNUMBER(" & Ad(ws, r, cR) & "),IF(" & Ad(ws, r, cI) & "=""Oui""," & Ad(ws, r, cR) & "/COS(RADIANS(N(" & Ad(ws, r, cA) & ")))," & Ad(ws, r, cR) & "),"""")"
-        ws.Cells(r, cZ).Formula = "=IF(ISNUMBER(" & DONNEES & "$D$32)," & DONNEES & "$D$32,"""")"
+        ws.Cells(r, cZ).Formula = "=IF(ISNUMBER(" & DONNEES & "$D$" & LIGNE_DONNEES_FONDATION + 1 & ")," & DONNEES & "$D$" & LIGNE_DONNEES_FONDATION + 1 & ","""")"
         ws.Cells(r, cZ + 1).Formula = "=IF(AND(ISNUMBER(" & Ad(ws, r, cZ) & "),ISNUMBER(" & Ad(ws, r, cR) & "))," & Ad(ws, r, cZ) & "-" & Ad(ws, r, cR) & ","""")"
         ws.Cells(r, cL).Formula = "=IF(ISNUMBER(" & reco & ")," & reco & ","""")"
         ws.Cells(r, cL + 1).Formula = "=IF(AND(ISNUMBER(" & Ad(ws, r, cL) & "),ISNUMBER(" & Ad(ws, r, cRe) & "))," & Ad(ws, r, cL) & "-" & Ad(ws, r, cRe) & ","""")"
@@ -806,8 +812,8 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     mGeo = Empty: mGsn = Empty: mAmax = Empty: mAmin = Empty: mIncl = Empty: mAngle = Empty
     rt = r0 + 2 + Application.Max(m, 1)
     If m > 0 Then
-        ws.Range("B19").Value = "Diamètre final retenu du micropieu B (plus grand " & ChrW(934) & " retenu, sinon B0)"
-        ws.Range("D19").Formula = "=IF(COUNT(" & ws.Range(ws.Cells(r0 + 3, cD + 6), ws.Cells(rt, cD + 6)).Address & ")>0,MAX(" & ws.Range(ws.Cells(r0 + 3, cD + 6), ws.Cells(rt, cD + 6)).Address & ")," & DONNEES & "D" & LIGNE_PIEU + 15 & ")"
+        ws.Range("B24").Value = "Diamètre final retenu du micropieu B (plus grand " & ChrW(934) & " retenu, sinon B0)"
+        ws.Range("D24").Formula = "=IF(COUNT(" & ws.Range(ws.Cells(r0 + 3, cD + 6), ws.Cells(rt, cD + 6)).Address & ")>0,MAX(" & ws.Range(ws.Cells(r0 + 3, cD + 6), ws.Cells(rt, cD + 6)).Address & ")," & DONNEES & "D" & LIGNE_PIEU + 15 & ")"
     End If
     With ws.Range(ws.Cells(r0, 1), ws.Cells(rt, cF))
         .Borders.LineStyle = xlContinuous
@@ -897,12 +903,12 @@ Private Function ColonneInclinaison(ws As Worksheet, r0 As Long) As Long
 End Function
 Private Function NbPas(ws As Worksheet) As Long
     Dim v As Variant
-    v = ws.Range("ZA" & LIGNE_PROFIL - 3).Value
+    v = ws.Range("ZA" & LIGNE_PROFIL - 5).Value
     If Not IsEmpty(v) And IsNumeric(v) Then NbPas = CLng(v)
     If NbPas < 1 Then NbPas = MAX_COUCHES * NB_SUBDIV
 End Function
 Private Function LigneVerif(ws As Worksheet) As Long
-    LigneVerif = LIGNE_PROFIL + Application.Max(NbPas(ws), NB_MIN_LIGNES) + 2
+    LigneVerif = LIGNE_PROFIL + Application.Max(NbPas(ws), NB_MIN_LIGNES) + 4
 End Function
 Public Sub AfficherCouchesCalcul(Optional ws As Worksheet)
     Dim nb As Variant
@@ -1009,7 +1015,7 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
     coul = Array(5898259, 11371036, 8964355, 8139520)
     Set rz = ws.Range(ws.Cells(LIGNE_PROFIL, 3 + d), ws.Cells(LIGNE_PROFIL + n - 1, 3 + d))
     zMax = Application.WorksheetFunction.Max(rz)
-    reco = ws.Parent.Worksheets("Données du projet").Range("D33").Value
+    reco = ws.Parent.Worksheets("Données du projet").Range("D" & LIGNE_DONNEES_FONDATION + 2).Value
     If Not IsEmpty(reco) Then
         If Not IsNumeric(reco) Then reco = Val(Replace(CStr(reco), ",", "."))
         If Abs(CDbl(reco)) > zMax Then zMax = Abs(CDbl(reco))
@@ -1022,8 +1028,8 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
         If lg < 300 Then lg = 300
     End If
     ht = 480
-    x0 = ws.Cells(LIGNE_PROFIL - 3, 27 + d).Left
-    y0 = ws.Cells(LIGNE_PROFIL - 3, 27 + d).Top
+    x0 = ws.Cells(LIGNE_PROFIL - 5, 27 + d).Left
+    y0 = ws.Cells(LIGNE_PROFIL - 5, 27 + d).Top
     f = "'" & Replace(ws.Name, "'", "''") & "'!"
     ecran = Application.ScreenUpdating
     Application.ScreenUpdating = True
@@ -1291,4 +1297,13 @@ Private Sub AjusterTextes(ws As Worksheet)
         If Not cel(k) Is Nothing Then ws.Shapes(k).Left = cel(k).Left
     Next k
     On Error GoTo 0
+End Sub
+Private Sub EspacerTitresCalcul(ws As Worksheet)
+    Dim t As Variant
+    For Each t In Array(88, 74, 65, 46, 37, 26, 7, 3)
+        ws.Rows(t + 1).Resize(2).Insert Shift:=xlDown
+        ws.Rows(t + 1).Resize(2).ClearFormats
+    Next t
+    ws.Rows(2).Insert Shift:=xlDown
+    ws.Rows(2).ClearFormats
 End Sub
