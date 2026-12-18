@@ -360,7 +360,36 @@ Public Sub AfficherEtages(ws As Worksheet)
         ws.Columns(9 + k * PAS_MUR).Hidden = False
         ws.Columns(10 + k * PAS_MUR).Hidden = False
     Next k
+    FormulesSemelleIsolee ws
     AjusterCellules ws
+End Sub
+Public Sub FormulesSemelleIsolee(ws As Worksheet)
+    Dim r As Long, r0 As Long, rFin As Long, rP As Long, i As Long, k As Long, nb As Long
+    Dim t As String, titre As Boolean
+    rFin = LigneMatrice(ws) - 1
+    nb = Val(ws.Range("G1").Value)
+    If nb < 1 Then nb = 1
+    For r = 5 To rFin
+        t = CStr(ws.Range("B" & r).Value)
+        If Left(t, 5) = "TOTAL" Then Exit For
+        titre = (Left(t, 7) = "Toiture" Or Left(t, 6) = "Étage " Or t = "RDC" Or Left(t, 8) = "Sous-sol" Or Left(t, 14) = "Vide sanitaire" Or t = "Soubassement")
+        If titre Then r0 = r
+        If Left(t, 10) = "Sous-total" And r0 > 0 Then
+            rP = 0
+            For i = r0 + 1 To r - 1
+                If Left(CStr(ws.Range("B" & i).Value), 6) = "Poutre" Then rP = i: Exit For
+            Next i
+            For i = r0 + 1 To r - 1
+                t = CStr(ws.Range("B" & i).Value)
+                If t <> "" And Left(t, 6) <> "Poteau" Then
+                    For k = 0 To nb - 1
+                        ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(R1C13=""Semelle " & "isolée""," & IIf(rP > 0, "N(RC[-1])*N(R" & rP & "C[-3])", "0") & ",""""))"
+                    Next k
+                End If
+            Next i
+            r0 = 0
+        End If
+    Next r
 End Sub
 Public Sub AjusterCellules(ws As Worksheet)
     Dim c As Range, ligne As Range, w As Double
