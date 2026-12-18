@@ -57,7 +57,7 @@ Public Sub CreerTableauChargesPermanentesComplet()
         "Poids Surfacique (kN/m²)", "Dimensions", "", "", "", "Charges permanentes G (kN/ml)", _
         "Charge des poteaux G (kN)", "Charge d'exploitation Q (kN/ml)", ChrW(931) & "Q (kN/ml)", _
         ChrW(945) & "n", ChrW(945) & "n × " & ChrW(931) & "Q (kN/ml)")
-    sousTitres = Array("", "", "", "Largeur b (m)", "Hauteur h (m)", "Profondeur e (m)", _
+    sousTitres = Array("", "", "", "Largeur b (m)", "Hauteur h (m)", "Linéaire e (m)", _
         "Nombre n", "", "", "", "", "", "")
     For r = 1 To 2
         For c = 1 To 13
