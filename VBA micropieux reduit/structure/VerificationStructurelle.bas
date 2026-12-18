@@ -63,7 +63,7 @@ Public Sub CreerVerificationStructurelle()
     For Each f In ActiveWorkbook.Worksheets
         If TrouverLigneMatrice(f) > 0 Then
             Set wd = f
-            lMat = TrouverLigneMatrice(f)
+            lMat = TrouverLigneMatrice(f) + 2
             Exit For
         End If
     Next f

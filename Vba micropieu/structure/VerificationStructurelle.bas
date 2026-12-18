@@ -108,7 +108,8 @@ Public Sub CreerVerificationStructurelle()
     For Each f In ActiveWorkbook.Worksheets
         If TrouverLigneMatrice(f) > 0 Then
             Set wd = f
-            lMat = TrouverLigneMatrice(f)     ' titre de la matrice (80, plus les lignes insérées)
+            lMat = TrouverLigneMatrice(f) + 2 ' titre de la matrice (80, plus les lignes insérées)
+                                             ' + 2 lignes vides : lMat + 1 = tableau des éléments
             Exit For
         End If
     Next f

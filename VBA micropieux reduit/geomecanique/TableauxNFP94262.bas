@@ -32,8 +32,8 @@ Public Sub CreerTableauxNFP94262()
         .Font.Size = 14
         .HorizontalAlignment = xlCenter
     End With
-    mHaut = 3
-    mBas = 3
+    mHaut = 4
+    mBas = 4
     mEmpl = 0
     NouveauGroupe ws, "1. GÉNÉRALITÉS", 1
     s = "1 bis|17|Micropieu type I|M1|NF EN 1536 / 14199 / 12699;" & "1 bis|18|Micropieu type II|M2|NF EN 1536 / 14199 / 12699;" & "8|19|Pieu ou micropieu injecté mode IGU (type III)|PIGU, MIGU|NF EN 1536 / 14199 / 12699;" & "8|20|Pieu ou micropieu injecté mode IRS (type IV)|PIRS, MIRS|NF EN 1536 / 14199 / 12699"
@@ -126,7 +126,7 @@ Private Sub NouveauGroupe(ws As Worksheet, titre As String, niveau As Long)
             .Font.Color = COUL_TITRE
         End If
     End With
-    mHaut = mHaut + 2
+    mHaut = mHaut + 3
     mBas = mHaut
 End Sub
 Private Sub Placer(ws As Worksheet, titre As String, entetes As String, donnees As String, note As String)
@@ -160,7 +160,7 @@ Private Function EcrireTableau(ws As Worksheet, ByVal r As Long, c0 As Long, tit
         .VerticalAlignment = xlBottom
     End With
     If ws.Rows(r).RowHeight < 30 Then ws.Rows(r).RowHeight = 30
-    r = r + 1
+    r = r + 3
     debut = r
     e = Split(entetes, "|")
     For j = 0 To UBound(e)

@@ -822,7 +822,8 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     For Each f In ActiveWorkbook.Worksheets
         If TrouverLigneMatrice(f) > 0 Then
             Set wd = f
-            lMat = TrouverLigneMatrice(f)     ' titre de la matrice (80, plus les lignes insérées)
+            lMat = TrouverLigneMatrice(f) + 2 ' titre de la matrice (80, plus les lignes insérées)
+                                             ' + 2 lignes vides : lMat + 1 = tableau des éléments
             Exit For
         End If
     Next f
@@ -1897,13 +1898,13 @@ Private Function ZoneTableau(wt As Worksheet, titre As String, decalage As Long,
     End If
     If trouve Is Nothing Then Err.Raise vbObjectError + 1, , "« " & titre & " » introuvable " & _
         "dans la feuille « " & wt.Name & " » : relancez CreerTableauxNFP94262."
-    ' En-tête de la 1re colonne de valeurs, dans les 4 lignes sous le titre
+    ' En-tête de la 1re colonne de valeurs, dans les 6 lignes sous le titre (2 lignes vides)
     If titre = "Tableau F.2.1" Or titre = "Tableau G.2.1" Then
         cle = "R;d1"
     Else
         cle = "Argile"
     End If
-    For lig = trouve.Row + 1 To trouve.Row + 4
+    For lig = trouve.Row + 1 To trouve.Row + 6
         For col = trouve.Column To trouve.Column + 15
             If InStr(1, CStr(wt.Cells(lig, col).Value), cle, vbTextCompare) > 0 Then
                 Set ent = wt.Cells(lig, col)

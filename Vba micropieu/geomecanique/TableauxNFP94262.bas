@@ -78,8 +78,8 @@ Public Sub CreerTableauxNFP94262()
         .Font.Size = 14
         .HorizontalAlignment = xlCenter
     End With
-    mHaut = 3
-    mBas = 3
+    mHaut = 4                                ' deux lignes vides sous le titre
+    mBas = 4
     mEmpl = 0
 
     NouveauGroupe ws, "1. GÉNÉRALITÉS", 1
@@ -321,7 +321,7 @@ Private Sub NouveauGroupe(ws As Worksheet, titre As String, niveau As Long)
             .Font.Color = COUL_TITRE
         End If
     End With
-    mHaut = mHaut + 2
+    mHaut = mHaut + 3                        ' deux lignes vides sous le titre
     mBas = mHaut
 End Sub
 
@@ -357,7 +357,7 @@ Private Function QsMax() As String
 End Function
 
 ' Écrit un tableau à partir de la ligne r et de la colonne c0 : titre (gras,
-' souligné, sur la largeur de l'emplacement), ligne d'en-tête
+' souligné, sur la largeur de l'emplacement), deux lignes vides, ligne d'en-tête
 ' (colonnes séparées par « | »), lignes de données (lignes séparées par « ; »,
 ' colonnes par « | », nombres avec un point décimal) puis une note éventuelle en
 ' italique. Renvoie la ligne libre suivante (une ligne vide après le tableau).
@@ -375,7 +375,7 @@ Private Function EcrireTableau(ws As Worksheet, ByVal r As Long, c0 As Long, tit
         .VerticalAlignment = xlBottom
     End With
     If ws.Rows(r).RowHeight < 30 Then ws.Rows(r).RowHeight = 30   ' titre sur 2 lignes
-    r = r + 1
+    r = r + 3                                ' deux lignes vides sous le titre
     debut = r
     e = Split(entetes, "|")
     For j = 0 To UBound(e)

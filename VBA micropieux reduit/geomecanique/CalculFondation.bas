@@ -518,7 +518,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     For Each f In ActiveWorkbook.Worksheets
         If TrouverLigneMatrice(f) > 0 Then
             Set wd = f
-            lMat = TrouverLigneMatrice(f)
+            lMat = TrouverLigneMatrice(f) + 2
             Exit For
         End If
     Next f
@@ -1267,7 +1267,7 @@ Private Function ZoneTableau(wt As Worksheet, titre As String, decalage As Long,
     Else
         cle = "Argile"
     End If
-    For lig = trouve.Row + 1 To trouve.Row + 4
+    For lig = trouve.Row + 1 To trouve.Row + 6
         For col = trouve.Column To trouve.Column + 15
             If InStr(1, CStr(wt.Cells(lig, col).Value), cle, vbTextCompare) > 0 Then
                 Set ent = wt.Cells(lig, col)
