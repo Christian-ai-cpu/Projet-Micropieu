@@ -236,23 +236,23 @@ Public Sub CreerTableauxNFP94262()
     ' plages nommées NF_Rheo_* et NF_RheoRoc_* lues par « Données du projet » ---
     g = "0.666666666666667"
     s = "Tourbe|-|1|-|1|-|1;" & _
-        "Argile|> 16|1|9 à 16|" & g & "|7 à 9|0.5;" & _
-        "Limon|> 14|" & g & "|8 à 14|0.5|-|0.5;" & _
-        "Sable|> 12|0.5|7 à 12|0.333333333333333|-|0.333333333333333;" & _
+        "Argile|> 16|1|9 à 16|" & g & "|9 à 16|" & g & ";" & _
+        "Limon|> 14|" & g & "|8 à 14|0.5|8 à 14|0.5;" & _
+        "Sable|> 12|0.5|7 à 12|0.333333333333333|5 à 7|0.333333333333333;" & _
         "Grave|> 10|0.333333333333333|6 à 10|0.25|-|0.25"
-    Placer ws, "Tableau I.1.3.1 - Coefficient rhéologique " & ChrW(945) & " des sols", _
-        "Type de sol|I - surconsolidé ou très serré : EM/pl*|" & ChrW(945) & _
-        "|II - normalement consolidé ou normalement serré : EM/pl*|" & ChrW(945) & _
-        "|III - sous-consolidé altéré et remanié ou lâche : EM/pl*|" & ChrW(945), s, _
-        "Catégorie du sol choisie d'après le rapport EM/pl* ; " & ChrW(945) & " retenu dans « Données du " & _
-        "projet » (couche molle : catégorie et nature du sol)."
+    Placer ws, "Tableau H.2.1.1.1 - Coefficient rhéologique " & ChrW(945) & " des sols", _
+        "Type de sol|Surconsolidé ou très serré : EM/pl*|" & ChrW(945) & _
+        "|Normalement consolidé ou normalement serré : EM/pl*|" & ChrW(945) & _
+        "|Surconsolidé altéré et remanié ou lâche : EM/pl*|" & ChrW(945), s, _
+        "Type du sol déduit de la nature et du rapport EM/pl* de la couche molle ; " & ChrW(945) & _
+        " retenu dans « Données du projet » (caractéristiques de la couche molle)."
     mDonnees.Columns(3).NumberFormat = "# ?/?"
     mDonnees.Columns(5).NumberFormat = "# ?/?"
     mDonnees.Columns(7).NumberFormat = "# ?/?"
     NommerColonnes "NF_Rheo", Array("Nature", "EMpl1", "Alpha1", "EMpl2", "Alpha2", "EMpl3", "Alpha3")
     s = "Rocher très peu fracturé|" & g & ";Rocher normal|0.5;Rocher très fracturé|0.333333333333333;" & _
         "Rocher très altéré|" & g
-    Placer ws, "Tableau I.1.3.2 - Coefficient rhéologique " & ChrW(945) & " des rochers", _
+    Placer ws, "Tableau H.2.1.1.2 - Coefficient rhéologique " & ChrW(945) & " applicable aux rochers", _
         "Type de rocher|" & ChrW(945), s, ""
     mDonnees.Columns(2).NumberFormat = "# ?/?"
     NommerColonnes "NF_RheoRoc", Array("Nature", "Alpha")

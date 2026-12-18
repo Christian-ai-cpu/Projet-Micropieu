@@ -77,14 +77,14 @@ Public Sub CreerTableauxNFP94262()
     Placer ws, "Valeurs recommandées de la perte d'épaisseur (mm) due à la corrosion - " & "rayon de corrosion selon la nature du terrain et la durée d'utilisation " & "(NF EN 1993-5, tableaux 4.1 et 4.2)", "Nature du terrain / environnement|5 ans|25 ans|50 ans|75 ans|100 ans", s, "Remblais compactés : valeurs des remblais non compactés divisées par 2 (note du " & "tableau 4.1). Valeur retenue dans « Données du projet » (caractéristiques de " & "l'acier) : durée d'utilisation du projet x environnement de l'armature."
     NouveauGroupe ws, "5. RÉACTION DU SOL - MODULE DE RÉACTION Kf (ANNEXE I)", 1
     g = "0.666666666666667"
-    s = "Tourbe|-|1|-|1|-|1;" & "Argile|> 16|1|9 à 16|" & g & "|7 à 9|0.5;" & "Limon|> 14|" & g & "|8 à 14|0.5|-|0.5;" & "Sable|> 12|0.5|7 à 12|0.333333333333333|-|0.333333333333333;" & "Grave|> 10|0.333333333333333|6 à 10|0.25|-|0.25"
-    Placer ws, "Tableau I.1.3.1 - Coefficient rhéologique " & ChrW(945) & " des sols", "Type de sol|I - surconsolidé ou très serré : EM/pl*|" & ChrW(945) & "|II - normalement consolidé ou normalement serré : EM/pl*|" & ChrW(945) & "|III - sous-consolidé altéré et remanié ou lâche : EM/pl*|" & ChrW(945), s, "Catégorie du sol choisie d'après le rapport EM/pl* ; " & ChrW(945) & " retenu dans « Données du " & "projet » (couche molle : catégorie et nature du sol)."
+    s = "Tourbe|-|1|-|1|-|1;" & "Argile|> 16|1|9 à 16|" & g & "|9 à 16|" & g & ";" & "Limon|> 14|" & g & "|8 à 14|0.5|8 à 14|0.5;" & "Sable|> 12|0.5|7 à 12|0.333333333333333|5 à 7|0.333333333333333;" & "Grave|> 10|0.333333333333333|6 à 10|0.25|-|0.25"
+    Placer ws, "Tableau H.2.1.1.1 - Coefficient rhéologique " & ChrW(945) & " des sols", "Type de sol|Surconsolidé ou très serré : EM/pl*|" & ChrW(945) & "|Normalement consolidé ou normalement serré : EM/pl*|" & ChrW(945) & "|Surconsolidé altéré et remanié ou lâche : EM/pl*|" & ChrW(945), s, "Type du sol déduit de la nature et du rapport EM/pl* de la couche molle ; " & ChrW(945) & " retenu dans « Données du projet » (caractéristiques de la couche molle)."
     mDonnees.Columns(3).NumberFormat = "# ?/?"
     mDonnees.Columns(5).NumberFormat = "# ?/?"
     mDonnees.Columns(7).NumberFormat = "# ?/?"
     NommerColonnes "NF_Rheo", Array("Nature", "EMpl1", "Alpha1", "EMpl2", "Alpha2", "EMpl3", "Alpha3")
     s = "Rocher très peu fracturé|" & g & ";Rocher normal|0.5;Rocher très fracturé|0.333333333333333;" & "Rocher très altéré|" & g
-    Placer ws, "Tableau I.1.3.2 - Coefficient rhéologique " & ChrW(945) & " des rochers", "Type de rocher|" & ChrW(945), s, ""
+    Placer ws, "Tableau H.2.1.1.2 - Coefficient rhéologique " & ChrW(945) & " applicable aux rochers", "Type de rocher|" & ChrW(945), s, ""
     mDonnees.Columns(2).NumberFormat = "# ?/?"
     NommerColonnes "NF_RheoRoc", Array("Nature", "Alpha")
     s = "B " & ChrW(8804) & " B0|Kf = 12 EM / [4/3 x (2,65)^" & ChrW(945) & " + " & ChrW(945) & "];" & "B > B0|Kf = 12 EM / [4/3 x (B0/B) x (2,65 B/B0)^" & ChrW(945) & " + " & ChrW(945) & "];" & "Diamètre de référence|B0 = 0,60 m;" & "Charges de courte durée|Kf;" & "Charges de longue durée|Kf / 2;" & "Méthode pénétrométrique|Kf = " & ChrW(946) & " qc (courte durée), " & ChrW(946) & " qc / 2 (longue durée)"

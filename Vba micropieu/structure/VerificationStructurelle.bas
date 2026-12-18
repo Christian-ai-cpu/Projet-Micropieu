@@ -42,7 +42,7 @@ Private Const COUL_ALERTE As Long = 192            ' RGB(192, 0, 0) : messages �
 Private Const NOM_FEUILLE As String = "Vérification structurelle"
 Private Const DONNEES As String = "'Données du projet'!"
 ' Intitulés des saisies conservées quand la feuille est recréée
-Private Const LIB_PF As String = "Pression de fluage nette pf* de la couche molle (à saisir)"
+Private Const LIB_PF As String = "Pression de fluage nette pf* de la couche molle (« Données du projet »)"
 Private Const LIB_G0 As String = "Module de cisaillement initial G0 (PAF, facultatif)"
 Private Const LIB_AUTRE As String = "Autre diamètre (à saisir, vide : " & "Phi retenu)"
 Private Const LIB_PAS As String = "Pas de calcul dz (à saisir)"
@@ -346,12 +346,13 @@ Public Sub CreerVerificationStructurelle()
         "=""Longue durée"",2,4)*" & vG0 & ",IF(" & vKf & "="""","""",IF(" & vDur & "=""Longue durée"",1,2)*" & _
         vKf & "))", "MPa": vEs = "$D$" & r
     ' Paliers de fluage et ultime de la courbe de réaction (kN/ml)
-    r = r + 1: Ligne ws, r, LIB_PF, "", "MPa": vPf = "$D$" & r
-    If IsNumeric(pfS) And Not IsEmpty(pfS) Then ws.Range("D" & r).Value = pfS
-    ws.Range("D" & r).Interior.Color = COUL_SAISIE
+    r = r + 1: Ligne ws, r, LIB_PF, _
+        "=IFERROR(INDEX(" & DONNEES & "$I$" & LIGNE_COUCHES & ":$I$" & LIGNE_COUCHES + MAX_COUCHES - 1 & _
+        ",MATCH(""Oui""," & DONNEES & "$O$" & LIGNE_COUCHES & ":$O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & _
+        ",0)),"""")", "MPa": vPf = "$D$" & r
     r = r + 1: Ligne ws, r, "Pression limite nette pl* de la couche molle (« Données du projet »)", _
-        "=IFERROR(INDEX(" & DONNEES & "$G$" & LIGNE_COUCHES & ":$G$" & LIGNE_COUCHES + MAX_COUCHES - 1 & _
-        ",MATCH(""Oui""," & DONNEES & "$M$" & LIGNE_COUCHES & ":$M$" & LIGNE_COUCHES + MAX_COUCHES - 1 & _
+        "=IFERROR(INDEX(" & DONNEES & "$H$" & LIGNE_COUCHES & ":$H$" & LIGNE_COUCHES + MAX_COUCHES - 1 & _
+        ",MATCH(""Oui""," & DONNEES & "$O$" & LIGNE_COUCHES & ":$O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & _
         ",0)),"""")", "MPa": vPl = "$D$" & r
     r = r + 1: Ligne ws, r, "=IF(" & pen & ",""Palier de fluage Pf = B.qc / " & ChrW(946) & "1"",""Palier de " & _
         "fluage Pf = pf*.B"")", "=IF(" & pen & ",IF(N(" & vEM & ")>0,1000*" & vB & "*" & vEM & "/" & vB1 & _
@@ -484,17 +485,17 @@ Public Sub CreerVerificationStructurelle()
         ws.Range("B" & r).Formula = "=" & DONNEES & "$C$" & k & "&"""""
         If i = 1 Then
             ws.Range("C" & r).Formula = "=0"
-            ws.Range("D" & r).Formula = "=MIN(N(" & DONNEES & "$F$" & k & ")," & x & ")"
+            ws.Range("D" & r).Formula = "=MIN(N(" & DONNEES & "$G$" & k & ")," & x & ")"
             ws.Range("J" & r).Formula = "=0"
         Else
-            ws.Range("C" & r).Formula = "=MIN(SUM(" & DONNEES & "$F$" & LIGNE_COUCHES & ":$F$" & k - 1 & ")," & x & ")"
-            ws.Range("D" & r).Formula = "=MIN(SUM(" & DONNEES & "$F$" & LIGNE_COUCHES & ":$F$" & k & ")," & x & ")"
+            ws.Range("C" & r).Formula = "=MIN(SUM(" & DONNEES & "$G$" & LIGNE_COUCHES & ":$G$" & k - 1 & ")," & x & ")"
+            ws.Range("D" & r).Formula = "=MIN(SUM(" & DONNEES & "$G$" & LIGNE_COUCHES & ":$G$" & k & ")," & x & ")"
             ws.Range("J" & r).Formula = "=K" & r - 1
         End If
         ws.Range("E" & r).Formula = "=MAX(D" & r & "-C" & r & ",0)"
-        ws.Range("F" & r).Formula = "=N(" & DONNEES & "$J$" & k & ")"
-        ws.Range("G" & r).Formula = "=N(" & DONNEES & "$K$" & k & ")"
-        ws.Range("H" & r).Formula = "=N(" & DONNEES & "$L$" & k & ")"
+        ws.Range("F" & r).Formula = "=N(" & DONNEES & "$L$" & k & ")"
+        ws.Range("G" & r).Formula = "=N(" & DONNEES & "$M$" & k & ")"
+        ws.Range("H" & r).Formula = "=N(" & DONNEES & "$N$" & k & ")"
         ws.Range("I" & r).Formula = "=(1+SIN(RADIANS(H" & r & ")))/(1-SIN(RADIANS(H" & r & ")))"
         ws.Range("K" & r).Formula = "=J" & r & "+F" & r & "*E" & r
         ws.Range("L" & r).Formula = "=I" & r & "*J" & r & "+2*G" & r & "*SQRT(I" & r & ")"

@@ -230,9 +230,9 @@ Private Sub Construire(activer As Boolean)
         "=IF(N(D19)=0,"""",PI()*D19)", "m"
     ' Épaisseur des couches dont le terrain est neutralisé (frottement négligé)
     Ligne ws, 24, "Frottement négligé (épaisseur des terrains neutralisés)", _
-        "=IF(COUNTIF(OFFSET(" & DONNEES & "$M$" & lc & ",0,0," & nb & "),""Oui"")=0,""Non""," & _
-        "SUMIF(OFFSET(" & DONNEES & "$M$" & lc & ",0,0," & nb & "),""Oui""," & _
-        "OFFSET(" & DONNEES & "$F$" & lc & ",0,0," & nb & ")))", "m"
+        "=IF(COUNTIF(OFFSET(" & DONNEES & "$O$" & lc & ",0,0," & nb & "),""Oui"")=0,""Non""," & _
+        "SUMIF(OFFSET(" & DONNEES & "$O$" & lc & ",0,0," & nb & "),""Oui""," & _
+        "OFFSET(" & DONNEES & "$G$" & lc & ",0,0," & nb & ")))", "m"
     ws.Range("D19:D24").NumberFormat = "0.000"
 
     ' --- Facteurs partiels de résistance (NF P94-262) : ELU (tableaux C.2.3.1 et
@@ -1806,12 +1806,13 @@ Private Sub CoucheLigne(ws As Worksheet, r As Long, i As Long, ld As Long, cat A
     ws.Range("B" & r).Formula = cond & i & ")"
     ws.Range("C" & r).Formula = cond & DONNEES & "$C$" & ld & ")"
     ws.Range("D" & r).Formula = cond & DONNEES & "$D$" & ld & ")"
-    ws.Range("E" & r).Formula = cond & "IF(ISNUMBER(" & DONNEES & "$E$" & ld & ")," & _
-        DONNEES & "$E$" & ld & ",""""))"
-    ws.Range("F" & r).Formula = cond & "IF(ISNUMBER(" & DONNEES & "$F$" & ld & ")," & _
+    ' Données du projet : profondeur F, épaisseur G, pl* H, qc K, terrain neutralisé O
+    ws.Range("E" & r).Formula = cond & "IF(ISNUMBER(" & DONNEES & "$F$" & ld & ")," & _
         DONNEES & "$F$" & ld & ",""""))"
-    ' pl* (Données, colonne G) ou qc (Données, colonne I) selon la méthode de calcul
-    c = IIf(mPenetro, "$I$", "$G$")
+    ws.Range("F" & r).Formula = cond & "IF(ISNUMBER(" & DONNEES & "$G$" & ld & ")," & _
+        DONNEES & "$G$" & ld & ",""""))"
+    ' pl* (Données, colonne H) ou qc (Données, colonne K) selon la méthode de calcul
+    c = IIf(mPenetro, "$K$", "$H$")
     ws.Range("G" & r).Formula = cond & "IF(ISNUMBER(" & DONNEES & c & ld & ")," & _
         DONNEES & c & ld & ",""""))"
     mCellule = "H" & r
@@ -1837,7 +1838,7 @@ Private Sub CoucheLigne(ws As Worksheet, r As Long, i As Long, ld As Long, cat A
         "IF(Q" & r & "=""Oui"",0,O" & r & "*N" & r & "),IF(B" & r & "="""","""",""-""))"
     ' terrain neutralisé : « Oui » saisi, ou catégorie de sol « Neutralisé »
     ws.Range("Q" & r).Formula = cond & "IF(" & DONNEES & "$D$" & ld & "=""Neutralisé"",""Oui""," & _
-        DONNEES & "$M$" & ld & "))"
+        DONNEES & "$O$" & ld & "))"
     ' Terrain neutralisé (Q = « Oui ») : toutes les valeurs de la ligne mises à 0 (affichées
     ' « - »), de pl*
     ' (ou qc) à Rs,i,k (colonnes G à P) ; nom, catégorie, profondeur et épaisseur conservés

@@ -123,7 +123,7 @@ Private Sub Construire(activer As Boolean)
     Ligne ws, 21, "Hauteur de la couche porteuse h", Derniere("F"), "m"
     Ligne ws, 22, "Aire de la base de la fondation Ab = " & ChrW(960) & ".B² / 4", "=IF(N(D19)=0,"""",PI()*D19^2/4)", "m²"
     Ligne ws, 23, "Périmètre de la fondation Pe = " & ChrW(960) & ".B", "=IF(N(D19)=0,"""",PI()*D19)", "m"
-    Ligne ws, 24, "Frottement négligé (épaisseur des terrains neutralisés)", "=IF(COUNTIF(OFFSET(" & DONNEES & "$M$" & lc & ",0,0," & nb & "),""Oui"")=0,""Non""," & "SUMIF(OFFSET(" & DONNEES & "$M$" & lc & ",0,0," & nb & "),""Oui""," & "OFFSET(" & DONNEES & "$F$" & lc & ",0,0," & nb & ")))", "m"
+    Ligne ws, 24, "Frottement négligé (épaisseur des terrains neutralisés)", "=IF(COUNTIF(OFFSET(" & DONNEES & "$O$" & lc & ",0,0," & nb & "),""Oui"")=0,""Non""," & "SUMIF(OFFSET(" & DONNEES & "$O$" & lc & ",0,0," & nb & "),""Oui""," & "OFFSET(" & DONNEES & "$G$" & lc & ",0,0," & nb & ")))", "m"
     ws.Range("D19:D24").NumberFormat = "0.000"
     etape = "facteurs partiels"
     SousTitre ws, 26, "Facteurs partiels de résistance (NF P94-262)"
@@ -1211,9 +1211,9 @@ Private Sub CoucheLigne(ws As Worksheet, r As Long, i As Long, ld As Long, cat A
     ws.Range("B" & r).Formula = cond & i & ")"
     ws.Range("C" & r).Formula = cond & DONNEES & "$C$" & ld & ")"
     ws.Range("D" & r).Formula = cond & DONNEES & "$D$" & ld & ")"
-    ws.Range("E" & r).Formula = cond & "IF(ISNUMBER(" & DONNEES & "$E$" & ld & ")," & DONNEES & "$E$" & ld & ",""""))"
-    ws.Range("F" & r).Formula = cond & "IF(ISNUMBER(" & DONNEES & "$F$" & ld & ")," & DONNEES & "$F$" & ld & ",""""))"
-    c = IIf(mPenetro, "$I$", "$G$")
+    ws.Range("E" & r).Formula = cond & "IF(ISNUMBER(" & DONNEES & "$F$" & ld & ")," & DONNEES & "$F$" & ld & ",""""))"
+    ws.Range("F" & r).Formula = cond & "IF(ISNUMBER(" & DONNEES & "$G$" & ld & ")," & DONNEES & "$G$" & ld & ",""""))"
+    c = IIf(mPenetro, "$K$", "$H$")
     ws.Range("G" & r).Formula = cond & "IF(ISNUMBER(" & DONNEES & c & ld & ")," & DONNEES & c & ld & ",""""))"
     mCellule = "H" & r
     ws.Range("H" & r).Formula = cond & "IFERROR(" & IndexNorme(zABC, "1", sol) & ",""""))"
@@ -1228,7 +1228,7 @@ Private Sub CoucheLigne(ws As Worksheet, r As Long, i As Long, ld As Long, cat A
     ws.Range("N" & r).Formula = "=IF(OR(B" & r & "="""",F" & r & "="""",N($D$19)=0),""""," & "PI()*$D$19*F" & r & ")"
     ws.Range("O" & r).Formula = "=IF(B" & r & "="""","""",IF(Q" & r & "=""Oui"",0," & "IFERROR(M" & r & "/(" & gamma & "),""-"")))"
     ws.Range("P" & r).Formula = "=IF(AND(ISNUMBER(O" & r & "),ISNUMBER(N" & r & "))," & "IF(Q" & r & "=""Oui"",0,O" & r & "*N" & r & "),IF(B" & r & "="""","""",""-""))"
-    ws.Range("Q" & r).Formula = cond & "IF(" & DONNEES & "$D$" & ld & "=""Neutralisé"",""Oui""," & DONNEES & "$M$" & ld & "))"
+    ws.Range("Q" & r).Formula = cond & "IF(" & DONNEES & "$D$" & ld & "=""Neutralisé"",""Oui""," & DONNEES & "$O$" & ld & "))"
     For Each c In Array("G", "H", "I", "J", "K", "L", "M", "N", "O", "P")
         ws.Range(c & r).Formula = "=IF($Q$" & r & "=""Oui"",0," & Mid(ws.Range(c & r).Formula, 2) & ")"
     Next c

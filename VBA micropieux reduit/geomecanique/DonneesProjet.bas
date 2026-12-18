@@ -3,22 +3,23 @@ Option Explicit
 Private Const COUL_TITRE As Long = 5898259
 Private Const COUL_ENTETE As Long = 14337945
 Private Const COUL_SAISIE As Long = 15201485
+Private Const COUL_SOUS_TITRE As Long = 6919680
 Private Const COUL_CALCUL As Long = 15590349
 Private Const NOM_FEUILLE As String = "Données du projet"
 Private Const CELLULE_PHASE As String = "C9"
 Private Const LIGNE_FONDATION As Long = 13
 Private Const LIGNE_DONNEES_FONDATION As Long = 31
 Public Const CELLULE_METHODE As String = "D35"
-Public Const LIGNE_COUCHE_MOLLE As Long = 37
-Public Const CELLULE_NB_COUCHES As String = "C46"
-Public Const LIGNE_COUCHES As Long = 48
+Public Const LIGNE_COUCHE_MOLLE As Long = 57
+Public Const CELLULE_NB_COUCHES As String = "C38"
+Public Const LIGNE_COUCHES As Long = 40
 Public Const MAX_COUCHES As Long = 15
 Public Const LIGNE_PIEU As Long = 65
 Public Const NB_DIAMETRES As Long = 4
 Private Const ABREVIATIONS As String = "M1|M2|PIGU, MIGU|PIRS, MIRS"
 Public Const LIGNE_ACIER As Long = 102
 Private Const TYPES_ARMATURE As String = "Tube N80,Barre HA,Barre GEWI"
-Private Const TUBES As String = "Ø60.3 x 5.5 mm,Ø73 x 5.5 mm,Ø88.9 x 6.5 mm," & "Ø88.9 x 9.5 mm,Ø101.6 x 9 mm,Ø114.3 x 9 mm,Ø127 x 9 mm,Ø139.7 x 9 mm," & "Ø168.3 x 10 mm,Ø177.8 x 10.4 mm"
+Private Const TUBES As String = "Ø60.3 x 5 mm,Ø60.3 x 5.5 mm,Ø73 x 5.5 mm,Ø73 x 7.5 mm,Ø73 x 10 mm," & "Ø88.9 x 6.5 mm,Ø88.9 x 8 mm,Ø88.9 x 9 mm,Ø88.9 x 9.5 mm,Ø88.9 x 11.5 mm,Ø101.6 x 9 mm," & "Ø101.6 x 12.5 mm,Ø114.3 x 7 mm,Ø114.3 x 9 mm,Ø114.3 x 12 mm,Ø127 x 8 mm,Ø127 x 9 mm," & "Ø127 x 12 mm,Ø139.7 x 8 mm,Ø139.7 x 9 mm,Ø139.7 x 10.5 mm,Ø139.7 x 12 mm,Ø152.4 x 9 mm," & "Ø168.3 x 10 mm,Ø168.3 x 11.5 mm,Ø177.8 x 10.4 mm,Ø177.8 x 12.5 mm,Ø193.7 x 12.7 mm," & "Ø219 x 8 mm,Ø244 x 10 mm,Ø273 x 9.5 mm"
 Private Const BARRES As String = "Barre HA B400 Ø20,Barre HA B400 Ø25,Barre HA B400 Ø32," & "Barre HA B400 Ø40,Barre HA B500 Ø20,Barre HA B500 Ø25,Barre HA B500 Ø32,Barre HA B500 Ø40"
 Private Const GEWI As String = "GEWI Ø16|16|201|500;GEWI Ø20|20|314|500;GEWI Ø25|25|491|500;" & "GEWI Ø28|28|616|500;GEWI Ø32|32|804|500;GEWI Ø40|40|1257|500;GEWI Ø50|50|1963|500;" & "GEWI Ø63.5|63.5|3167|555;GEWI Ø75|75|4418|500;" & "GEWI Plus Ø18|18|254|670;GEWI Plus Ø22|22|380|670;GEWI Plus Ø25|25|491|670;" & "GEWI Plus Ø28|28|616|670;GEWI Plus Ø30|30|707|670;GEWI Plus Ø35|35|962|670;" & "GEWI Plus Ø43|43|1452|670;GEWI Plus Ø57.5|57.5|2597|670;GEWI Plus Ø63.5|63.5|3167|670;" & "GEWI Plus Ø75|75|4418|670;" & "DYWIDAG Ø26.5|26.5|552|950;DYWIDAG Ø32|32|804|950;DYWIDAG Ø36|36|1018|950;" & "DYWIDAG Ø40|40|1257|950;DYWIDAG Ø47.5|47.5|1735|950;DYWIDAG Ø57.5|57.5|2581|835;" & "DYWIDAG Ø65|65|3331|835;DYWIDAG Ø75|75|4418|835"
 Private Const DUREES As String = "5,25,50,75,100"
@@ -112,7 +113,7 @@ Public Sub CreerDonneesProjet()
         End With
     Next r
     ws.Rows("6:9").RowHeight = 22
-    Liste ws.Range(CELLULE_PHASE), "G2-AVP,G2-PRO,G5"
+    Liste ws.Range(CELLULE_PHASE), "G2-AVP,G2-PRO,G3,G4,G5,Maîtrise d'œuvre"
     ws.Range(CELLULE_PHASE).HorizontalAlignment = xlLeft
     SousTitre ws, 11, "Caractérisation générale de l'ouvrage"
     ws.Range("B12:B16").Value = Application.Transpose(Array("Type d'ouvrage", "Type de fondation", "Catégorie de bâtiment", "Altitude", "Zone de sismicité"))
@@ -141,32 +142,44 @@ Public Sub CreerDonneesProjet()
     ws.Range("B28:C28").Merge
     ws.Range("B29:C29").Merge
     lm = LIGNE_DONNEES_FONDATION
-    SousTitre ws, lm, "Données de la fondation"
-    ws.Range("B" & lm + 1 & ":B" & lm + 5).Value = Application.Transpose(Array( "Cote de l'arase supérieure de la fondation", "Profondeur de reconnaissance", "Présence de nappe phréatique", "Méthode de calcul retenue pour la fondation", "Niveau de l'eau"))
+    SousTitre ws, lm, "Données de la fondation existante"
+    ws.Range("B" & lm + 1 & ":B" & lm + 5).Value = Application.Transpose(Array( "Cote de l'arase supérieure de la fondation", "Base du micropieu", "Présence de nappe phréatique", "Méthode de sondage", "Niveau de l'eau (affiché si nappe phréatique)"))
     ws.Range("E" & lm + 1 & ":E" & lm + 2).Formula = "=$E$29"
     ws.Range("E" & lm + 5).Value = "m"
     ws.Range("D" & lm + 1 & ":D" & lm + 2 & ",D" & lm + 5).NumberFormat = "0.00"
     ws.Range("D" & lm + 1 & ":E" & lm + 5).HorizontalAlignment = xlCenter
     Liste ws.Range("D" & lm + 3), "Non,Oui"
     Liste ws.Range("D" & lm + 4), "Méthode pressiométrique,Méthode pénétrométrique," & "Essais de chargement statique"
+    For r = lm + 1 To lm + 5
+        ws.Range("B" & r & ":C" & r).Merge
+    Next r
     r = LIGNE_COUCHE_MOLLE
-    ws.Range("B" & r & ":B" & r + 6).Value = Application.Transpose(Array( "Frottement négligé : épaisseur des terrains neutralisés", "Couche molle (terrain neutralisé) : module", "Couche molle : épaisseur D", "Sol rocheux", "Catégorie du sol", "Nature du sol", "Coefficient rhéologique " & ChrW(945)))
+    SousTitre ws, r - 1, "Caractéristiques de la couche molle"
+    ws.Range("B" & r & ":B" & r + 6).Value = Application.Transpose(Array( "Frottement négligé : épaisseur des terrains neutralisés", "Couche molle (terrain neutralisé) : module", "Couche molle : épaisseur D", "Sol rocheux", "Catégorie du sol (d'après EM/pl*)", "Nature du sol", "Coefficient rhéologique " & ChrW(945)))
     ws.Range("B" & r + 1).Formula = "=IF(" & CELLULE_METHODE & "=""Méthode pénétrométrique""," & """Couche molle (terrain neutralisé) : résistance de pointe qc""," & """Couche molle (terrain neutralisé) : module pressiométrique EM"")"
     ws.Range("E" & r & ":E" & r + 6).Value = Application.Transpose(Array("m", "MPa", "m", "", "", "", ""))
-    ws.Range("D" & r).Formula = "=SUMIF($M$" & LIGNE_COUCHES & ":$M$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",""Oui"",$F$" & LIGNE_COUCHES & ":$F$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ")"
-    ws.Range("D" & r + 1).Formula = "=IFERROR(INDEX(IF(" & CELLULE_METHODE & "=""Méthode pénétrométrique""," & "$I$" & LIGNE_COUCHES & ":$I$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",$H$" & LIGNE_COUCHES & ":$H$" & LIGNE_COUCHES + MAX_COUCHES - 1 & "),MATCH(""Oui"",$M$" & LIGNE_COUCHES & ":$M$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",0)),"""")"
+    ws.Range("D" & r).Formula = "=SUMIF($O$" & LIGNE_COUCHES & ":$O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",""Oui"",$G$" & LIGNE_COUCHES & ":$G$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ")"
+    ws.Range("D" & r + 1).Formula = "=IFERROR(INDEX(IF(" & CELLULE_METHODE & "=""Méthode pénétrométrique""," & "$K$" & LIGNE_COUCHES & ":$K$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",$J$" & LIGNE_COUCHES & ":$J$" & LIGNE_COUCHES + MAX_COUCHES - 1 & "),MATCH(""Oui"",$O$" & LIGNE_COUCHES & ":$O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",0)),"""")"
     ws.Range("D" & r + 2).Formula = "=D" & r
+    ws.Range("F" & r + 1).Value = "Pression limite pl* (MPa)"
+    ws.Range("G" & r + 1).Formula = "=IFERROR(INDEX($H$" & LIGNE_COUCHES & ":$H$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",MATCH(""Oui"",$O$" & LIGNE_COUCHES & ":$O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",0)),"""")"
+    ws.Range("F" & r + 2).Value = "Rapport EM / pl*"
+    ws.Range("G" & r + 2).Formula = "=IFERROR(D" & r + 1 & "/G" & r + 1 & ","""")"
+    ws.Range("F" & r + 3).Value = "Type de sol (1 à 3) d'après EM/pl*"
+    ws.Range("G" & r + 3).Formula = "=IF(D" & r + 5 & "=""Tourbe"",2,IFERROR(IF(G" & r + 2 & ">CHOOSE(MATCH(D" & r + 5 & ",{""Argile"",""Limon"",""Sable"",""Grave""},0),16,14,12,10),1," & "IF(G" & r + 2 & ">=CHOOSE(MATCH(D" & r + 5 & ",{""Argile"",""Limon"",""Sable"",""Grave""},0),9,8,7,6),2," & "IF(D" & r + 5 & "=""Grave"",2,3))),2))"
     Liste ws.Range("D" & r + 3), "Non,Oui"
-    Liste ws.Range("D" & r + 4), CATEGORIES_RHEO
-    ws.Range("D" & r + 4).Value = Split(CATEGORIES_RHEO, ",")(1)
+    ws.Range("D" & r + 4).Validation.Delete
+    ws.Range("D" & r + 4).Formula = "=IF(OR(D" & r + 3 & "=""Oui"",LEFT(D" & r + 5 & ",6)=""Rocher""),""-""," & "INDEX({""" & Replace(CATEGORIES_RHEO, ",", """,""") & """},G" & r + 3 & "))"
     Liste ws.Range("D" & r + 5), NATURES_SOL
     ws.Range("D" & r + 5).Value = "Argile"
-    ws.Range("D" & r + 6).Formula = "=IFERROR(IF(OR(D" & r + 3 & "=""Oui"",LEFT(D" & r + 5 & ",6)=""Rocher"")," & "INDEX(NF_RheoRoc_Alpha,MATCH(D" & r + 5 & ",NF_RheoRoc_Nature,0)),INDEX(CHOOSE(MATCH(D" & r + 4 & ",{""" & Replace(CATEGORIES_RHEO, ",", """,""") & """},0),NF_Rheo_Alpha1,NF_Rheo_Alpha2,NF_Rheo_Alpha3)," & "MATCH(D" & r + 5 & ",NF_Rheo_Nature,0))),IFERROR(IF(OR(D" & r + 3 & "=""Oui"",LEFT(D" & r + 5 & ",6)=""Rocher""),CHOOSE(MATCH(D" & r + 5 & ",{""Rocher très peu fracturé"",""Rocher normal""," & """Rocher très fracturé"",""Rocher très altéré""},0),2/3,1/2,1/3,2/3)," & "INDEX({1,1,1;1,0.6667,0.5;0.6667,0.5,0.5;0.5,0.3333,0.3333;0.3333,0.25,0.25},MATCH(D" & r + 5 & ",{""Tourbe"",""Argile"",""Limon"",""Sable"",""Grave""},0),MATCH(D" & r + 4 & ",{""" & Replace(CATEGORIES_RHEO, ",", """,""") & """},0))),""""))"
-    ws.Range("D" & r & ":D" & r + 2 & ",D" & r + 6).NumberFormat = "0.00"
-    ws.Range("D" & r & ":E" & r + 6).HorizontalAlignment = xlCenter
-    ws.Range("D" & r & ":D" & r + 2 & ",D" & r + 6).Interior.Color = COUL_CALCUL
-    ws.Range("D" & r + 3 & ":D" & r + 5).Interior.Color = COUL_SAISIE
-    For r = lm + 1 To LIGNE_COUCHE_MOLLE + 6
+    ws.Range("D" & r + 6).Formula = "=IFERROR(IF(OR(D" & r + 3 & "=""Oui"",LEFT(D" & r + 5 & ",6)=""Rocher"")," & "INDEX(NF_RheoRoc_Alpha,MATCH(D" & r + 5 & ",NF_RheoRoc_Nature,0)),INDEX(CHOOSE(G" & r + 3 & ",NF_Rheo_Alpha1,NF_Rheo_Alpha2,NF_Rheo_Alpha3),MATCH(D" & r + 5 & ",NF_Rheo_Nature,0)))," & "IFERROR(IF(OR(D" & r + 3 & "=""Oui"",LEFT(D" & r + 5 & ",6)=""Rocher""),CHOOSE(MATCH(D" & r + 5 & ",{""Rocher très peu fracturé"",""Rocher normal""," & """Rocher très fracturé"",""Rocher très altéré""},0),2/3,1/2,1/3,2/3)," & "INDEX({1,1,1;1,0.6667,0.6667;0.6667,0.5,0.5;0.5,0.3333,0.3333;0.3333,0.25,0.25},MATCH(D" & r + 5 & ",{""Tourbe"",""Argile"",""Limon"",""Sable"",""Grave""},0),G" & r + 3 & ")),""""))"
+    ws.Range("D" & r & ":D" & r + 2 & ",D" & r + 6 & ",G" & r + 1 & ":G" & r + 2).NumberFormat = "0.00"
+    ws.Range("D" & r & ":E" & r + 6 & ",G" & r + 1 & ":G" & r + 3).HorizontalAlignment = xlCenter
+    ws.Range("D" & r & ":D" & r + 2 & ",D" & r + 4 & ",D" & r + 6 & ",G" & r + 1 & ":G" & r + 3).Interior.Color = COUL_CALCUL
+    ws.Range("D" & r + 3 & ",D" & r + 5).Interior.Color = COUL_SAISIE
+    ws.Range("F" & r + 1 & ":G" & r + 3).Borders.LineStyle = xlContinuous
+    ws.Range("F" & r + 1 & ":F" & r + 3).WrapText = True
+    For r = LIGNE_COUCHE_MOLLE To LIGNE_COUCHE_MOLLE + 6
         ws.Range("B" & r & ":C" & r).Merge
     Next r
     SousTitre ws, LIGNE_COUCHES - 3, "Données géotechniques"
@@ -178,30 +191,31 @@ Public Sub CreerDonneesProjet()
         .Validation.ErrorMessage = "Entrer un nombre de couches entre 1 et " & MAX_COUCHES & "."
         .HorizontalAlignment = xlCenter
     End With
-    ws.Range("B" & LIGNE_COUCHES - 1 & ":N" & LIGNE_COUCHES - 1).Value = Array("N° de couche", "Nom de couche", "Catégorie de sol (NF P94-262)", "Prof. bas", "Épaisseur (m)", "Pression limite pl* (MPa)", "Module pressiométrique EM (MPa)", "Résistance de pointe qc (MPa)", "Poids volumique " & ChrW(947) & " (kN/m3)", "Cohésion c' (kPa)", "Angle de frottement " & ChrW(966) & "' (°)", "Terrain neutralisé", "Prise comme couche d'ancrage")
-    ws.Range("E" & LIGNE_COUCHES - 1).Formula = "=""Prof. bas (""&$E$29&"")"""
-    ws.Range("H" & LIGNE_COUCHES - 1).Formula = "=IF(" & CELLULE_METHODE & "=""Méthode pénétrométrique""," & """Module pénétrométrique (MPa)"",""Module pressiométrique EM (MPa)"")"
+    ws.Range("B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES - 1).Value = Array("N° de couche", "Nom de couche", "Catégorie de sol (NF P94-262)", "Courbe de frottement", "Prof. bas", "Épaisseur (m)", "Pression limite pl* (MPa)", "Pression de fluage pf* (MPa)", "Module pressiométrique EM (MPa)", "Résistance de pointe qc (MPa)", "Poids volumique " & ChrW(947) & " (kN/m3)", "Cohésion c' (kPa)", "Angle de frottement " & ChrW(966) & "' (°)", "Terrain neutralisé", "Prise comme couche d'ancrage")
+    ws.Range("F" & LIGNE_COUCHES - 1).Formula = "=""Prof. bas (""&$E$29&"")"""
     For r = LIGNE_COUCHES To LIGNE_COUCHES + MAX_COUCHES - 1
         ws.Range("B" & r).Value = r - LIGNE_COUCHES + 1
         ws.Range("C" & r).Validation.Delete
         Liste ws.Range("D" & r), CATEGORIES_SOL & ",Neutralisé"
         ws.Range("D" & r).ClearContents
+        ListeLibre ws.Range("E" & r), "Q1,Q2,Q3,Q4,Q5,Q6,Q7,Q8", "Courbe de frottement"
+        ws.Range("E" & r).ClearContents
         If r = LIGNE_COUCHES Then
-            ws.Range("F" & r).Formula = "=IF(E" & r & "="""","""",ABS(E" & r & "))"
+            ws.Range("G" & r).Formula = "=IF(F" & r & "="""","""",ABS(F" & r & "))"
         Else
-            ws.Range("F" & r).Formula = "=IF(E" & r & "="""","""",ABS(E" & r & "-E" & r - 1 & "))"
+            ws.Range("G" & r).Formula = "=IF(F" & r & "="""","""",ABS(F" & r & "-F" & r - 1 & "))"
         End If
-        ListeLibre ws.Range("J" & r), "18,19,20", "Poids volumique " & ChrW(947) & " (kN/m3)"
-        ListeLibre ws.Range("K" & r), "0,5,15,20,25", "Cohésion c' (kPa)"
-        ListeLibre ws.Range("L" & r), "15,25,30,35,40,45", "Angle de frottement " & ChrW(966) & "' (°)"
-        Liste ws.Range("M" & r), "Non,Oui"
-        Liste ws.Range("N" & r), "Non,Oui"
+        ListeLibre ws.Range("L" & r), "18,19,20", "Poids volumique " & ChrW(947) & " (kN/m3)"
+        ListeLibre ws.Range("M" & r), "0,5,15,20,25", "Cohésion c' (kPa)"
+        ListeLibre ws.Range("N" & r), "15,25,30,35,40,45", "Angle de frottement " & ChrW(966) & "' (°)"
+        Liste ws.Range("O" & r), "Non,Oui"
+        Liste ws.Range("P" & r), "Non,Oui"
     Next r
     lc = LIGNE_COUCHES + MAX_COUCHES - 1
-    ws.Range("E" & LIGNE_COUCHES & ":I" & lc).NumberFormat = "0.00"
-    ws.Range("J" & LIGNE_COUCHES & ":L" & lc).NumberFormat = "0.0"
-    ws.Range("M" & LIGNE_COUCHES & ":N" & lc).NumberFormat = "General"
-    ws.Range("B" & LIGNE_COUCHES & ":N" & lc).HorizontalAlignment = xlCenter
+    ws.Range("F" & LIGNE_COUCHES & ":K" & lc).NumberFormat = "0.00"
+    ws.Range("L" & LIGNE_COUCHES & ":N" & lc).NumberFormat = "0.0"
+    ws.Range("O" & LIGNE_COUCHES & ":P" & lc).NumberFormat = "General"
+    ws.Range("B" & LIGNE_COUCHES & ":P" & lc).HorizontalAlignment = xlCenter
     lp = LIGNE_PIEU
     SousTitre ws, lp - 1, "Caractéristiques de la fondation"
     ws.Range("B" & lp & ":B" & lp + 23).Value = Application.Transpose(Array( "Type de pieu - technique de mise en oeuvre (NF P94-262, tableau A.1)", "Diamètre constant", "Incliné", "Angle d'inclinaison sur la verticale (°)", "Effet de groupe", "Nombre de lignes de pieux m", "Nombre de pieux par ligne n", "Entraxe des pieux d (m)", "Norme de référence", "Classe de la fondation", "Catégorie de la fondation", "Abréviation du type de pieu (NF P94-262, tableau A.1)", "Mode de fonctionnement", "Prise en compte de la résistance de pointe", "Type de mise en oeuvre", "Diamètre de référence B = B0 (m), tableau des diamètres en F:G", "Nombre de fondations / appui du bâtiment", "Nombre total de fondations", "Conditions en tête de la fondation", "Essai de contrôle", "Durée d'utilisation de l'ouvrage (ans)", "Type de sollicitation (courbe de réaction)", "Largeur de référence B0 pour la réaction du sol (m)", "Durée des charges pour le calcul de Kf (courte durée : Kf ; longue durée : Kf / 2)"))
@@ -291,6 +305,7 @@ Public Sub CreerDonneesProjet()
     ws.Range("D" & LIGNE_ACIER + 13).Formula = "=IFERROR(INDEX({" & PERTES & "},MATCH(D" & LIGNE_ACIER + 12 & ",{""" & Replace(ENVIRONNEMENTS, ",", """,""") & """},0),MATCH(D" & LIGNE_ACIER + 11 & ",{" & DUREES & "},0)),"""")"
     ws.Range("D" & LIGNE_ACIER + 14).Formula = "=IF(OR(D" & LIGNE_ACIER + 13 & "="""",D" & LIGNE_ACIER + 2 & "=""""),"""",IF(D" & LIGNE_ACIER & "=""Tube N80"",D" & LIGNE_ACIER + 3 & "-D" & LIGNE_ACIER + 13 & ",D" & LIGNE_ACIER + 2 & "-2*D" & LIGNE_ACIER + 13 & "))"
     ws.Range("D" & LIGNE_ACIER + 13 & ":D" & LIGNE_ACIER + 14).NumberFormat = "0.00"
+    ws.Rows(LIGNE_ACIER + 14).Hidden = True
     ListeLongue ws.Range("D" & LIGNE_ACIER + 15), PLATINES, "Platines NF EN 1993-1-8"
     ws.Range("D" & LIGNE_ACIER + 15).Value = Split(PLATINES, ",")(2)
     ws.Range("D" & LIGNE_ACIER + 16).Formula = "=IFERROR(--SUBSTITUTE(TRIM(MID(D" & LIGNE_ACIER + 15 & ",FIND(""ép."",D" & LIGNE_ACIER + 15 & ")+3,10)),"" mm"",""""),"""")"
@@ -305,14 +320,14 @@ Public Sub CreerDonneesProjet()
     For r = la + 3 To LIGNE_ACIER + 21
         If r <> LIGNE_ACIER - 1 And r <> LIGNE_ACIER - 2 Then ws.Range("B" & r & ":C" & r).Merge
     Next r
-    With ws.Range("B12:C16,B19:I26,B28:E29,B" & LIGNE_COUCHES - 2 & ":C" & LIGNE_COUCHES - 2 & ",B" & LIGNE_COUCHES - 1 & ":N" & lc & ",B" & lm + 1 & ":E" & LIGNE_COUCHE_MOLLE + 6 & ",B" & lp & ":D" & lp + 23 & ",B" & la + 3 & ":E" & la + 9 & ",B" & LIGNE_ACIER & ":E" & LIGNE_ACIER + 21)
+    With ws.Range("B12:C16,B19:I26,B28:E29,B" & LIGNE_COUCHES - 2 & ":C" & LIGNE_COUCHES - 2 & ",B" & LIGNE_COUCHES - 1 & ":P" & lc & ",B" & lm + 1 & ":E" & lm + 5 & ",B" & LIGNE_COUCHE_MOLLE & ":E" & LIGNE_COUCHE_MOLLE + 6 & ",B" & lp & ":D" & lp + 23 & ",B" & la + 3 & ":E" & la + 9 & ",B" & LIGNE_ACIER & ":E" & LIGNE_ACIER + 21)
         .Borders.LineStyle = xlContinuous
         .VerticalAlignment = xlCenter
         .WrapText = True
     End With
-    ws.Range("B19:I19,B" & LIGNE_COUCHES - 1 & ":N" & LIGNE_COUCHES - 1).Font.Bold = True
-    ws.Range("B19:I19,B" & LIGNE_COUCHES - 1 & ":N" & LIGNE_COUCHES - 1).Interior.Color = COUL_ENTETE
-    ws.Range("B" & LIGNE_COUCHES - 1 & ":N" & LIGNE_COUCHES - 1).HorizontalAlignment = xlCenter
+    ws.Range("B19:I19,B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES - 1).Font.Bold = True
+    ws.Range("B19:I19,B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES - 1).Interior.Color = COUL_ENTETE
+    ws.Range("B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES - 1).HorizontalAlignment = xlCenter
     ws.Range("D" & lp & ":D" & lp + 7 & ",D" & lp + 12 & ",D" & lp + 16 & ":D" & lp + 23 ).Interior.Color = COUL_SAISIE
     ws.Range("D" & lp + 8 & ":D" & lp + 11 & ",D" & lp + 13 & ":D" & lp + 15).Interior.Color = COUL_CALCUL
     ws.Range("C12:C16,D28:D29," & CELLULE_NB_COUCHES & ",D" & la + 3 & ":D" & la + 4 & ",D" & la + 6 & ":D" & la + 9 & ",D" & LIGNE_ACIER & ":D" & LIGNE_ACIER + 1 & ",D" & LIGNE_ACIER + 8 & ":D" & LIGNE_ACIER + 10 & ",D" & LIGNE_ACIER + 12 & ",D" & LIGNE_ACIER + 15 & ",D" & LIGNE_ACIER + 17 & ",D" & LIGNE_ACIER + 20 & ":D" & LIGNE_ACIER + 21).Interior.Color = COUL_SAISIE
@@ -321,7 +336,7 @@ Public Sub CreerDonneesProjet()
     ws.Columns("B").ColumnWidth = 30
     ws.Columns("C").ColumnWidth = 40
     ws.Columns("D").ColumnWidth = 28
-    ws.Columns("E:N").ColumnWidth = 14
+    ws.Columns("E:P").ColumnWidth = 14
     ws.Rows("19:" & LIGNE_ACIER + 21).AutoFit
     ws.Cells.Font.Name = "CheGuevara Text Sans"
     AjusterTextes ws
@@ -331,7 +346,9 @@ Public Sub CreerDonneesProjet()
     AfficherCouches ws
     AfficherMethode ws
     AfficherOptionsPieu ws
+    AfficherNappe ws
     MajArmature ws
+    ws.Rows(LIGNE_ACIER + 14).Hidden = True
     ws.Activate
     Application.EnableEvents = True
     Application.ScreenUpdating = True
@@ -344,7 +361,7 @@ Private Sub MajCouches(ws As Worksheet, zone As Range)
             If t <> "" Then c.Value = UCase(Left(t, 1)) & Mid(t, 2)
             c.HorizontalAlignment = xlCenter
         ElseIf c.Column = 4 And CStr(c.Value) = "Neutralisé" Then
-            ws.Range("M" & c.Row).Value = "Oui"
+            ws.Range("O" & c.Row).Value = "Oui"
         End If
     Next c
 End Sub
@@ -353,6 +370,7 @@ Public Sub ChangementDonnees(ws As Worksheet, Target As Range)
     On Error GoTo Fin
     Application.EnableEvents = False
     If Not Intersect(Target, ws.Range(CELLULE_PHASE)) Is Nothing Then AfficherTypeFondation ws
+    If Not Intersect(Target, ws.Range("D" & LIGNE_DONNEES_FONDATION + 3)) Is Nothing Then AfficherNappe ws
     If Not Intersect(Target, ws.Range(CELLULE_NB_COUCHES)) Is Nothing Then AfficherCouches ws
     If Not Intersect(Target, ws.Range("C" & LIGNE_COUCHES & ":D" & LIGNE_COUCHES + MAX_COUCHES - 1)) Is Nothing Then MajCouches ws, Intersect(Target, ws.Range("C" & LIGNE_COUCHES & ":D" & LIGNE_COUCHES + MAX_COUCHES - 1))
     If Not Intersect(Target, ws.Range("D" & LIGNE_ACIER)) Is Nothing Then MajArmature ws
@@ -363,7 +381,7 @@ Public Sub ChangementDonnees(ws As Worksheet, Target As Range)
         Application.Run "AppliquerInclinaisonDonnees"
         On Error GoTo Fin
     End If
-    If Not Intersect(Target, Union(ws.Range(CELLULE_NB_COUCHES), ws.Range("E" & LIGNE_COUCHES & ":E" & LIGNE_COUCHES + MAX_COUCHES - 1), ws.Range("D" & LIGNE_COUCHES & ":D" & LIGNE_COUCHES + MAX_COUCHES - 1), ws.Range("M" & LIGNE_COUCHES & ":M" & LIGNE_COUCHES + MAX_COUCHES - 1))) Is Nothing Then
+    If Not Intersect(Target, Union(ws.Range(CELLULE_NB_COUCHES), ws.Range("F" & LIGNE_COUCHES & ":F" & LIGNE_COUCHES + MAX_COUCHES - 1), ws.Range("D" & LIGNE_COUCHES & ":D" & LIGNE_COUCHES + MAX_COUCHES - 1), ws.Range("O" & LIGNE_COUCHES & ":O" & LIGNE_COUCHES + MAX_COUCHES - 1))) Is Nothing Then
         On Error Resume Next
         Application.Run "ActualiserPas"
         On Error GoTo Fin
@@ -391,9 +409,12 @@ Public Sub ChangementDonnees(ws As Worksheet, Target As Range)
         Next f
         Application.Run "ActualiserVerificationProfondeur"
     End If
-    If Not Intersect(Target, Union(ws.Range("D29"), ws.Range("D" & LIGNE_DONNEES_FONDATION + 1 & ":D" & LIGNE_DONNEES_FONDATION + 5), ws.Range(CELLULE_NB_COUCHES), ws.Range("C" & LIGNE_COUCHES & ":N" & LIGNE_COUCHES + MAX_COUCHES - 1), ws.Range("D" & LIGNE_PIEU & ":D" & LIGNE_PIEU + 23), ws.Range("G" & LIGNE_PIEU + 9 & ":G" & LIGNE_PIEU + 8 + NB_DIAMETRES), ws.Range("D" & LIGNE_ACIER & ":D" & LIGNE_ACIER + 16))) Is Nothing Then DessinerSchemas ws
+    If Not Intersect(Target, Union(ws.Range("D29"), ws.Range("D" & LIGNE_DONNEES_FONDATION + 1 & ":D" & LIGNE_DONNEES_FONDATION + 5), ws.Range(CELLULE_NB_COUCHES), ws.Range("C" & LIGNE_COUCHES & ":P" & LIGNE_COUCHES + MAX_COUCHES - 1), ws.Range("D" & LIGNE_PIEU & ":D" & LIGNE_PIEU + 23), ws.Range("G" & LIGNE_PIEU + 9 & ":G" & LIGNE_PIEU + 8 + NB_DIAMETRES), ws.Range("D" & LIGNE_ACIER & ":D" & LIGNE_ACIER + 16))) Is Nothing Then DessinerSchemas ws
 Fin:
     Application.EnableEvents = True
+End Sub
+Public Sub AfficherNappe(ws As Worksheet)
+    ws.Rows(LIGNE_DONNEES_FONDATION + 5).Hidden = (CStr(ws.Range("D" & LIGNE_DONNEES_FONDATION + 3).Value) <> "Oui")
 End Sub
 Public Sub AfficherOptionsPieu(ws As Worksheet)
     ws.Rows(LIGNE_PIEU + 3).Hidden = (ws.Range("D" & LIGNE_PIEU + 2).Value <> "Oui")
@@ -402,8 +423,8 @@ End Sub
 Public Sub AfficherMethode(ws As Worksheet)
     Dim m As String
     m = CStr(ws.Range(CELLULE_METHODE).Value)
-    ws.Columns("G").Hidden = (m = "Méthode pénétrométrique")
-    ws.Columns("I").Hidden = (m = "Méthode pressiométrique")
+    ws.Columns("H:J").Hidden = (m = "Méthode pénétrométrique")
+    ws.Columns("K").Hidden = (m = "Méthode pressiométrique")
 End Sub
 Public Sub AfficherCouches(ws As Worksheet)
     Dim nb As Long
@@ -545,11 +566,11 @@ Private Sub ListeLibre(c As Range, choix As String, titre As String)
 End Sub
 Private Sub SousTitre(ws As Worksheet, ligne As Long, texte As String)
     With ws.Range("B" & ligne)
-        .Value = texte
+        .Value = UCase(texte)
         .Font.Bold = True
         .Font.Underline = xlUnderlineStyleSingle
         .Font.Size = 12
-        .Font.Color = COUL_TITRE
+        .Font.Color = COUL_SOUS_TITRE
     End With
 End Sub
 Private Sub Liste(c As Range, choix As String)
@@ -703,8 +724,8 @@ Private Sub SchemaProfil(ws As Worksheet)
     If nb < 1 Then nb = 1
     If nb > MAX_COUCHES Then nb = MAX_COUCHES
     For i = 0 To nb - 1
-        zTot = zTot + SchNum(ws.Range("F" & LIGNE_COUCHES + i).Value)
-        If CStr(ws.Range("N" & LIGNE_COUCHES + i).Value) = "Oui" Then zA = zTot
+        zTot = zTot + SchNum(ws.Range("G" & LIGNE_COUCHES + i).Value)
+        If CStr(ws.Range("P" & LIGNE_COUCHES + i).Value) = "Oui" Then zA = zTot
     Next i
     reco = Abs(SchNum(ws.Range("D" & LIGNE_DONNEES_FONDATION + 2).Value))
     tn = SchNum(ws.Range("D29").Value)
@@ -725,9 +746,9 @@ Private Sub SchemaProfil(ws As Worksheet)
     SchTexte ws, "AxeTitre", x0 + 2, yG - 16, 120, "Profondeur / TN (m)", 7, True, 0, 1
     z = 0
     For i = 0 To nb - 1
-        ep = SchNum(ws.Range("F" & LIGNE_COUCHES + i).Value)
+        ep = SchNum(ws.Range("G" & LIGNE_COUCHES + i).Value)
         If ep > 0 Then
-            neutre = (CStr(ws.Range("M" & LIGNE_COUCHES + i).Value) = "Oui")
+            neutre = (CStr(ws.Range("O" & LIGNE_COUCHES + i).Value) = "Oui")
             SchRect ws, "Couche" & i + 1, xg, yG + z * ech, wg, ep * ech, IIf(neutre, RGB(210, 210, 210), IIf(i Mod 2 = 0, RGB(238, 226, 200), RGB(221, 204, 168))), RGB(160, 140, 110)
             nom = CStr(ws.Range("C" & LIGNE_COUCHES + i).Value)
             If nom = "" Then nom = "Couche " & i + 1
@@ -754,7 +775,7 @@ Private Sub SchemaProfil(ws As Worksheet)
     If reco > 0 Then
         yZ = yG + reco * ech
         SchLigne ws, "Reco", xAxe - 4, yZ, xg + wg, yZ, RGB(192, 0, 0), 1, True
-        SchTexte ws, "RecoTexte", xg + wg - 202, yZ - 7, 200, "Profondeur de reconnaissance " & Format(reco, "0.00") & " m", 7, False, RGB(192, 0, 0), 3
+        SchTexte ws, "RecoTexte", xg + wg - 202, yZ - 7, 200, "Base du micropieu " & Format(reco, "0.00") & " m", 7, False, RGB(192, 0, 0), 3
     End If
     xc = xg + wg * 0.28
     SchRect ws, "Semelle", xc - 30, yG + zE * ech - 12, 60, 12, RGB(166, 166, 166), RGB(64, 64, 64)

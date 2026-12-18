@@ -7,7 +7,7 @@ Private Const COUL_CALCUL As Long = 15590349
 Private Const COUL_ALERTE As Long = 192
 Private Const NOM_FEUILLE As String = "Vérification structurelle"
 Private Const DONNEES As String = "'Données du projet'!"
-Private Const LIB_PF As String = "Pression de fluage nette pf* de la couche molle (à saisir)"
+Private Const LIB_PF As String = "Pression de fluage nette pf* de la couche molle (« Données du projet »)"
 Private Const LIB_G0 As String = "Module de cisaillement initial G0 (PAF, facultatif)"
 Private Const LIB_AUTRE As String = "Autre diamètre (à saisir, vide : " & "Phi retenu)"
 Private Const LIB_PAS As String = "Pas de calcul dz (à saisir)"
@@ -227,10 +227,8 @@ Public Sub CreerVerificationStructurelle()
     If IsNumeric(g0S) And Not IsEmpty(g0S) Then ws.Range("D" & r).Value = g0S
     ws.Range("D" & r).Interior.Color = COUL_SAISIE
     r = r + 1: Ligne ws, r, "=IF(N(" & vG0 & ")>0,IF(" & vDur & "=""Longue durée"",""Module Es = 2 G0 (longue " & "durée)"",""Module Es = 4 G0 (courte durée)""),IF(" & vDur & "=""Longue durée"",""Module Es = Kf " & "(longue durée)"",""Module Es = 2 Kf (courte durée)""))", "=IF(N(" & vG0 & ")>0,IF(" & vDur & "=""Longue durée"",2,4)*" & vG0 & ",IF(" & vKf & "="""","""",IF(" & vDur & "=""Longue durée"",1,2)*" & vKf & "))", "MPa": vEs = "$D$" & r
-    r = r + 1: Ligne ws, r, LIB_PF, "", "MPa": vPf = "$D$" & r
-    If IsNumeric(pfS) And Not IsEmpty(pfS) Then ws.Range("D" & r).Value = pfS
-    ws.Range("D" & r).Interior.Color = COUL_SAISIE
-    r = r + 1: Ligne ws, r, "Pression limite nette pl* de la couche molle (« Données du projet »)", "=IFERROR(INDEX(" & DONNEES & "$G$" & LIGNE_COUCHES & ":$G$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",MATCH(""Oui""," & DONNEES & "$M$" & LIGNE_COUCHES & ":$M$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",0)),"""")", "MPa": vPl = "$D$" & r
+    r = r + 1: Ligne ws, r, LIB_PF, "=IFERROR(INDEX(" & DONNEES & "$I$" & LIGNE_COUCHES & ":$I$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",MATCH(""Oui""," & DONNEES & "$O$" & LIGNE_COUCHES & ":$O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",0)),"""")", "MPa": vPf = "$D$" & r
+    r = r + 1: Ligne ws, r, "Pression limite nette pl* de la couche molle (« Données du projet »)", "=IFERROR(INDEX(" & DONNEES & "$H$" & LIGNE_COUCHES & ":$H$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",MATCH(""Oui""," & DONNEES & "$O$" & LIGNE_COUCHES & ":$O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",0)),"""")", "MPa": vPl = "$D$" & r
     r = r + 1: Ligne ws, r, "=IF(" & pen & ",""Palier de fluage Pf = B.qc / " & ChrW(946) & "1"",""Palier de " & "fluage Pf = pf*.B"")", "=IF(" & pen & ",IF(N(" & vEM & ")>0,1000*" & vB & "*" & vEM & "/" & vB1 & ",""""),IF(N(" & vPf & ")>0,1000*" & vPf & "*" & vB & ",""""))", "kN/ml"
     r = r + 1: Ligne ws, r, "=IF(" & pen & ",""Palier ultime Pu = B.qc / " & ChrW(946) & "2"",""Palier " & "ultime Pu = pl*.B"")", "=IF(" & pen & ",IF(N(" & vEM & ")>0,1000*" & vB & "*" & vEM & "/" & vB2 & ",""""),IF(N(" & vPl & ")>0,1000*" & vPl & "*" & vB & ",""""))", "kN/ml"
     r = r + 1: Ligne ws, r, "Longueur de transfert l0 = (4 EI / Es)^(1/4)", "=IF(OR(" & vEs & "="""",N(" & vEs & ")=0),"""",(4*" & vEI & "/(" & vEs & "*1000))^0.25)", "m": vl0 = "$D$" & r
@@ -314,17 +312,17 @@ Public Sub CreerVerificationStructurelle()
         ws.Range("B" & r).Formula = "=" & DONNEES & "$C$" & k & "&"""""
         If i = 1 Then
             ws.Range("C" & r).Formula = "=0"
-            ws.Range("D" & r).Formula = "=MIN(N(" & DONNEES & "$F$" & k & ")," & x & ")"
+            ws.Range("D" & r).Formula = "=MIN(N(" & DONNEES & "$G$" & k & ")," & x & ")"
             ws.Range("J" & r).Formula = "=0"
         Else
-            ws.Range("C" & r).Formula = "=MIN(SUM(" & DONNEES & "$F$" & LIGNE_COUCHES & ":$F$" & k - 1 & ")," & x & ")"
-            ws.Range("D" & r).Formula = "=MIN(SUM(" & DONNEES & "$F$" & LIGNE_COUCHES & ":$F$" & k & ")," & x & ")"
+            ws.Range("C" & r).Formula = "=MIN(SUM(" & DONNEES & "$G$" & LIGNE_COUCHES & ":$G$" & k - 1 & ")," & x & ")"
+            ws.Range("D" & r).Formula = "=MIN(SUM(" & DONNEES & "$G$" & LIGNE_COUCHES & ":$G$" & k & ")," & x & ")"
             ws.Range("J" & r).Formula = "=K" & r - 1
         End If
         ws.Range("E" & r).Formula = "=MAX(D" & r & "-C" & r & ",0)"
-        ws.Range("F" & r).Formula = "=N(" & DONNEES & "$J$" & k & ")"
-        ws.Range("G" & r).Formula = "=N(" & DONNEES & "$K$" & k & ")"
-        ws.Range("H" & r).Formula = "=N(" & DONNEES & "$L$" & k & ")"
+        ws.Range("F" & r).Formula = "=N(" & DONNEES & "$L$" & k & ")"
+        ws.Range("G" & r).Formula = "=N(" & DONNEES & "$M$" & k & ")"
+        ws.Range("H" & r).Formula = "=N(" & DONNEES & "$N$" & k & ")"
         ws.Range("I" & r).Formula = "=(1+SIN(RADIANS(H" & r & ")))/(1-SIN(RADIANS(H" & r & ")))"
         ws.Range("K" & r).Formula = "=J" & r & "+F" & r & "*E" & r
         ws.Range("L" & r).Formula = "=I" & r & "*J" & r & "+2*G" & r & "*SQRT(I" & r & ")"
