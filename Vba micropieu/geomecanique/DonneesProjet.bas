@@ -158,7 +158,7 @@ Public Const CATEGORIES_SOL As String = "Argiles et limons," & _
 ' Charte GEOSKILLS : saisies en vert émeraude clair, valeurs calculées en
 ' bleu très clair, en-têtes en bleu océan clair, titres en bleu nuit
 Public Sub CreerDonneesProjet()
-    Dim ws As Worksheet, r As Long, normes As Variant, lc As Long, lm As Long, lp As Long, zc As String
+    Dim ws As Worksheet, r As Long, normes As Variant, lc As Long, lm As Long, lp As Long, zc As String, neg As String, dn As String
     Dim la As Long, c As String
 
     Application.ScreenUpdating = False       ' pas de scintillement pendant l'exécution
@@ -317,7 +317,7 @@ Public Sub CreerDonneesProjet()
     For r = lm + 1 To lm + 5
         ws.Range("B" & r & ":C" & r).Merge
     Next r
-    ' Caractéristiques de la couche molle (1re couche neutralisée du tableau des couches),
+    ' Caractéristiques de la couche molle (dernière couche négligée du tableau des couches),
     ' sous les données géotechniques, lignes 70 à 80, intitulé en B:C, valeur en D :
     '   +0 nom, +1 épaisseur des terrains neutralisés, +2 EM (ou qc), +3 pl*, +4 EM/pl*,
     '   +5 épaisseur D, +6 sol rocheux, +7 nature du sol, +8 type de sol (1 à 3) d'après
@@ -325,6 +325,12 @@ Public Sub CreerDonneesProjet()
     '   H.2.1.1.2 de « Tableaux NF P94-262 ») pour la réaction du sol
     r = LIGNE_COUCHE_MOLLE
     zc = LIGNE_COUCHES & ":$"                 ' (morceau d'adresse des colonnes du tableau)
+    ' Couches négligées (frottement négligé) : terrain neutralisé « Oui » ou catégorie
+    ' « Neutralisé » ; neg = test par ligne, dn = rang de la dernière couche négligée
+    neg = "((($O$" & zc & "O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & "=""Oui"")+($D$" & zc & "D$" & _
+        LIGNE_COUCHES + MAX_COUCHES - 1 & "=""Neutralisé""))>0)"
+    dn = "LOOKUP(2,1/" & neg & ",ROW($O$" & zc & "O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ")-" & _
+        LIGNE_COUCHES - 1 & ")"
     SousTitre ws, r - 1, "Caractéristiques de la couche molle"
     ws.Range("B" & r & ":B" & r + 10).Value = Application.Transpose(Array( _
         "Nom de la couche molle", "Frottement négligé : épaisseur des terrains neutralisés", _
@@ -335,17 +341,18 @@ Public Sub CreerDonneesProjet()
         """Couche molle : résistance de pointe qc"",""Couche molle : module pressiométrique EM"")"
     ws.Range("E" & r & ":E" & r + 10).Value = Application.Transpose(Array("", "m", "MPa", "MPa", "", "m", _
         "", "", "", "", ""))
-    ' 1re couche neutralisée (colonne O = « Oui ») : nom (C), EM (J) ou qc (K), pl* (H)
+    ' Dernière couche négligée (colonne O = « Oui » ou catégorie « Neutralisé ») : nom (C),
+    ' EM (J) ou qc (K), pl* (H)
     ws.Range("D" & r).Formula = "=IFERROR(INDEX($C$" & zc & "C$" & LIGNE_COUCHES + MAX_COUCHES - 1 & _
-        ",MATCH(""Oui"",$O$" & zc & "O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",0))&"""",""-"")"
-    ws.Range("D" & r + 1).Formula = "=SUMIF($O$" & zc & "O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & _
-        ",""Oui"",$G$" & zc & "G$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ")"
+        "," & dn & ")&"""",""-"")"
+    ' frottement négligé : cumul des épaisseurs des couches négligées
+    ws.Range("D" & r + 1).Formula = "=SUMPRODUCT(--" & neg & ",$G$" & zc & "G$" & _
+        LIGNE_COUCHES + MAX_COUCHES - 1 & ")"
     ws.Range("D" & r + 2).Formula = "=IFERROR(INDEX(IF(" & CELLULE_METHODE & "=""Méthode pénétrométrique""," & _
         "$K$" & zc & "K$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",$J$" & zc & "J$" & _
-        LIGNE_COUCHES + MAX_COUCHES - 1 & "),MATCH(""Oui"",$O$" & zc & "O$" & _
-        LIGNE_COUCHES + MAX_COUCHES - 1 & ",0)),"""")"
+        LIGNE_COUCHES + MAX_COUCHES - 1 & ")," & dn & "),"""")"
     ws.Range("D" & r + 3).Formula = "=IFERROR(INDEX($H$" & zc & "H$" & LIGNE_COUCHES + MAX_COUCHES - 1 & _
-        ",MATCH(""Oui"",$O$" & zc & "O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",0)),"""")"
+        "," & dn & "),"""")"
     ws.Range("D" & r + 4).Formula = "=IFERROR(D" & r + 2 & "/D" & r + 3 & ","""")"
     ws.Range("D" & r + 5).Formula = "=D" & r + 1
     Liste ws.Range("D" & r + 6), "Non,Oui"
@@ -1218,48 +1225,13 @@ End Function
 
 ' Profil en long : dans la hauteur du bloc « Caractéristiques de la fondation »
 ' (lignes LIGNE_PIEU à LIGNE_PIEU + 23), à droite du tableau des diamètres (colonne H)
-' Couleur d'un sol pour le profil lithologique : d'après la catégorie (NF P94-262), sinon
-' d'après le nom de la couche (remblai, tourbe, argile, limon, sable, grave, craie,
-' marne, calcaire, roche) ; à défaut, teintes alternées selon le rang i de la couche
-Private Function CouleurSol(cat As String, nom As String, i As Long) As Long
-    Dim t As String
-    t = LCase(nom)
-    If InStr(t, "remblai") > 0 Then
-        CouleurSol = RGB(150, 120, 100)                   ' remblai : brun gris
-    ElseIf InStr(t, "tourbe") > 0 Or InStr(t, "vase") > 0 Then
-        CouleurSol = RGB(110, 85, 60)                     ' tourbe, vase : brun foncé
-    ElseIf Left(cat, 7) = "Argiles" Then
-        CouleurSol = IIf(InStr(t, "limon") > 0 And InStr(t, "argil") = 0, RGB(214, 186, 140), _
-            RGB(190, 150, 110))                           ' limon : beige ; argile : brun clair
-    ElseIf Left(cat, 4) = "Sols" Then
-        CouleurSol = RGB(225, 200, 130)                   ' sols intermédiaires : ocre
-    ElseIf Left(cat, 6) = "Sables" Then
-        CouleurSol = IIf(InStr(t, "grav") > 0 And InStr(t, "sabl") = 0, RGB(235, 175, 90), _
-            RGB(250, 225, 120))                           ' grave : orangé ; sable : jaune
-    ElseIf Left(cat, 6) = "Craies" Then
-        CouleurSol = RGB(240, 240, 225)                   ' craie : blanc cassé
-    ElseIf Left(cat, 6) = "Marnes" Then
-        CouleurSol = RGB(170, 200, 165)                   ' marne : vert gris
-    ElseIf Left(cat, 6) = "Roches" Then
-        CouleurSol = RGB(165, 170, 190)                   ' roche : gris bleu
-    ElseIf InStr(t, "argil") > 0 Then
-        CouleurSol = RGB(190, 150, 110)
-    ElseIf InStr(t, "limon") > 0 Then
-        CouleurSol = RGB(214, 186, 140)
-    ElseIf InStr(t, "sabl") > 0 Then
-        CouleurSol = RGB(250, 225, 120)
-    ElseIf InStr(t, "grav") > 0 Or InStr(t, "galet") > 0 Then
-        CouleurSol = RGB(235, 175, 90)
-    ElseIf InStr(t, "craie") > 0 Then
-        CouleurSol = RGB(240, 240, 225)
-    ElseIf InStr(t, "marn") > 0 Or InStr(t, "calcaire") > 0 Then
-        CouleurSol = RGB(170, 200, 165)
-    ElseIf InStr(t, "roche") > 0 Or InStr(t, "rocher") > 0 Or InStr(t, "grès") > 0 Then
-        CouleurSol = RGB(165, 170, 190)
-    Else
-        CouleurSol = Choose((i Mod 4) + 1, RGB(238, 226, 200), RGB(205, 215, 230), _
-            RGB(220, 235, 210), RGB(240, 215, 215))
-    End If
+' Couleur de la couche de rang i (0 à MAX_COUCHES - 1) pour le profil lithologique :
+' une teinte différente par couche
+Private Function CouleurCouche(i As Long) As Long
+    CouleurCouche = Choose((i Mod 15) + 1, RGB(250, 225, 120), RGB(190, 150, 110), RGB(170, 200, 165), _
+        RGB(165, 185, 220), RGB(235, 175, 90), RGB(214, 186, 140), RGB(200, 170, 210), _
+        RGB(150, 200, 200), RGB(240, 160, 150), RGB(165, 170, 190), RGB(220, 235, 150), _
+        RGB(150, 120, 100), RGB(240, 200, 220), RGB(180, 210, 120), RGB(210, 210, 175))
 End Function
 
 Private Sub SchemaProfil(ws As Worksheet)
@@ -1309,16 +1281,14 @@ Private Sub SchemaProfil(ws As Worksheet)
         ep = SchNum(ws.Range("G" & LIGNE_COUCHES + i).Value)
         If ep > 0 Then
             neutre = (CStr(ws.Range("O" & LIGNE_COUCHES + i).Value) = "Oui")
-            ' Couleur propre à chaque sol (catégorie, sinon nom de la couche) ; terrain
+            ' Couleur propre à chaque couche (rang i) ; terrain
             ' neutralisé : même couleur hachurée de gris
             Set sc = SchRect(ws, "Couche" & i + 1, xg, yG + z * ech, wg, ep * ech, _
-                CouleurSol(CStr(ws.Range("D" & LIGNE_COUCHES + i).Value), _
-                CStr(ws.Range("C" & LIGNE_COUCHES + i).Value), i), RGB(120, 110, 100))
+                CouleurCouche(i), RGB(120, 110, 100))
             If neutre Then
                 sc.Fill.Patterned msoPatternWideUpwardDiagonal
                 sc.Fill.ForeColor.RGB = RGB(130, 130, 130)
-                sc.Fill.BackColor.RGB = CouleurSol(CStr(ws.Range("D" & LIGNE_COUCHES + i).Value), _
-                    CStr(ws.Range("C" & LIGNE_COUCHES + i).Value), i)
+                sc.Fill.BackColor.RGB = CouleurCouche(i)
             End If
             nom = CStr(ws.Range("C" & LIGNE_COUCHES + i).Value)
             If nom = "" Then nom = "Couche " & i + 1

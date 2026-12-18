@@ -40,7 +40,7 @@ Private Const CATEGORIES_RHEO As String = "I - surconsolidé ou très serré," &
 Private Const NATURES_SOL As String = "Tourbe,Argile,Limon,Sable,Grave,Rocher très peu fracturé," & "Rocher normal,Rocher très fracturé,Rocher très altéré"
 Public Const CATEGORIES_SOL As String = "Argiles et limons," & "Sols intermédiaires (sable limoneux / sable argileux / argile sableuse)," & "Sables et graves,Craies,Marnes et calcaires marneux,Roches"
 Public Sub CreerDonneesProjet()
-    Dim ws As Worksheet, r As Long, normes As Variant, lc As Long, lm As Long, lp As Long, zc As String
+    Dim ws As Worksheet, r As Long, normes As Variant, lc As Long, lm As Long, lp As Long, zc As String, neg As String, dn As String
     Dim la As Long, c As String
     Application.ScreenUpdating = False
     Application.EnableEvents = False
@@ -158,14 +158,16 @@ Public Sub CreerDonneesProjet()
     Next r
     r = LIGNE_COUCHE_MOLLE
     zc = LIGNE_COUCHES & ":$"
+    neg = "((($O$" & zc & "O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & "=""Oui"")+($D$" & zc & "D$" & LIGNE_COUCHES + MAX_COUCHES - 1 & "=""Neutralisé""))>0)"
+    dn = "LOOKUP(2,1/" & neg & ",ROW($O$" & zc & "O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ")-" & LIGNE_COUCHES - 1 & ")"
     SousTitre ws, r - 1, "Caractéristiques de la couche molle"
     ws.Range("B" & r & ":B" & r + 10).Value = Application.Transpose(Array( "Nom de la couche molle", "Frottement négligé : épaisseur des terrains neutralisés", "Couche molle : module", "Pression limite pl*", "Rapport EM / pl*", "Couche molle : épaisseur D", "Sol rocheux", "Nature du sol", "Type de sol (1 à 3) d'après EM/pl*", "Catégorie du sol (d'après EM/pl*)", "Coefficient rhéologique " & ChrW(945)))
     ws.Range("B" & r + 2).Formula = "=IF(" & CELLULE_METHODE & "=""Méthode pénétrométrique""," & """Couche molle : résistance de pointe qc"",""Couche molle : module pressiométrique EM"")"
     ws.Range("E" & r & ":E" & r + 10).Value = Application.Transpose(Array("", "m", "MPa", "MPa", "", "m", "", "", "", "", ""))
-    ws.Range("D" & r).Formula = "=IFERROR(INDEX($C$" & zc & "C$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",MATCH(""Oui"",$O$" & zc & "O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",0))&"""",""-"")"
-    ws.Range("D" & r + 1).Formula = "=SUMIF($O$" & zc & "O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",""Oui"",$G$" & zc & "G$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ")"
-    ws.Range("D" & r + 2).Formula = "=IFERROR(INDEX(IF(" & CELLULE_METHODE & "=""Méthode pénétrométrique""," & "$K$" & zc & "K$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",$J$" & zc & "J$" & LIGNE_COUCHES + MAX_COUCHES - 1 & "),MATCH(""Oui"",$O$" & zc & "O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",0)),"""")"
-    ws.Range("D" & r + 3).Formula = "=IFERROR(INDEX($H$" & zc & "H$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",MATCH(""Oui"",$O$" & zc & "O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",0)),"""")"
+    ws.Range("D" & r).Formula = "=IFERROR(INDEX($C$" & zc & "C$" & LIGNE_COUCHES + MAX_COUCHES - 1 & "," & dn & ")&"""",""-"")"
+    ws.Range("D" & r + 1).Formula = "=SUMPRODUCT(--" & neg & ",$G$" & zc & "G$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ")"
+    ws.Range("D" & r + 2).Formula = "=IFERROR(INDEX(IF(" & CELLULE_METHODE & "=""Méthode pénétrométrique""," & "$K$" & zc & "K$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",$J$" & zc & "J$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ")," & dn & "),"""")"
+    ws.Range("D" & r + 3).Formula = "=IFERROR(INDEX($H$" & zc & "H$" & LIGNE_COUCHES + MAX_COUCHES - 1 & "," & dn & "),"""")"
     ws.Range("D" & r + 4).Formula = "=IFERROR(D" & r + 2 & "/D" & r + 3 & ","""")"
     ws.Range("D" & r + 5).Formula = "=D" & r + 1
     Liste ws.Range("D" & r + 6), "Non,Oui"
@@ -730,42 +732,8 @@ End Sub
 Private Function SchHaut(ws As Worksheet, r1 As Long, r2 As Long) As Double
     SchHaut = ws.Rows(r2 + 1).Top - ws.Rows(r1).Top
 End Function
-Private Function CouleurSol(cat As String, nom As String, i As Long) As Long
-    Dim t As String
-    t = LCase(nom)
-    If InStr(t, "remblai") > 0 Then
-        CouleurSol = RGB(150, 120, 100)
-    ElseIf InStr(t, "tourbe") > 0 Or InStr(t, "vase") > 0 Then
-        CouleurSol = RGB(110, 85, 60)
-    ElseIf Left(cat, 7) = "Argiles" Then
-        CouleurSol = IIf(InStr(t, "limon") > 0 And InStr(t, "argil") = 0, RGB(214, 186, 140), RGB(190, 150, 110))
-    ElseIf Left(cat, 4) = "Sols" Then
-        CouleurSol = RGB(225, 200, 130)
-    ElseIf Left(cat, 6) = "Sables" Then
-        CouleurSol = IIf(InStr(t, "grav") > 0 And InStr(t, "sabl") = 0, RGB(235, 175, 90), RGB(250, 225, 120))
-    ElseIf Left(cat, 6) = "Craies" Then
-        CouleurSol = RGB(240, 240, 225)
-    ElseIf Left(cat, 6) = "Marnes" Then
-        CouleurSol = RGB(170, 200, 165)
-    ElseIf Left(cat, 6) = "Roches" Then
-        CouleurSol = RGB(165, 170, 190)
-    ElseIf InStr(t, "argil") > 0 Then
-        CouleurSol = RGB(190, 150, 110)
-    ElseIf InStr(t, "limon") > 0 Then
-        CouleurSol = RGB(214, 186, 140)
-    ElseIf InStr(t, "sabl") > 0 Then
-        CouleurSol = RGB(250, 225, 120)
-    ElseIf InStr(t, "grav") > 0 Or InStr(t, "galet") > 0 Then
-        CouleurSol = RGB(235, 175, 90)
-    ElseIf InStr(t, "craie") > 0 Then
-        CouleurSol = RGB(240, 240, 225)
-    ElseIf InStr(t, "marn") > 0 Or InStr(t, "calcaire") > 0 Then
-        CouleurSol = RGB(170, 200, 165)
-    ElseIf InStr(t, "roche") > 0 Or InStr(t, "rocher") > 0 Or InStr(t, "grès") > 0 Then
-        CouleurSol = RGB(165, 170, 190)
-    Else
-        CouleurSol = Choose((i Mod 4) + 1, RGB(238, 226, 200), RGB(205, 215, 230), RGB(220, 235, 210), RGB(240, 215, 215))
-    End If
+Private Function CouleurCouche(i As Long) As Long
+    CouleurCouche = Choose((i Mod 15) + 1, RGB(250, 225, 120), RGB(190, 150, 110), RGB(170, 200, 165), RGB(165, 185, 220), RGB(235, 175, 90), RGB(214, 186, 140), RGB(200, 170, 210), RGB(150, 200, 200), RGB(240, 160, 150), RGB(165, 170, 190), RGB(220, 235, 150), RGB(150, 120, 100), RGB(240, 200, 220), RGB(180, 210, 120), RGB(210, 210, 175))
 End Function
 Private Sub SchemaProfil(ws As Worksheet)
     Dim x0 As Double, y0 As Double, w As Double, h As Double, xg As Double, wg As Double
@@ -809,11 +777,11 @@ Private Sub SchemaProfil(ws As Worksheet)
         ep = SchNum(ws.Range("G" & LIGNE_COUCHES + i).Value)
         If ep > 0 Then
             neutre = (CStr(ws.Range("O" & LIGNE_COUCHES + i).Value) = "Oui")
-            Set sc = SchRect(ws, "Couche" & i + 1, xg, yG + z * ech, wg, ep * ech, CouleurSol(CStr(ws.Range("D" & LIGNE_COUCHES + i).Value), CStr(ws.Range("C" & LIGNE_COUCHES + i).Value), i), RGB(120, 110, 100))
+            Set sc = SchRect(ws, "Couche" & i + 1, xg, yG + z * ech, wg, ep * ech, CouleurCouche(i), RGB(120, 110, 100))
             If neutre Then
                 sc.Fill.Patterned msoPatternWideUpwardDiagonal
                 sc.Fill.ForeColor.RGB = RGB(130, 130, 130)
-                sc.Fill.BackColor.RGB = CouleurSol(CStr(ws.Range("D" & LIGNE_COUCHES + i).Value), CStr(ws.Range("C" & LIGNE_COUCHES + i).Value), i)
+                sc.Fill.BackColor.RGB = CouleurCouche(i)
             End If
             nom = CStr(ws.Range("C" & LIGNE_COUCHES + i).Value)
             If nom = "" Then nom = "Couche " & i + 1

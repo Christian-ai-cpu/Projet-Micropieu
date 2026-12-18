@@ -123,7 +123,7 @@ Private Sub Construire(activer As Boolean)
     Ligne ws, 21, "Hauteur de la couche porteuse h", Derniere("F"), "m"
     Ligne ws, 22, "Aire de la base de la fondation Ab = " & ChrW(960) & ".B² / 4", "=IF(N(D19)=0,"""",PI()*D19^2/4)", "m²"
     Ligne ws, 23, "Périmètre de la fondation Pe = " & ChrW(960) & ".B", "=IF(N(D19)=0,"""",PI()*D19)", "m"
-    Ligne ws, 24, "Frottement négligé (épaisseur des terrains neutralisés)", "=IF(COUNTIF(OFFSET(" & DONNEES & "$O$" & lc & ",0,0," & nb & "),""Oui"")=0,""Non""," & "SUMIF(OFFSET(" & DONNEES & "$O$" & lc & ",0,0," & nb & "),""Oui""," & "OFFSET(" & DONNEES & "$G$" & lc & ",0,0," & nb & ")))", "m"
+    Ligne ws, 24, "Frottement négligé (épaisseur des terrains neutralisés)", "=IF(N(" & DONNEES & "$D$" & LIGNE_COUCHE_MOLLE + 1 & ")=0,""Non""," & DONNEES & "$D$" & LIGNE_COUCHE_MOLLE + 1 & ")", "m"
     ws.Range("D19:D24").NumberFormat = "0.000"
     etape = "facteurs partiels"
     SousTitre ws, 26, "Facteurs partiels de résistance (NF P94-262)"

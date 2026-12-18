@@ -230,9 +230,8 @@ Private Sub Construire(activer As Boolean)
         "=IF(N(D19)=0,"""",PI()*D19)", "m"
     ' Épaisseur des couches dont le terrain est neutralisé (frottement négligé)
     Ligne ws, 24, "Frottement négligé (épaisseur des terrains neutralisés)", _
-        "=IF(COUNTIF(OFFSET(" & DONNEES & "$O$" & lc & ",0,0," & nb & "),""Oui"")=0,""Non""," & _
-        "SUMIF(OFFSET(" & DONNEES & "$O$" & lc & ",0,0," & nb & "),""Oui""," & _
-        "OFFSET(" & DONNEES & "$G$" & lc & ",0,0," & nb & ")))", "m"
+        "=IF(N(" & DONNEES & "$D$" & LIGNE_COUCHE_MOLLE + 1 & ")=0,""Non""," & DONNEES & "$D$" & _
+        LIGNE_COUCHE_MOLLE + 1 & ")", "m"   ' cumul des épaisseurs des couches négligées (Données)
     ws.Range("D19:D24").NumberFormat = "0.000"
 
     ' --- Facteurs partiels de résistance (NF P94-262) : ELU (tableaux C.2.3.1 et

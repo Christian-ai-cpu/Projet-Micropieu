@@ -348,12 +348,10 @@ Public Sub CreerVerificationStructurelle()
     ' Paliers de fluage et ultime de la courbe de réaction (kN/ml)
     r = r + 1: Ligne ws, r, LIB_PF, _
         "=IFERROR(INDEX(" & DONNEES & "$I$" & LIGNE_COUCHES & ":$I$" & LIGNE_COUCHES + MAX_COUCHES - 1 & _
-        ",MATCH(""Oui""," & DONNEES & "$O$" & LIGNE_COUCHES & ":$O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & _
-        ",0)),"""")", "MPa": vPf = "$D$" & r
+        "," & DerniereNegligee() & "),"""")", "MPa": vPf = "$D$" & r
     r = r + 1: Ligne ws, r, "Pression limite nette pl* de la couche molle (« Données du projet »)", _
         "=IFERROR(INDEX(" & DONNEES & "$H$" & LIGNE_COUCHES & ":$H$" & LIGNE_COUCHES + MAX_COUCHES - 1 & _
-        ",MATCH(""Oui""," & DONNEES & "$O$" & LIGNE_COUCHES & ":$O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & _
-        ",0)),"""")", "MPa": vPl = "$D$" & r
+        "," & DerniereNegligee() & "),"""")", "MPa": vPl = "$D$" & r
     r = r + 1: Ligne ws, r, "=IF(" & pen & ",""Palier de fluage Pf = B.qc / " & ChrW(946) & "1"",""Palier de " & _
         "fluage Pf = pf*.B"")", "=IF(" & pen & ",IF(N(" & vEM & ")>0,1000*" & vB & "*" & vEM & "/" & vB1 & _
         ",""""),IF(N(" & vPf & ")>0,1000*" & vPf & "*" & vB & ",""""))", "kN/ml"
@@ -867,6 +865,17 @@ Erreur:
         " » : " & Err.Description & " (n° " & Err.Number & ")", vbExclamation
     Resume Fin
 End Sub
+
+' Rang de la dernière couche négligée (terrain neutralisé « Oui » ou catégorie
+' « Neutralisé ») du tableau des couches de « Données du projet » : couche molle
+Private Function DerniereNegligee() As String
+    Dim o As String, d As String, l2 As Long
+    l2 = LIGNE_COUCHES + MAX_COUCHES - 1
+    o = DONNEES & "$O$" & LIGNE_COUCHES & ":$O$" & l2
+    d = DONNEES & "$D$" & LIGNE_COUCHES & ":$D$" & l2
+    DerniereNegligee = "LOOKUP(2,1/(((" & o & "=""Oui"")+(" & d & "=""Neutralisé""))>0),ROW(" & o & ")-" & _
+        LIGNE_COUCHES - 1 & ")"
+End Function
 
 ' Une ligne « intitulé (B:C fusionnées) | valeur ou formule (D) | unité (E) » ; un
 ' intitulé commençant par « = » est une formule

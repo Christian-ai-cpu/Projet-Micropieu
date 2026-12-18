@@ -227,8 +227,8 @@ Public Sub CreerVerificationStructurelle()
     If IsNumeric(g0S) And Not IsEmpty(g0S) Then ws.Range("D" & r).Value = g0S
     ws.Range("D" & r).Interior.Color = COUL_SAISIE
     r = r + 1: Ligne ws, r, "=IF(N(" & vG0 & ")>0,IF(" & vDur & "=""Longue durée"",""Module Es = 2 G0 (longue " & "durée)"",""Module Es = 4 G0 (courte durée)""),IF(" & vDur & "=""Longue durée"",""Module Es = Kf " & "(longue durée)"",""Module Es = 2 Kf (courte durée)""))", "=IF(N(" & vG0 & ")>0,IF(" & vDur & "=""Longue durée"",2,4)*" & vG0 & ",IF(" & vKf & "="""","""",IF(" & vDur & "=""Longue durée"",1,2)*" & vKf & "))", "MPa": vEs = "$D$" & r
-    r = r + 1: Ligne ws, r, LIB_PF, "=IFERROR(INDEX(" & DONNEES & "$I$" & LIGNE_COUCHES & ":$I$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",MATCH(""Oui""," & DONNEES & "$O$" & LIGNE_COUCHES & ":$O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",0)),"""")", "MPa": vPf = "$D$" & r
-    r = r + 1: Ligne ws, r, "Pression limite nette pl* de la couche molle (« Données du projet »)", "=IFERROR(INDEX(" & DONNEES & "$H$" & LIGNE_COUCHES & ":$H$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",MATCH(""Oui""," & DONNEES & "$O$" & LIGNE_COUCHES & ":$O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",0)),"""")", "MPa": vPl = "$D$" & r
+    r = r + 1: Ligne ws, r, LIB_PF, "=IFERROR(INDEX(" & DONNEES & "$I$" & LIGNE_COUCHES & ":$I$" & LIGNE_COUCHES + MAX_COUCHES - 1 & "," & DerniereNegligee() & "),"""")", "MPa": vPf = "$D$" & r
+    r = r + 1: Ligne ws, r, "Pression limite nette pl* de la couche molle (« Données du projet »)", "=IFERROR(INDEX(" & DONNEES & "$H$" & LIGNE_COUCHES & ":$H$" & LIGNE_COUCHES + MAX_COUCHES - 1 & "," & DerniereNegligee() & "),"""")", "MPa": vPl = "$D$" & r
     r = r + 1: Ligne ws, r, "=IF(" & pen & ",""Palier de fluage Pf = B.qc / " & ChrW(946) & "1"",""Palier de " & "fluage Pf = pf*.B"")", "=IF(" & pen & ",IF(N(" & vEM & ")>0,1000*" & vB & "*" & vEM & "/" & vB1 & ",""""),IF(N(" & vPf & ")>0,1000*" & vPf & "*" & vB & ",""""))", "kN/ml"
     r = r + 1: Ligne ws, r, "=IF(" & pen & ",""Palier ultime Pu = B.qc / " & ChrW(946) & "2"",""Palier " & "ultime Pu = pl*.B"")", "=IF(" & pen & ",IF(N(" & vEM & ")>0,1000*" & vB & "*" & vEM & "/" & vB2 & ",""""),IF(N(" & vPl & ")>0,1000*" & vPl & "*" & vB & ",""""))", "kN/ml"
     r = r + 1: Ligne ws, r, "Longueur de transfert l0 = (4 EI / Es)^(1/4)", "=IF(OR(" & vEs & "="""",N(" & vEs & ")=0),"""",(4*" & vEI & "/(" & vEs & "*1000))^0.25)", "m": vl0 = "$D$" & r
@@ -594,6 +594,13 @@ Erreur:
     MsgBox "Erreur pendant la création de la feuille « " & NOM_FEUILLE & " », partie « " & etape & " » : " & Err.Description & " (n° " & Err.Number & ")", vbExclamation
     Resume Fin
 End Sub
+Private Function DerniereNegligee() As String
+    Dim o As String, d As String, l2 As Long
+    l2 = LIGNE_COUCHES + MAX_COUCHES - 1
+    o = DONNEES & "$O$" & LIGNE_COUCHES & ":$O$" & l2
+    d = DONNEES & "$D$" & LIGNE_COUCHES & ":$D$" & l2
+    DerniereNegligee = "LOOKUP(2,1/(((" & o & "=""Oui"")+(" & d & "=""Neutralisé""))>0),ROW(" & o & ")-" & LIGNE_COUCHES - 1 & ")"
+End Function
 Private Sub Ligne(ws As Worksheet, r As Long, intitule As String, formule As String, unite As String)
     If Left(intitule, 1) = "=" Then
         ws.Range("B" & r).Formula = intitule
