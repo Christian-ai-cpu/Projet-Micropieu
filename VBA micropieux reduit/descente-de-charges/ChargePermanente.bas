@@ -103,11 +103,6 @@ Public Sub RemplirChargePermanente()
         .Range("I" & r & ":N" & r).Interior.Color = COUL_CALCUL
     End With
     AfficherEtages ActiveSheet
-    With ActiveSheet.Columns("I:J")
-        .AutoFit
-        If .Columns(1).ColumnWidth < 12 Then .Columns(1).ColumnWidth = 12
-        If .Columns(2).ColumnWidth < 12 Then .Columns(2).ColumnWidth = 12
-    End With
     Application.EnableEvents = True
     Application.ScreenUpdating = True
 End Sub
@@ -277,6 +272,7 @@ Public Sub AfficherEtages(ws As Worksheet)
     Dim niveau As Long, rdc As String, terrasse As Boolean, nSS As Long, bloc As String
     Dim typeF As String, r As Long, k As Long, nb As Long, t As String, rFin As Long
     Dim cache As Boolean, numE As Long, revPl As Boolean
+    UniformiserCellules ws
     rFin = LigneMatrice(ws) - 1
     ws.Range(ws.Rows(5), ws.Rows(rFin)).Hidden = False
     terrasse = (CStr(ws.Range("B5").Value) = "Toiture terrasse")
@@ -349,6 +345,10 @@ Public Sub AfficherEtages(ws As Worksheet)
         ws.Columns(9 + k * PAS_MUR).Hidden = False
         ws.Columns(10 + k * PAS_MUR).Hidden = False
     Next k
+End Sub
+Public Sub UniformiserCellules(ws As Worksheet)
+    ws.Cells.ColumnWidth = ws.StandardWidth
+    ws.Cells.RowHeight = ws.StandardHeight
 End Sub
 Public Sub InsererElement()
     Dim ws As Worksheet, r As Long, t As String, tPrec As String

@@ -147,7 +147,7 @@ Public Sub CreerTableauChargesPermanentesComplet()
         .Rows.AutoFit
     End With
     ws.Cells.Font.Name = "CheGuevara Text Sans"   ' police principale de la charte graphique GEOSKILLS
-    AjusterTextes ws                      ' colonnes élargies pour la police de la charte
+    UniformiserCellules ws                ' toutes les cellules à la taille par défaut d'Excel
 
     Application.EnableEvents = True
     Application.ScreenUpdating = True

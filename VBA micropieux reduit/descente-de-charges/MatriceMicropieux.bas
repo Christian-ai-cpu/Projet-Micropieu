@@ -258,7 +258,7 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
     ws.Range("C" & L + 2 & ":E" & L + 3).NumberFormat = "0.00"
     ws.Range(ws.Cells(L + 6, 3), ws.Cells(L + 5 + n, nE)).NumberFormat = "0.00"
     ws.Range("C" & L + 2 & ":E" & L + 3).HorizontalAlignment = xlCenter
-    ws.Rows(r0).RowHeight = 45
+    AfficherEtages ws
     On Error Resume Next
     Application.Run "ActualiserVerificationProfondeur"
     If Not CBool(Application.Run("ReconstructionMatriceEnCours")) Then Application.Run "ActualiserVerificationStructurelle"
