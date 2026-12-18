@@ -369,10 +369,16 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
         MajEpaisseurMur ws, ligne, dc
     ElseIf Left(typeElement, 8) = "Plancher" Then
         MajPlancher ws, ligne, typeElement, dc
+        ' Plancher : gmax = L x (gamma x ep + g'), L = profondeur e (colonne G), ep = h
+        ' (colonne F) ; le revêtement (ligne au-dessus) ajoute g' x e
+        ws.Cells(ligne, 9 + dc).FormulaR1C1 = _
+            "=IF(RC[-7]="""","""",(N(RC[-6])*N(RC[-3])+N(RC[-5]))*N(RC[-2]))"
     ElseIf ChargeRevetement(typeElement) > 0 Then
         ws.Cells(ligne, 3 + dc).ClearContents
         ws.Cells(ligne, 4 + dc).Value = ChargeRevetement(typeElement)
-        ' Charge du revêtement : formule du tableau, b × D (kN/ml)
+        ' Revêtement : G = g' x e (profondeur e, colonne G) ; b, h et n non utilisés
+        ws.Cells(ligne, 9 + dc).FormulaR1C1 = _
+            "=IF(RC[-7]="""","""",N(RC[-5])*N(RC[-2]))"
     ElseIf PoidsVolumique(typeElement) > 0 Then
         ws.Cells(ligne, 3 + dc).Value = PoidsVolumique(typeElement)
         ws.Cells(ligne, 4 + dc).ClearContents
@@ -544,6 +550,15 @@ Public Sub AfficherEtages(ws As Worksheet)
                         .Interior.Pattern = xlNone
                     End If
                 End With
+                ' Planchers et revêtements : profondeur e (portée L de la dalle) à saisir ;
+                ' revêtement : b, h et n non utilisés (cellules blanches)
+                If revPl Then
+                    ws.Cells(r, 7 + k * PAS_MUR).Interior.Color = COUL_SAISIE
+                    If InStr("," & REVETEMENTS & ",", "," & t & ",") > 0 Then
+                        ws.Range(ws.Cells(r, 5 + k * PAS_MUR), ws.Cells(r, 6 + k * PAS_MUR)).Interior.Pattern = xlNone
+                        ws.Cells(r, 8 + k * PAS_MUR).Interior.Pattern = xlNone
+                    End If
+                End If
             Next k
         End If
         If Left(t, 10) = "Sous-total" Then bloc = ""
