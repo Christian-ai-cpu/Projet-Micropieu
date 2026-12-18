@@ -201,7 +201,14 @@ Public Sub RemplirChargePermanente()
         .Range("I" & r & ":N" & r).Interior.Color = COUL_CALCUL
     End With
 
-    AfficherEtages ActiveSheet               ' cellules à la taille par défaut d'Excel, étages affichés
+    AfficherEtages ActiveSheet
+
+    ' Colonnes I (G kN/ml) et J (G kN) ajustées à leur contenu, avec un minimum pour le titre
+    With ActiveSheet.Columns("I:J")
+        .AutoFit
+        If .Columns(1).ColumnWidth < 12 Then .Columns(1).ColumnWidth = 12
+        If .Columns(2).ColumnWidth < 12 Then .Columns(2).ColumnWidth = 12
+    End With
     Application.EnableEvents = True
     Application.ScreenUpdating = True
 End Sub
@@ -452,8 +459,6 @@ Public Sub AfficherEtages(ws As Worksheet)
     Dim typeF As String, r As Long, k As Long, nb As Long, t As String, rFin As Long
     Dim cache As Boolean, numE As Long, revPl As Boolean
 
-    UniformiserCellules ws                   ' toutes les cellules à la taille par défaut d'Excel
-
     ' Blocs repérés par leur titre (lignes insérées admises, voir InsererElement) :
     ' toiture, Étage n, RDC, Sous-sol / Vide sanitaire 1 et 2, ancien vide sanitaire,
     ' soubassement ; chaque bloc finit par sa ligne « Sous-total ».
@@ -544,15 +549,27 @@ Public Sub AfficherEtages(ws As Worksheet)
         ws.Columns(9 + k * PAS_MUR).Hidden = False
         ws.Columns(10 + k * PAS_MUR).Hidden = False
     Next k
+    AjusterCellules ws                       ' colonnes et lignes élargies là où un texte dépasse
 End Sub
 
-' Toutes les cellules de la feuille à la même taille : largeur et hauteur par défaut
-' d'Excel (StandardWidth : 8,43 caractères = 64 pixels ; StandardHeight : 15 points =
-' 20 pixels). Les lignes masquées sont réaffichées : à appeler avant le masquage des
-' étages (début de AfficherEtages).
-Public Sub UniformiserCellules(ws As Worksheet)
-    ws.Cells.ColumnWidth = ws.StandardWidth
-    ws.Cells.RowHeight = ws.StandardHeight
+' Cellules ajustées à leur texte : chaque colonne affichée est élargie si un texte
+' dépasse (jamais rétrécie, 60 caractères au plus), puis chaque ligne affichée prend
+' la hauteur de ses textes renvoyés à la ligne. Appelée à la fin de AfficherEtages.
+Public Sub AjusterCellules(ws As Worksheet)
+    Dim c As Range, ligne As Range, w As Double
+    On Error Resume Next
+    For Each c In ws.UsedRange.Columns
+        If Not c.EntireColumn.Hidden Then
+            w = c.ColumnWidth
+            c.EntireColumn.AutoFit
+            If c.ColumnWidth < w Then c.ColumnWidth = w
+            If c.ColumnWidth > 60 Then c.ColumnWidth = 60
+        End If
+    Next c
+    For Each ligne In ws.UsedRange.Rows
+        If Not ligne.EntireRow.Hidden Then ligne.EntireRow.AutoFit
+    Next ligne
+    On Error GoTo 0
 End Sub
 
 ' Insère une ligne d'élément dans le tableau de descente de charges, au-dessus de la

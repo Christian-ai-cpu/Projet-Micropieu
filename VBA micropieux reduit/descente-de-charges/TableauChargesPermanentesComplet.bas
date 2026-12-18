@@ -79,7 +79,7 @@ Public Sub CreerTableauChargesPermanentesComplet()
         .Rows.AutoFit
     End With
     ws.Cells.Font.Name = "CheGuevara Text Sans"
-    UniformiserCellules ws
+    AjusterTextes ws
     Application.EnableEvents = True
     Application.ScreenUpdating = True
     MsgBox "Tableau des charges permanentes créé.", vbInformation
