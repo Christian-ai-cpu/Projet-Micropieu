@@ -530,6 +530,7 @@ Public Sub AfficherEtages(ws As Worksheet)
         If ws.Range("C" & r).Interior.Color = COUL_CALCUL Then
             For k = 0 To nb - 1
                 With ws.Range(ws.Cells(r, 7 + k * PAS_MUR), ws.Cells(r, 8 + k * PAS_MUR))
+                    .Cells(1, 1).Validation.Delete       ' profondeur e : saisie libre (sauf ci-dessous)
                     If typeF = "Semelle isolée" Or (typeF = "Mixte" And Left(t, 6) = "Poteau") Then
                         .Interior.Color = COUL_SAISIE
                     ElseIf bloc = "B" And typeF = "Semelle filante" Then
@@ -537,6 +538,13 @@ Public Sub AfficherEtages(ws As Worksheet)
                         ' filante et les agglos du soubassement
                         .Cells(1, 1).Interior.Color = RGB(217, 217, 217)
                         .Cells(1, 2).Interior.Pattern = xlNone
+                        ' cellule non modifiable : valeur effacée, toute saisie refusée
+                        .Cells(1, 1).ClearContents
+                        .Cells(1, 1).Validation.Add Type:=xlValidateCustom, AlertStyle:=xlValidAlertStop, _
+                            Formula1:="=FALSE"
+                        .Cells(1, 1).Validation.ErrorTitle = "Profondeur e"
+                        .Cells(1, 1).Validation.ErrorMessage = "Semelle filante : la profondeur e n'est pas " & _
+                            "utilisée et ne peut pas être saisie."
                     ElseIf bloc = "B" Then       ' soubassement : profondeur e (vérification)
                         .Cells(1, 1).Interior.Color = COUL_SAISIE
                         .Cells(1, 2).Interior.Pattern = xlNone
