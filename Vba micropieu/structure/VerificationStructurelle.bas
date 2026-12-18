@@ -274,7 +274,7 @@ Public Sub CreerVerificationStructurelle()
     r = r + 1: Ligne ws, r, "Micropieu le plus long (plus grande profondeur réelle)", "MP" & iMax, ""
     r = r + 1: Ligne ws, r, ChrW(934) & " retenu (vérification de la profondeur)", _
         IIf(cPhi > 0, "=IF(ISNUMBER(" & CALCUL & wc.Cells(ci, cPhi).Address & ")," & CALCUL & _
-        wc.Cells(ci, cPhi).Address & ",N(" & CALCUL & "$D$24))", "=N(" & CALCUL & "$D$24)"), "m": vPhi = "$D$" & r
+        wc.Cells(ci, cPhi).Address & ",N(" & CALCUL & "$D$19))", "=N(" & CALCUL & "$D$19)"), "m": vPhi = "$D$" & r
     r = r + 1: Ligne ws, r, LIB_AUTRE, "", "m": vAut = "$D$" & r
     If IsNumeric(autre) And Not IsEmpty(autre) Then ws.Range("D" & r).Value = autre
     ws.Range("D" & r).Interior.Color = COUL_SAISIE
@@ -364,7 +364,7 @@ Public Sub CreerVerificationStructurelle()
         ")=0),"""",(4*" & vEI & "/(" & vEs & "*1000))^0.25)", "m": vl0 = "$D$" & r
     r = r + 1: Ligne ws, r, ChrW(955) & " = 1 / l0", "=IF(N(" & vl0 & ")<=0,"""",1/" & vl0 & ")", "1/m": vLam = "$D$" & r
     r = r + 1: Ligne ws, r, "Profondeur réelle du micropieu D", IIf(cDr > 0, "=N(" & CALCUL & _
-        wc.Cells(ci, cDr).Address & ")", "=N(" & CALCUL & "$D$25)"), "m": vD = "$D$" & r
+        wc.Cells(ci, cDr).Address & ")", "=N(" & CALCUL & "$D$20)"), "m": vD = "$D$" & r
     r = r + 1: Ligne ws, r, "x = D / l0", "=IF(" & vLam & "="""",""""," & vLam & "*" & vD & ")", "": vx = "$D$" & r
     r = r + 1: Ligne ws, r, "Comportement du micropieu", "=IF(" & vx & "="""",""-"",IF(" & vx & "<=1," & _
         """Rigide (l0 >= D)"",IF(" & vx & ">=3,""Pieu long (D >= 3 l0)"",""Intermédiaire (calcul approché)"")))", ""

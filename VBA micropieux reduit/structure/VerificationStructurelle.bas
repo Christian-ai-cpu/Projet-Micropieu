@@ -192,7 +192,7 @@ Public Sub CreerVerificationStructurelle()
     End With
     r = 4
     r = r + 1: Ligne ws, r, "Micropieu le plus long (plus grande profondeur réelle)", "MP" & iMax, ""
-    r = r + 1: Ligne ws, r, ChrW(934) & " retenu (vérification de la profondeur)", IIf(cPhi > 0, "=IF(ISNUMBER(" & CALCUL & wc.Cells(ci, cPhi).Address & ")," & CALCUL & wc.Cells(ci, cPhi).Address & ",N(" & CALCUL & "$D$24))", "=N(" & CALCUL & "$D$24)"), "m": vPhi = "$D$" & r
+    r = r + 1: Ligne ws, r, ChrW(934) & " retenu (vérification de la profondeur)", IIf(cPhi > 0, "=IF(ISNUMBER(" & CALCUL & wc.Cells(ci, cPhi).Address & ")," & CALCUL & wc.Cells(ci, cPhi).Address & ",N(" & CALCUL & "$D$19))", "=N(" & CALCUL & "$D$19)"), "m": vPhi = "$D$" & r
     r = r + 1: Ligne ws, r, LIB_AUTRE, "", "m": vAut = "$D$" & r
     If IsNumeric(autre) And Not IsEmpty(autre) Then ws.Range("D" & r).Value = autre
     ws.Range("D" & r).Interior.Color = COUL_SAISIE
@@ -233,7 +233,7 @@ Public Sub CreerVerificationStructurelle()
     r = r + 1: Ligne ws, r, "=IF(" & pen & ",""Palier ultime Pu = B.qc / " & ChrW(946) & "2"",""Palier " & "ultime Pu = pl*.B"")", "=IF(" & pen & ",IF(N(" & vEM & ")>0,1000*" & vB & "*" & vEM & "/" & vB2 & ",""""),IF(N(" & vPl & ")>0,1000*" & vPl & "*" & vB & ",""""))", "kN/ml"
     r = r + 1: Ligne ws, r, "Longueur de transfert l0 = (4 EI / Es)^(1/4)", "=IF(OR(" & vEs & "="""",N(" & vEs & ")=0),"""",(4*" & vEI & "/(" & vEs & "*1000))^0.25)", "m": vl0 = "$D$" & r
     r = r + 1: Ligne ws, r, ChrW(955) & " = 1 / l0", "=IF(N(" & vl0 & ")<=0,"""",1/" & vl0 & ")", "1/m": vLam = "$D$" & r
-    r = r + 1: Ligne ws, r, "Profondeur réelle du micropieu D", IIf(cDr > 0, "=N(" & CALCUL & wc.Cells(ci, cDr).Address & ")", "=N(" & CALCUL & "$D$25)"), "m": vD = "$D$" & r
+    r = r + 1: Ligne ws, r, "Profondeur réelle du micropieu D", IIf(cDr > 0, "=N(" & CALCUL & wc.Cells(ci, cDr).Address & ")", "=N(" & CALCUL & "$D$20)"), "m": vD = "$D$" & r
     r = r + 1: Ligne ws, r, "x = D / l0", "=IF(" & vLam & "="""",""""," & vLam & "*" & vD & ")", "": vx = "$D$" & r
     r = r + 1: Ligne ws, r, "Comportement du micropieu", "=IF(" & vx & "="""",""-"",IF(" & vx & "<=1," & """Rigide (l0 >= D)"",IF(" & vx & ">=3,""Pieu long (D >= 3 l0)"",""Intermédiaire (calcul approché)"")))", ""
     r = r + 1: Ligne ws, r, "Micropieu incliné", IIf(cIn > 0, "=IF(" & CALCUL & wc.Cells(ci, cIn).Address & "=""Oui"",""Oui"",""Non"")", "Non"), "": vInc = "$D$" & r
