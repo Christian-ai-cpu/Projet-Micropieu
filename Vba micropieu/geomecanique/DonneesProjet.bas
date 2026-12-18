@@ -1218,12 +1218,57 @@ End Function
 
 ' Profil en long : dans la hauteur du bloc « Caractéristiques de la fondation »
 ' (lignes LIGNE_PIEU à LIGNE_PIEU + 23), à droite du tableau des diamètres (colonne H)
+' Couleur d'un sol pour le profil lithologique : d'après la catégorie (NF P94-262), sinon
+' d'après le nom de la couche (remblai, tourbe, argile, limon, sable, grave, craie,
+' marne, calcaire, roche) ; à défaut, teintes alternées selon le rang i de la couche
+Private Function CouleurSol(cat As String, nom As String, i As Long) As Long
+    Dim t As String
+    t = LCase(nom)
+    If InStr(t, "remblai") > 0 Then
+        CouleurSol = RGB(150, 120, 100)                   ' remblai : brun gris
+    ElseIf InStr(t, "tourbe") > 0 Or InStr(t, "vase") > 0 Then
+        CouleurSol = RGB(110, 85, 60)                     ' tourbe, vase : brun foncé
+    ElseIf Left(cat, 7) = "Argiles" Then
+        CouleurSol = IIf(InStr(t, "limon") > 0 And InStr(t, "argil") = 0, RGB(214, 186, 140), _
+            RGB(190, 150, 110))                           ' limon : beige ; argile : brun clair
+    ElseIf Left(cat, 4) = "Sols" Then
+        CouleurSol = RGB(225, 200, 130)                   ' sols intermédiaires : ocre
+    ElseIf Left(cat, 6) = "Sables" Then
+        CouleurSol = IIf(InStr(t, "grav") > 0 And InStr(t, "sabl") = 0, RGB(235, 175, 90), _
+            RGB(250, 225, 120))                           ' grave : orangé ; sable : jaune
+    ElseIf Left(cat, 6) = "Craies" Then
+        CouleurSol = RGB(240, 240, 225)                   ' craie : blanc cassé
+    ElseIf Left(cat, 6) = "Marnes" Then
+        CouleurSol = RGB(170, 200, 165)                   ' marne : vert gris
+    ElseIf Left(cat, 6) = "Roches" Then
+        CouleurSol = RGB(165, 170, 190)                   ' roche : gris bleu
+    ElseIf InStr(t, "argil") > 0 Then
+        CouleurSol = RGB(190, 150, 110)
+    ElseIf InStr(t, "limon") > 0 Then
+        CouleurSol = RGB(214, 186, 140)
+    ElseIf InStr(t, "sabl") > 0 Then
+        CouleurSol = RGB(250, 225, 120)
+    ElseIf InStr(t, "grav") > 0 Or InStr(t, "galet") > 0 Then
+        CouleurSol = RGB(235, 175, 90)
+    ElseIf InStr(t, "craie") > 0 Then
+        CouleurSol = RGB(240, 240, 225)
+    ElseIf InStr(t, "marn") > 0 Or InStr(t, "calcaire") > 0 Then
+        CouleurSol = RGB(170, 200, 165)
+    ElseIf InStr(t, "roche") > 0 Or InStr(t, "rocher") > 0 Or InStr(t, "grès") > 0 Then
+        CouleurSol = RGB(165, 170, 190)
+    Else
+        CouleurSol = Choose((i Mod 4) + 1, RGB(238, 226, 200), RGB(205, 215, 230), _
+            RGB(220, 235, 210), RGB(240, 215, 215))
+    End If
+End Function
+
 Private Sub SchemaProfil(ws As Worksheet)
     Dim x0 As Double, y0 As Double, w As Double, h As Double, xg As Double, wg As Double
     Dim yG As Double, ech As Double, nb As Long, i As Long, z As Double, ep As Double
     Dim zTot As Double, zMax As Double, zA As Double, zP As Double, reco As Double, zE As Double
     Dim xc As Double, ang As Double, dx As Double, nom As String, neutre As Boolean
     Dim tn As Double, ar As Double, phi As Double, xAxe As Double, yZ As Double, xCote As Double
+    Dim sc As Shape
     x0 = ws.Columns("H").Left + 10
     y0 = ws.Rows(LIGNE_PIEU - 1).Top
     w = 380
@@ -1264,15 +1309,23 @@ Private Sub SchemaProfil(ws As Worksheet)
         ep = SchNum(ws.Range("G" & LIGNE_COUCHES + i).Value)
         If ep > 0 Then
             neutre = (CStr(ws.Range("O" & LIGNE_COUCHES + i).Value) = "Oui")
-            SchRect ws, "Couche" & i + 1, xg, yG + z * ech, wg, ep * ech, _
-                IIf(neutre, RGB(210, 210, 210), IIf(i Mod 2 = 0, RGB(238, 226, 200), RGB(221, 204, 168))), _
-                RGB(160, 140, 110)
+            ' Couleur propre à chaque sol (catégorie, sinon nom de la couche) ; terrain
+            ' neutralisé : même couleur hachurée de gris
+            Set sc = SchRect(ws, "Couche" & i + 1, xg, yG + z * ech, wg, ep * ech, _
+                CouleurSol(CStr(ws.Range("D" & LIGNE_COUCHES + i).Value), _
+                CStr(ws.Range("C" & LIGNE_COUCHES + i).Value), i), RGB(120, 110, 100))
+            If neutre Then
+                sc.Fill.Patterned msoPatternWideUpwardDiagonal
+                sc.Fill.ForeColor.RGB = RGB(130, 130, 130)
+                sc.Fill.BackColor.RGB = CouleurSol(CStr(ws.Range("D" & LIGNE_COUCHES + i).Value), _
+                    CStr(ws.Range("C" & LIGNE_COUCHES + i).Value), i)
+            End If
             nom = CStr(ws.Range("C" & LIGNE_COUCHES + i).Value)
             If nom = "" Then nom = "Couche " & i + 1
             If neutre Then nom = nom & " (neutralisée)"
             ' Nom au milieu de la couche, dans la moitié droite
             If ep * ech >= 10 Then SchTexte ws, "CoucheNom" & i + 1, xg + wg * 0.55, _
-                yG + (z + ep / 2) * ech, wg * 0.45 - 4, nom, 7, False, RGB(80, 60, 30), 1
+                yG + (z + ep / 2) * ech, wg * 0.45 - 4, nom, 7, True, RGB(40, 30, 20), 1
             z = z + ep
             ' Graduation et profondeur exactement au niveau de la limite de couche
             yZ = yG + z * ech
