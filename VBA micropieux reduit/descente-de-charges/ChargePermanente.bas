@@ -8,7 +8,7 @@ Private Const PENTES As String = "18,20,25,30,45"
 Private Const PLANCHERS As String = "Plancher dalle pleine,Plancher à poutrelles,Plancher bois traditionnel"
 Private Const POUTRES As String = "Poutre BA,Poutre bois,Poutre métallique"
 Private Const POTEAUX As String = "Poteau BA,Poteau bois,Poteau métallique"
-Private Const SEMELLES As String = "Semelle BA,Semelle béton non armé,Semelle gros béton," & "Semelle maçonnerie de moellons"
+Private Const SEMELLES As String = "Semelle BA,Semelle filante,Semelle béton non armé,Semelle gros béton," & "Semelle maçonnerie de moellons"
 Private Const REVETEMENTS As String = "Carrelage grès cérame,Dalles épaisses (marbre),Parquet traditionnel,Sols minces"
 Private Const ENDUIT_ISOLANT As Double = 0.2
 Private Const SUFFIXE_MUR As String = " + enduit et isolant"
@@ -184,7 +184,7 @@ Public Function PoidsVolumique(typeElement As String) As Double
     Select Case typeElement
         Case "Poutre BA", "Poteau BA":                 PoidsVolumique = 25
         Case "Plancher dalle pleine", "Plancher à poutrelles": PoidsVolumique = 25
-        Case "Semelle BA":                             PoidsVolumique = 25
+        Case "Semelle BA", "Semelle filante":          PoidsVolumique = 25
         Case "Semelle béton non armé":                 PoidsVolumique = 24
         Case "Semelle gros béton":                     PoidsVolumique = 22
         Case "Semelle maçonnerie de moellons":         PoidsVolumique = 23
@@ -321,7 +321,13 @@ Public Sub AfficherEtages(ws As Worksheet)
             If bloc = "S1" And nSS < 2 Then cache = True
         End If
         If t = LIGNE_POIDS_TOITURE And terrasse Then cache = True
-        If typeF = "Semelle filante" And (Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or Left(t, 7) = "Semelle") Then cache = True
+        If (typeF = "Semelle filante" And t = "Semelle BA") Or (typeF <> "Semelle filante" And t = "Semelle filante") Then
+            For k = 0 To nb - 1
+                If CStr(ws.Cells(r, 2 + k * PAS_MUR).Value) = t Then ws.Cells(r, 2 + k * PAS_MUR).Value = IIf(t = "Semelle BA", "Semelle filante", "Semelle BA")
+            Next k
+            t = CStr(ws.Range("B" & r).Value)
+        End If
+        If typeF = "Semelle filante" And (Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau") Then cache = True
         If cache Then ws.Rows(r).Hidden = True
         If ws.Range("C" & r).Interior.Color = COUL_CALCUL Then
             For k = 0 To nb - 1
