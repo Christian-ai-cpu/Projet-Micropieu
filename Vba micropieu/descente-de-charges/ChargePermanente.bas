@@ -532,6 +532,11 @@ Public Sub AfficherEtages(ws As Worksheet)
                 With ws.Range(ws.Cells(r, 7 + k * PAS_MUR), ws.Cells(r, 8 + k * PAS_MUR))
                     If typeF = "Semelle isolée" Or (typeF = "Mixte" And Left(t, 6) = "Poteau") Then
                         .Interior.Color = COUL_SAISIE
+                    ElseIf bloc = "B" And typeF = "Semelle filante" Then
+                        ' semelle filante : profondeur e grisée (non utilisée) pour la semelle
+                        ' filante et les agglos du soubassement
+                        .Cells(1, 1).Interior.Color = RGB(217, 217, 217)
+                        .Cells(1, 2).Interior.Pattern = xlNone
                     ElseIf bloc = "B" Then       ' soubassement : profondeur e (vérification)
                         .Cells(1, 1).Interior.Color = COUL_SAISIE
                         .Cells(1, 2).Interior.Pattern = xlNone

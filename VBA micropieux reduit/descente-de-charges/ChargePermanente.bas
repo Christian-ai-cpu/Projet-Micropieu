@@ -334,6 +334,9 @@ Public Sub AfficherEtages(ws As Worksheet)
                 With ws.Range(ws.Cells(r, 7 + k * PAS_MUR), ws.Cells(r, 8 + k * PAS_MUR))
                     If typeF = "Semelle isolée" Or (typeF = "Mixte" And Left(t, 6) = "Poteau") Then
                         .Interior.Color = COUL_SAISIE
+                    ElseIf bloc = "B" And typeF = "Semelle filante" Then
+                        .Cells(1, 1).Interior.Color = RGB(217, 217, 217)
+                        .Cells(1, 2).Interior.Pattern = xlNone
                     ElseIf bloc = "B" Then
                         .Cells(1, 1).Interior.Color = COUL_SAISIE
                         .Cells(1, 2).Interior.Pattern = xlNone
