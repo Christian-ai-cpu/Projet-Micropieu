@@ -190,15 +190,16 @@ Public Sub CreerDonneesProjet()
         .Validation.ErrorMessage = "Entrer un nombre de couches entre 1 et " & MAX_COUCHES & "."
         .HorizontalAlignment = xlCenter
     End With
-    ws.Range("B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES - 1).Value = Array("N° de couche", "Nom de couche", "Catégorie de sol (NF P94-262)", "Courbe de frottement", "Prof. bas", "Épaisseur (m)", "Pression limite pl* (MPa)", "Pression de fluage pf* (MPa)", "Module pressiométrique EM (MPa)", "Résistance de pointe qc (MPa)", "Poids volumique " & ChrW(947) & " (kN/m3)", "Cohésion c' (kPa)", "Angle de frottement " & ChrW(966) & "' (°)", "Terrain neutralisé", "Prise comme couche d'ancrage")
+    ws.Range("B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES - 1).Value = Array("N° de couche", "Nom de couche", "Catégorie de sol (NF P94-262)", "Courbe fsol (NF P94-262)", "Prof. bas", "Épaisseur (m)", "Pression limite pl* (MPa)", "Pression de fluage pf* (MPa)", "Module pressiométrique EM (MPa)", "Résistance de pointe qc (MPa)", "Poids volumique " & ChrW(947) & " (kN/m3)", "Cohésion c' (kPa)", "Angle de frottement " & ChrW(966) & "' (°)", "Terrain neutralisé", "Prise comme couche d'ancrage")
     ws.Range("F" & LIGNE_COUCHES - 1).Formula = "=""Prof. bas (""&$E$35&"")"""
     For r = LIGNE_COUCHES To LIGNE_COUCHES + MAX_COUCHES - 1
         ws.Range("B" & r).Value = r - LIGNE_COUCHES + 1
         ws.Range("C" & r).Validation.Delete
         Liste ws.Range("D" & r), CATEGORIES_SOL & ",Neutralisé"
         ws.Range("D" & r).ClearContents
-        ListeLibre ws.Range("E" & r), "Q1,Q2,Q3,Q4,Q5,Q6,Q7,Q8", "Courbe de frottement"
-        ws.Range("E" & r).ClearContents
+        ws.Range("E" & r).Validation.Delete
+        ws.Range("E" & r).Formula = FormuleCourbe("D" & r)
+        ws.Range("E" & r).Interior.Color = COUL_CALCUL
         If r = LIGNE_COUCHES Then
             ws.Range("G" & r).Formula = "=IF(F" & r & "="""","""",ABS(F" & r & "))"
         Else
@@ -580,6 +581,11 @@ Private Sub ListeLibre(c As Range, choix As String, titre As String)
         .ShowInput = True
     End With
 End Sub
+Private Function FormuleCourbe(sol As String) As String
+    Dim r6 As String
+    r6 = "MATCH(" & sol & ",{""" & Replace(CATEGORIES_SOL, ",", """,""") & """},0)"
+    FormuleCourbe = "=IFERROR(IF(" & CELLULE_METHODE & "=""Méthode pénétrométrique""," & "IFERROR(INDEX(NF_G_5_2_2,1," & r6 & "),CHOOSE(" & r6 & ",""Q1"",""Q2"",""Q3"",""Q2"",""Q2"",""Q2""))," & "IFERROR(INDEX(NF_F_5_2_2,1,CHOOSE(" & r6 & ",1,1,2,3,4,5)),CHOOSE(" & r6 & ",""Q1"",""Q1"",""Q2"",""Q3"",""Q4"",""Q5""))),"""")"
+End Function
 Private Sub SousTitre(ws As Worksheet, ligne As Long, texte As String)
     With ws.Range("B" & ligne)
         .Value = UCase(texte)

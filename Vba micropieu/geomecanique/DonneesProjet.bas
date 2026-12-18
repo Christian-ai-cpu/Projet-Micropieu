@@ -29,7 +29,7 @@ Private Const COUL_CALCUL As Long = 15590349       ' RGB(205, 227, 237) : Bleu O
 '               nappe ; intitulé sur B:C, valeur en D, unité en E)
 '   B37 à P54 : Données géotechniques : nombre de couches (C38, 1 à 15) et tableau
 '               des couches de sol (seules les lignes jusqu'à ce nombre sont affichées) :
-'               N°, nom, catégorie, courbe de frottement (Q1 à Q8), prof. bas, épaisseur,
+'               N°, nom, catégorie, courbe fsol (tableau F.5.2.2 ou G.5.2.2), prof. bas, épaisseur,
 '               pl*, pf*, EM, qc, gamma, c', phi', terrain neutralisé, couche d'ancrage ;
 '               pl*, pf* et EM masqués en méthode pénétrométrique, qc masqué en
 '               méthode pressiométrique (AfficherMethode)
@@ -390,9 +390,9 @@ Public Sub CreerDonneesProjet()
     End With
     ' Ordre : identification, géométrie, essais (pl*, EM, qc), paramètres de sol
     ' (gamma, c', phi'), puis en dernières colonnes terrain neutralisé et ancrage
-    ' Courbe de frottement (Q1 à Q8) après la catégorie ; pression de fluage pf* après pl*
+    ' Courbe fsol (tableaux F.5.2.2 / G.5.2.2) après la catégorie ; pression de fluage pf* après pl*
     ws.Range("B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES - 1).Value = Array("N° de couche", _
-        "Nom de couche", "Catégorie de sol (NF P94-262)", "Courbe de frottement", "Prof. bas", _
+        "Nom de couche", "Catégorie de sol (NF P94-262)", "Courbe fsol (NF P94-262)", "Prof. bas", _
         "Épaisseur (m)", "Pression limite pl* (MPa)", "Pression de fluage pf* (MPa)", _
         "Module pressiométrique EM (MPa)", "Résistance de pointe qc (MPa)", "Poids volumique " & ChrW(947) & " (kN/m3)", _
         "Cohésion c' (kPa)", "Angle de frottement " & ChrW(966) & "' (°)", _
@@ -405,9 +405,13 @@ Public Sub CreerDonneesProjet()
         ' catégorie : celles de la norme, ou « Neutralisé » (terrain neutralisé)
         Liste ws.Range("D" & r), CATEGORIES_SOL & ",Neutralisé"
         ws.Range("D" & r).ClearContents      ' catégorie à choisir
-        ' courbe de frottement (NF P94-262, annexe F) : liste, autre valeur admise
-        ListeLibre ws.Range("E" & r), "Q1,Q2,Q3,Q4,Q5,Q6,Q7,Q8", "Courbe de frottement"
-        ws.Range("E" & r).ClearContents
+        ' courbe de frottement fsol d'après la catégorie de sol, comme dans « Calcul
+        ' Portance » : 1re ligne du tableau F.5.2.2 (méthode pressiométrique, 5 colonnes de
+        ' sols) ou G.5.2.2 (méthode pénétrométrique, 6 colonnes), plages NF_F_5_2_2 et
+        ' NF_G_5_2_2 de « Tableaux NF P94-262 » ; à défaut, valeurs de ces tableaux
+        ws.Range("E" & r).Validation.Delete
+        ws.Range("E" & r).Formula = FormuleCourbe("D" & r)
+        ws.Range("E" & r).Interior.Color = COUL_CALCUL
         ' Épaisseur = différence entre la base de la couche et celle de la couche
         ' au-dessus (TN pour la première couche)
         If r = LIGNE_COUCHES Then
@@ -1008,6 +1012,18 @@ Private Sub ListeLibre(c As Range, choix As String, titre As String)
         .ShowInput = True
     End With
 End Sub
+
+' Courbe fsol (Q1 à Q5) de la catégorie de sol de la cellule sol : tableau F.5.2.2
+' (pressiomètre : catégories 1 et 2 -> colonne 1, puis 2 à 5) ou G.5.2.2 (pénétromètre :
+' colonne = rang de la catégorie) ; vide si la catégorie est vide ou « Neutralisé »
+Private Function FormuleCourbe(sol As String) As String
+    Dim r6 As String
+    r6 = "MATCH(" & sol & ",{""" & Replace(CATEGORIES_SOL, ",", """,""") & """},0)"
+    FormuleCourbe = "=IFERROR(IF(" & CELLULE_METHODE & "=""Méthode pénétrométrique""," & _
+        "IFERROR(INDEX(NF_G_5_2_2,1," & r6 & "),CHOOSE(" & r6 & ",""Q1"",""Q2"",""Q3"",""Q2"",""Q2"",""Q2""))," & _
+        "IFERROR(INDEX(NF_F_5_2_2,1,CHOOSE(" & r6 & ",1,1,2,3,4,5)),CHOOSE(" & r6 & _
+        ",""Q1"",""Q1"",""Q2"",""Q3"",""Q4"",""Q5""))),"""")"
+End Function
 
 Private Sub SousTitre(ws As Worksheet, ligne As Long, texte As String)
     ' Titres secondaires en majuscules, vert émeraude (titres principaux en bleu nuit)
