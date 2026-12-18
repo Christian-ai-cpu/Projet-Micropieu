@@ -50,6 +50,7 @@ Public Sub CreerVerificationStructurelle()
     Dim vEx As String, vPas As String, pasZ As Variant, hF As Variant, nbC As Long, rA As Long
     Dim vDur As String
     Dim vBut As String, rV As Long, calcY As Boolean, v As Variant
+    Dim rSem As Long, rSem2 As Long
     Dim lMat As Long, t As String, pfS As Variant, g0S As Variant, vB1 As String, vB2 As String
     Dim vPl As String, vPf As String, vG0 As String
     Dim libre As Variant, cTal As Long, fH0 As String, fM0 As String
@@ -152,9 +153,12 @@ Public Sub CreerVerificationStructurelle()
                     t = CStr(wd.Range("B" & i).Value)
                     If Left(t, 18) = "Agglos béton plein" And rS = 0 Then rS = i
                     If rPo = 0 And t <> "" And Left(t, 6) <> "Poteau" And Left(t, 7) <> "Semelle" Then rPo = i
+                    If (t = "Semelle BA" Or t = "Semelle filante") And rSem = 0 Then rSem = i
+                    If Left(t, 7) = "Semelle" And rSem2 = 0 Then rSem2 = i
                     i = i + 1
                 Loop
                 If rS = 0 Then rS = rPo
+                If rSem = 0 Then rSem = rSem2
                 Exit For
             End If
         Next r
@@ -268,20 +272,20 @@ Public Sub CreerVerificationStructurelle()
     If nbC > MAX_COUCHES Then nbC = MAX_COUCHES
     rA = rF + 3
     With ws.Range("A" & rA)
-        .Value = "BUTÉE DES TERRES SUR L'ANCRAGE (AGGLOS BÉTON PLEIN + PROFONDEUR DE FONDATION) - " & "MICROPIEU MP" & iMax
+        .Value = "BUTÉE DES TERRES SUR L'ANCRAGE (SEMELLE + AGGLOS BÉTON PLEIN) - " & "MICROPIEU MP" & iMax
         .Font.Bold = True
         .Font.Size = 14
         .Font.Color = COUL_TITRE
     End With
     ws.Range("B" & rA + 1 & ":E" & rA + 1).Value = Array("Hauteur des agglos béton plein (soubassement)", "ha", "", "m")
-    ws.Range("B" & rA + 2 & ":E" & rA + 2).Value = Array("Profondeur de fondation (descente de charges)", "Df", "", "m")
+    ws.Range("B" & rA + 2 & ":E" & rA + 2).Value = Array("Hauteur de la semelle (BA ou filante, soubassement)", "hs", "", "m")
     ws.Range("B" & rA + 3 & ":E" & rA + 3).Value = Array("Hauteur de l'ancrage", "h", "", "m")
     ws.Range("D" & rA + 1).Formula = IIf(rS > 0, "=N(" & dn & "$F$" & rS & ")", "=0")
-    ws.Range("D" & rA + 2).Formula = IIf(rS > 0, "=N(" & dn & "$G$" & rS & ")", "=0")
+    ws.Range("D" & rA + 2).Formula = IIf(rSem > 0, "=N(" & dn & "$F$" & rSem & ")", "=0")
     ws.Range("D" & rA + 3).Formula = "=D" & rA + 1 & "+D" & rA + 2
     Commentaire ws.Range("C" & rA + 1), "Descente de charges, soubassement : hauteur h (colonne F) de la ligne " & "Agglos béton plein (à défaut, 1er mur du soubassement)"
-    Commentaire ws.Range("C" & rA + 2), "Descente de charges, soubassement : profondeur e (colonne G) de la ligne " & "Agglos béton plein (profondeur de fondation)"
-    Commentaire ws.Range("C" & rA + 3), "h = ha + Df : hauteur de terrain en contact avec l'ancrage, " & "répartie sur les couches de « Données du projet » à partir du TN"
+    Commentaire ws.Range("C" & rA + 2), "Descente de charges, soubassement : hauteur h (colonne F) de la ligne " & "Semelle BA ou Semelle filante"
+    Commentaire ws.Range("C" & rA + 3), "h = hs + ha : hauteur de terrain en contact avec l'ancrage, " & "répartie sur les couches de « Données du projet » à partir du TN"
     With ws.Range("B" & rA + 1 & ":E" & rA + 3)
         .Borders.LineStyle = xlContinuous
         .VerticalAlignment = xlCenter
