@@ -23,7 +23,7 @@ Private Const COUL_ALERTE As Long = 192            ' RGB(192, 0, 0) : messages �
 '         l0 = (4 EI / Es)^(1/4), lambda,
 '         profondeur réelle D, x = D / l0, inclinaison et angle
 '   dessous : butée des terres sur l'ancrage (h selon le type de fondation : h semelle +
-'         h agglos, e poteau + h semelle, ou e poteau + h agglos, soubassement,
+'         h agglos (filante), ou e poteau + h semelle (isolée, mixte), soubassement,
 '         réparti sur les couches de « Données du projet ») : K0 = (1 + sin phi')/(1 - sin phi'),
 '         sigma h = K0 sigma v + 2 c' racine(K0), Bp,i = (sigma h haut + bas) / 2 hi ;
 '         efforts en tête de la descente de charges (Nc, H0 = Nc sin(alpha) + H talus,
@@ -407,7 +407,7 @@ Public Sub CreerVerificationStructurelle()
     ' --- Butée des terres sur l'ancrage (semelle + mur du soubassement) ---
     '   hauteur de l'ancrage selon le type de fondation (M1 de la descente de charges) :
     '   semelle filante : h semelle + h agglos ; semelle isolée : e poteau + h semelle ;
-    '   mixte : e poteau + h agglos (lignes du soubassement) ;
+    '   mixte : e poteau + h semelle (lignes du soubassement) ;
     '   la hauteur h est répartie sur les couches du tableau de « Données du projet »
     '   (épaisseurs depuis le TN) : couche i entre zh = min(z haut ; h) et zb = min(z bas ; h) ;
     '   coefficient de poussée : K0 = (1 + sin phi') / (1 - sin phi') ;
@@ -429,7 +429,7 @@ Public Sub CreerVerificationStructurelle()
     ' Selon le type de fondation de la descente de charges (M1) :
     '   semelle filante : h = h de la semelle + h des agglos du soubassement ;
     '   semelle isolée  : h = e du poteau du soubassement + h de la semelle ;
-    '   mixte           : h = e du poteau du soubassement + h des agglos du soubassement
+    '   mixte           : h = e du poteau du soubassement + h de la semelle
     tf = dn & "$M$1"
     ws.Range("E" & rA + 1 & ":E" & rA + 3).Value = Application.Transpose(Array("m", "m", "m"))
     ws.Range("B" & rA + 1).Formula = "=IF(" & tf & "=""Semelle filante"",""Hauteur h de la semelle " & _
@@ -438,18 +438,18 @@ Public Sub CreerVerificationStructurelle()
     ws.Range("D" & rA + 1).Formula = "=IF(" & tf & "=""Semelle filante""," & _
         IIf(rSem > 0, "N(" & dn & "$F$" & rSem & ")", "0") & "," & _
         IIf(rPot > 0, "N(" & dn & "$G$" & rPot & ")", "0") & ")"
-    ws.Range("B" & rA + 2).Formula = "=IF(" & tf & "=""Semelle isolée"",""Hauteur h de la semelle " & _
-        "(soubassement)"",""Hauteur h des agglos béton plein (soubassement)"")"
-    ws.Range("C" & rA + 2).Formula = "=IF(" & tf & "=""Semelle isolée"",""hs"",""ha"")"
-    ws.Range("D" & rA + 2).Formula = "=IF(" & tf & "=""Semelle isolée""," & _
-        IIf(rSem > 0, "N(" & dn & "$F$" & rSem & ")", "0") & "," & _
-        IIf(rS > 0, "N(" & dn & "$F$" & rS & ")", "0") & ")"
+    ws.Range("B" & rA + 2).Formula = "=IF(" & tf & "=""Semelle filante"",""Hauteur h des agglos béton " & _
+        "plein (soubassement)"",""Hauteur h de la semelle (soubassement)"")"
+    ws.Range("C" & rA + 2).Formula = "=IF(" & tf & "=""Semelle filante"",""ha"",""hs"")"
+    ws.Range("D" & rA + 2).Formula = "=IF(" & tf & "=""Semelle filante""," & _
+        IIf(rS > 0, "N(" & dn & "$F$" & rS & ")", "0") & "," & _
+        IIf(rSem > 0, "N(" & dn & "$F$" & rSem & ")", "0") & ")"
     ws.Range("B" & rA + 3 & ":C" & rA + 3).Value = Array("Hauteur de l'ancrage", "h")
     ws.Range("D" & rA + 3).Formula = "=D" & rA + 1 & "+D" & rA + 2
     Commentaire ws.Range("C" & rA + 1), "Descente de charges, soubassement : semelle filante : hauteur h " & _
         "(colonne F) de la semelle ; semelle isolée ou mixte : hauteur e (colonne G) du poteau"
-    Commentaire ws.Range("C" & rA + 2), "Descente de charges, soubassement : semelle isolée : hauteur h " & _
-        "(colonne F) de la semelle ; semelle filante ou mixte : hauteur h (colonne F) des agglos béton plein"
+    Commentaire ws.Range("C" & rA + 2), "Descente de charges, soubassement : semelle filante : hauteur h " & _
+        "(colonne F) des agglos béton plein ; semelle isolée ou mixte : hauteur h (colonne F) de la semelle"
     Commentaire ws.Range("C" & rA + 3), "h : hauteur de terrain en contact avec l'ancrage, " & _
         "répartie sur les couches de « Données du projet » à partir du TN"
     With ws.Range("B" & rA + 1 & ":E" & rA + 3)
