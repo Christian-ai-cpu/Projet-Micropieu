@@ -266,7 +266,7 @@ Private Sub Construire(activer As Boolean)
     etape = "frottement par couche"
     r = 37
     SousTitre ws, r, "Frottement axial unitaire et résistance par couche"
-    ws.Range("B" & r).Formula = "=""Frottement axial unitaire et résistance par couche (""&LOWER($D$5)&"")""
+    ws.Range("B" & r).Formula = "=UPPER(""Frottement axial unitaire et résistance par couche (""&$D$5&"")"")"
     ws.Range("B" & r + 1 & ":Q" & r + 1).Value = Array("N°", "Nom de couche", "Catégorie de sol", _
         "Profondeur (m/TN)", "hi (m)", "pl*,i (MPa)", "Courbe fsol", ChrW(945) & "pieu-sol", _
         "fsol,i (kPa)", ChrW(945) & "pieu-sol x fsol,i (kPa)", "qs,max (kPa)", "qs = min (kPa)", _
@@ -529,8 +529,8 @@ Private Sub Construire(activer As Boolean)
             ws.Range(ws.Cells(LIGNE_PROFIL, 2 + kd * BLOC_PROFIL), ws.Cells(lt, 25 + kd * BLOC_PROFIL)).Replace _
                 What:="$G$" & LIGNE_PIEU + 9, Replacement:="$G$" & LIGNE_PIEU + 9 + kd, _
                 LookAt:=xlPart, MatchCase:=False
-            ws.Cells(LIGNE_PROFIL - 3, 2 + kd * BLOC_PROFIL).Value = "Capacité portante des micropieux " & _
-                "en fonction de la profondeur (par pas de calcul, valeurs cumulées) - diamètre B" & kd
+            ws.Cells(LIGNE_PROFIL - 3, 2 + kd * BLOC_PROFIL).Value = UCase("Capacité portante des micropieux " & _
+                "en fonction de la profondeur (par pas de calcul, valeurs cumulées) - diamètre B" & kd)
             ws.Range(ws.Columns(2 + kd * BLOC_PROFIL), ws.Columns(25 + kd * BLOC_PROFIL)).ColumnWidth = 12
         End If
     Next kd
@@ -1715,11 +1715,11 @@ End Sub
 ' Sous-titre en gras, souligné, en colonne B
 Private Sub SousTitre(ws As Worksheet, r As Long, texte As String, Optional col As String = "B")
     With ws.Range(col & r)
-        .Value = texte
+        .Value = UCase(texte)                ' titres secondaires en majuscules, vert émeraude
         .Font.Bold = True
         .Font.Underline = xlUnderlineStyleSingle
         .Font.Size = 14
-        .Font.Color = COUL_TITRE
+        .Font.Color = 6919680                ' RGB(0, 150, 105)
     End With
 End Sub
 

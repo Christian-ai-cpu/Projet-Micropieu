@@ -116,9 +116,9 @@ Public Sub VerificationMandel()
     eA = "N(" & DONNEES & "$D$" & a + 6 & ")"
     rc = "N(" & DONNEES & "$D$" & a + 13 & ")"
     pen = "(" & DONNEES & CELLULE_METHODE & "=""Méthode pénétrométrique"")"
-    emq = "N(" & DONNEES & "$D$" & lm + 1 & ")"
-    alp = "N(" & DONNEES & "$D$" & lm + 6 & ")"
-    nat = DONNEES & "$D$" & lm + 5
+    emq = "N(" & DONNEES & "$D$" & lm + 2 & ")"
+    alp = "N(" & DONNEES & "$D$" & lm + 10 & ")"
+    nat = DONNEES & "$D$" & lm + 7
     bet = "IF(OR(" & nat & "=""Tourbe""," & nat & "=""Argile""),12,IF(" & nat & "=""Limon"",7.5,4.5))"
     b0 = "IF(N(" & DONNEES & "$D$" & lp + 22 & ")>0,N(" & DONNEES & "$D$" & lp + 22 & "),0.6)"
     sol = DONNEES & "$D$" & lp + 21

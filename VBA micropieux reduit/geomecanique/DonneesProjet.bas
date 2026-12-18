@@ -14,10 +14,10 @@ Public Const LIGNE_COUCHE_MOLLE As Long = 57
 Public Const CELLULE_NB_COUCHES As String = "C38"
 Public Const LIGNE_COUCHES As Long = 40
 Public Const MAX_COUCHES As Long = 15
-Public Const LIGNE_PIEU As Long = 65
+Public Const LIGNE_PIEU As Long = 70
 Public Const NB_DIAMETRES As Long = 4
 Private Const ABREVIATIONS As String = "M1|M2|PIGU, MIGU|PIRS, MIRS"
-Public Const LIGNE_ACIER As Long = 102
+Public Const LIGNE_ACIER As Long = 107
 Private Const TYPES_ARMATURE As String = "Tube N80,Barre HA,Barre GEWI"
 Private Const TUBES As String = "Ø60.3 x 5 mm,Ø60.3 x 5.5 mm,Ø73 x 5.5 mm,Ø73 x 7.5 mm,Ø73 x 10 mm," & "Ø88.9 x 6.5 mm,Ø88.9 x 8 mm,Ø88.9 x 9 mm,Ø88.9 x 9.5 mm,Ø88.9 x 11.5 mm,Ø101.6 x 9 mm," & "Ø101.6 x 12.5 mm,Ø114.3 x 7 mm,Ø114.3 x 9 mm,Ø114.3 x 12 mm,Ø127 x 8 mm,Ø127 x 9 mm," & "Ø127 x 12 mm,Ø139.7 x 8 mm,Ø139.7 x 9 mm,Ø139.7 x 10.5 mm,Ø139.7 x 12 mm,Ø152.4 x 9 mm," & "Ø168.3 x 10 mm,Ø168.3 x 11.5 mm,Ø177.8 x 10.4 mm,Ø177.8 x 12.5 mm,Ø193.7 x 12.7 mm," & "Ø219 x 8 mm,Ø244 x 10 mm,Ø273 x 9.5 mm"
 Private Const BARRES As String = "Barre HA B400 Ø20,Barre HA B400 Ø25,Barre HA B400 Ø32," & "Barre HA B400 Ø40,Barre HA B500 Ø20,Barre HA B500 Ø25,Barre HA B500 Ø32,Barre HA B500 Ø40"
@@ -37,7 +37,7 @@ Private Const CATEGORIES_RHEO As String = "I - surconsolidé ou très serré," &
 Private Const NATURES_SOL As String = "Tourbe,Argile,Limon,Sable,Grave,Rocher très peu fracturé," & "Rocher normal,Rocher très fracturé,Rocher très altéré"
 Public Const CATEGORIES_SOL As String = "Argiles et limons," & "Sols intermédiaires (sable limoneux / sable argileux / argile sableuse)," & "Sables et graves,Craies,Marnes et calcaires marneux,Roches"
 Public Sub CreerDonneesProjet()
-    Dim ws As Worksheet, r As Long, normes As Variant, lc As Long, lm As Long, lp As Long
+    Dim ws As Worksheet, r As Long, normes As Variant, lc As Long, lm As Long, lp As Long, zc As String
     Dim la As Long, c As String
     Application.ScreenUpdating = False
     Application.EnableEvents = False
@@ -154,32 +154,28 @@ Public Sub CreerDonneesProjet()
         ws.Range("B" & r & ":C" & r).Merge
     Next r
     r = LIGNE_COUCHE_MOLLE
+    zc = LIGNE_COUCHES & ":$"
     SousTitre ws, r - 1, "Caractéristiques de la couche molle"
-    ws.Range("B" & r & ":B" & r + 6).Value = Application.Transpose(Array( "Frottement négligé : épaisseur des terrains neutralisés", "Couche molle (terrain neutralisé) : module", "Couche molle : épaisseur D", "Sol rocheux", "Catégorie du sol (d'après EM/pl*)", "Nature du sol", "Coefficient rhéologique " & ChrW(945)))
-    ws.Range("B" & r + 1).Formula = "=IF(" & CELLULE_METHODE & "=""Méthode pénétrométrique""," & """Couche molle (terrain neutralisé) : résistance de pointe qc""," & """Couche molle (terrain neutralisé) : module pressiométrique EM"")"
-    ws.Range("E" & r & ":E" & r + 6).Value = Application.Transpose(Array("m", "MPa", "m", "", "", "", ""))
-    ws.Range("D" & r).Formula = "=SUMIF($O$" & LIGNE_COUCHES & ":$O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",""Oui"",$G$" & LIGNE_COUCHES & ":$G$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ")"
-    ws.Range("D" & r + 1).Formula = "=IFERROR(INDEX(IF(" & CELLULE_METHODE & "=""Méthode pénétrométrique""," & "$K$" & LIGNE_COUCHES & ":$K$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",$J$" & LIGNE_COUCHES & ":$J$" & LIGNE_COUCHES + MAX_COUCHES - 1 & "),MATCH(""Oui"",$O$" & LIGNE_COUCHES & ":$O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",0)),"""")"
-    ws.Range("D" & r + 2).Formula = "=D" & r
-    ws.Range("F" & r + 1).Value = "Pression limite pl* (MPa)"
-    ws.Range("G" & r + 1).Formula = "=IFERROR(INDEX($H$" & LIGNE_COUCHES & ":$H$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",MATCH(""Oui"",$O$" & LIGNE_COUCHES & ":$O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",0)),"""")"
-    ws.Range("F" & r + 2).Value = "Rapport EM / pl*"
-    ws.Range("G" & r + 2).Formula = "=IFERROR(D" & r + 1 & "/G" & r + 1 & ","""")"
-    ws.Range("F" & r + 3).Value = "Type de sol (1 à 3) d'après EM/pl*"
-    ws.Range("G" & r + 3).Formula = "=IF(D" & r + 5 & "=""Tourbe"",2,IFERROR(IF(G" & r + 2 & ">CHOOSE(MATCH(D" & r + 5 & ",{""Argile"",""Limon"",""Sable"",""Grave""},0),16,14,12,10),1," & "IF(G" & r + 2 & ">=CHOOSE(MATCH(D" & r + 5 & ",{""Argile"",""Limon"",""Sable"",""Grave""},0),9,8,7,6),2," & "IF(D" & r + 5 & "=""Grave"",2,3))),2))"
-    Liste ws.Range("D" & r + 3), "Non,Oui"
-    ws.Range("D" & r + 4).Validation.Delete
-    ws.Range("D" & r + 4).Formula = "=IF(OR(D" & r + 3 & "=""Oui"",LEFT(D" & r + 5 & ",6)=""Rocher""),""-""," & "INDEX({""" & Replace(CATEGORIES_RHEO, ",", """,""") & """},G" & r + 3 & "))"
-    Liste ws.Range("D" & r + 5), NATURES_SOL
-    ws.Range("D" & r + 5).Value = "Argile"
-    ws.Range("D" & r + 6).Formula = "=IFERROR(IF(OR(D" & r + 3 & "=""Oui"",LEFT(D" & r + 5 & ",6)=""Rocher"")," & "INDEX(NF_RheoRoc_Alpha,MATCH(D" & r + 5 & ",NF_RheoRoc_Nature,0)),INDEX(CHOOSE(G" & r + 3 & ",NF_Rheo_Alpha1,NF_Rheo_Alpha2,NF_Rheo_Alpha3),MATCH(D" & r + 5 & ",NF_Rheo_Nature,0)))," & "IFERROR(IF(OR(D" & r + 3 & "=""Oui"",LEFT(D" & r + 5 & ",6)=""Rocher""),CHOOSE(MATCH(D" & r + 5 & ",{""Rocher très peu fracturé"",""Rocher normal""," & """Rocher très fracturé"",""Rocher très altéré""},0),2/3,1/2,1/3,2/3)," & "INDEX({1,1,1;1,0.6667,0.6667;0.6667,0.5,0.5;0.5,0.3333,0.3333;0.3333,0.25,0.25},MATCH(D" & r + 5 & ",{""Tourbe"",""Argile"",""Limon"",""Sable"",""Grave""},0),G" & r + 3 & ")),""""))"
-    ws.Range("D" & r & ":D" & r + 2 & ",D" & r + 6 & ",G" & r + 1 & ":G" & r + 2).NumberFormat = "0.00"
-    ws.Range("D" & r & ":E" & r + 6 & ",G" & r + 1 & ":G" & r + 3).HorizontalAlignment = xlCenter
-    ws.Range("D" & r & ":D" & r + 2 & ",D" & r + 4 & ",D" & r + 6 & ",G" & r + 1 & ":G" & r + 3).Interior.Color = COUL_CALCUL
-    ws.Range("D" & r + 3 & ",D" & r + 5).Interior.Color = COUL_SAISIE
-    ws.Range("F" & r + 1 & ":G" & r + 3).Borders.LineStyle = xlContinuous
-    ws.Range("F" & r + 1 & ":F" & r + 3).WrapText = True
-    For r = LIGNE_COUCHE_MOLLE To LIGNE_COUCHE_MOLLE + 6
+    ws.Range("B" & r & ":B" & r + 10).Value = Application.Transpose(Array( "Nom de la couche molle", "Frottement négligé : épaisseur des terrains neutralisés", "Couche molle : module", "Pression limite pl*", "Rapport EM / pl*", "Couche molle : épaisseur D", "Sol rocheux", "Nature du sol", "Type de sol (1 à 3) d'après EM/pl*", "Catégorie du sol (d'après EM/pl*)", "Coefficient rhéologique " & ChrW(945)))
+    ws.Range("B" & r + 2).Formula = "=IF(" & CELLULE_METHODE & "=""Méthode pénétrométrique""," & """Couche molle : résistance de pointe qc"",""Couche molle : module pressiométrique EM"")"
+    ws.Range("E" & r & ":E" & r + 10).Value = Application.Transpose(Array("", "m", "MPa", "MPa", "", "m", "", "", "", "", ""))
+    ws.Range("D" & r).Formula = "=IFERROR(INDEX($C$" & zc & "C$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",MATCH(""Oui"",$O$" & zc & "O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",0))&"""",""-"")"
+    ws.Range("D" & r + 1).Formula = "=SUMIF($O$" & zc & "O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",""Oui"",$G$" & zc & "G$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ")"
+    ws.Range("D" & r + 2).Formula = "=IFERROR(INDEX(IF(" & CELLULE_METHODE & "=""Méthode pénétrométrique""," & "$K$" & zc & "K$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",$J$" & zc & "J$" & LIGNE_COUCHES + MAX_COUCHES - 1 & "),MATCH(""Oui"",$O$" & zc & "O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",0)),"""")"
+    ws.Range("D" & r + 3).Formula = "=IFERROR(INDEX($H$" & zc & "H$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",MATCH(""Oui"",$O$" & zc & "O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",0)),"""")"
+    ws.Range("D" & r + 4).Formula = "=IFERROR(D" & r + 2 & "/D" & r + 3 & ","""")"
+    ws.Range("D" & r + 5).Formula = "=D" & r + 1
+    Liste ws.Range("D" & r + 6), "Non,Oui"
+    Liste ws.Range("D" & r + 7), NATURES_SOL
+    ws.Range("D" & r + 7).Value = "Argile"
+    ws.Range("D" & r + 8).Formula = "=IF(D" & r + 7 & "=""Tourbe"",2,IFERROR(IF(D" & r + 4 & ">CHOOSE(MATCH(D" & r + 7 & ",{""Argile"",""Limon"",""Sable"",""Grave""},0),16,14,12,10),1," & "IF(D" & r + 4 & ">=CHOOSE(MATCH(D" & r + 7 & ",{""Argile"",""Limon"",""Sable"",""Grave""},0),9,8,7,6),2," & "IF(D" & r + 7 & "=""Grave"",2,3))),2))"
+    ws.Range("D" & r + 9).Formula = "=IF(OR(D" & r + 6 & "=""Oui"",LEFT(D" & r + 7 & ",6)=""Rocher""),""-""," & "INDEX({""" & Replace(CATEGORIES_RHEO, ",", """,""") & """},D" & r + 8 & "))"
+    ws.Range("D" & r + 10).Formula = "=IFERROR(IF(OR(D" & r + 6 & "=""Oui"",LEFT(D" & r + 7 & ",6)=""Rocher"")," & "INDEX(NF_RheoRoc_Alpha,MATCH(D" & r + 7 & ",NF_RheoRoc_Nature,0)),INDEX(CHOOSE(D" & r + 8 & ",NF_Rheo_Alpha1,NF_Rheo_Alpha2,NF_Rheo_Alpha3),MATCH(D" & r + 7 & ",NF_Rheo_Nature,0)))," & "IFERROR(IF(OR(D" & r + 6 & "=""Oui"",LEFT(D" & r + 7 & ",6)=""Rocher""),CHOOSE(MATCH(D" & r + 7 & ",{""Rocher très peu fracturé"",""Rocher normal""," & """Rocher très fracturé"",""Rocher très altéré""},0),2/3,1/2,1/3,2/3)," & "INDEX({1,1,1;1,0.6667,0.6667;0.6667,0.5,0.5;0.5,0.3333,0.3333;0.3333,0.25,0.25},MATCH(D" & r + 7 & ",{""Tourbe"",""Argile"",""Limon"",""Sable"",""Grave""},0),D" & r + 8 & ")),""""))"
+    ws.Range("D" & r + 1 & ":D" & r + 5 & ",D" & r + 10).NumberFormat = "0.00"
+    ws.Range("D" & r & ":E" & r + 10).HorizontalAlignment = xlCenter
+    ws.Range("D" & r & ":D" & r + 5 & ",D" & r + 8 & ":D" & r + 10).Interior.Color = COUL_CALCUL
+    ws.Range("D" & r + 6 & ":D" & r + 7).Interior.Color = COUL_SAISIE
+    For r = LIGNE_COUCHE_MOLLE To LIGNE_COUCHE_MOLLE + 10
         ws.Range("B" & r & ":C" & r).Merge
     Next r
     SousTitre ws, LIGNE_COUCHES - 3, "Données géotechniques"
@@ -320,7 +316,7 @@ Public Sub CreerDonneesProjet()
     For r = la + 3 To LIGNE_ACIER + 21
         If r <> LIGNE_ACIER - 1 And r <> LIGNE_ACIER - 2 Then ws.Range("B" & r & ":C" & r).Merge
     Next r
-    With ws.Range("B12:C16,B19:I26,B28:E29,B" & LIGNE_COUCHES - 2 & ":C" & LIGNE_COUCHES - 2 & ",B" & LIGNE_COUCHES - 1 & ":P" & lc & ",B" & lm + 1 & ":E" & lm + 5 & ",B" & LIGNE_COUCHE_MOLLE & ":E" & LIGNE_COUCHE_MOLLE + 6 & ",B" & lp & ":D" & lp + 23 & ",B" & la + 3 & ":E" & la + 9 & ",B" & LIGNE_ACIER & ":E" & LIGNE_ACIER + 21)
+    With ws.Range("B12:C16,B19:I26,B28:E29,B" & LIGNE_COUCHES - 2 & ":C" & LIGNE_COUCHES - 2 & ",B" & LIGNE_COUCHES - 1 & ":P" & lc & ",B" & lm + 1 & ":E" & lm + 5 & ",B" & LIGNE_COUCHE_MOLLE & ":E" & LIGNE_COUCHE_MOLLE + 10 & ",B" & lp & ":D" & lp + 23 & ",B" & la + 3 & ":E" & la + 9 & ",B" & LIGNE_ACIER & ":E" & LIGNE_ACIER + 21)
         .Borders.LineStyle = xlContinuous
         .VerticalAlignment = xlCenter
         .WrapText = True
@@ -340,6 +336,7 @@ Public Sub CreerDonneesProjet()
     ws.Rows("19:" & LIGNE_ACIER + 21).AutoFit
     ws.Cells.Font.Name = "CheGuevara Text Sans"
     AjusterTextes ws
+    AjusterCellulesDonnees ws
     InsererLogo ws
     DessinerSchemas ws
     AfficherTypeFondation ws
@@ -412,6 +409,22 @@ Public Sub ChangementDonnees(ws As Worksheet, Target As Range)
     If Not Intersect(Target, Union(ws.Range("D29"), ws.Range("D" & LIGNE_DONNEES_FONDATION + 1 & ":D" & LIGNE_DONNEES_FONDATION + 5), ws.Range(CELLULE_NB_COUCHES), ws.Range("C" & LIGNE_COUCHES & ":P" & LIGNE_COUCHES + MAX_COUCHES - 1), ws.Range("D" & LIGNE_PIEU & ":D" & LIGNE_PIEU + 23), ws.Range("G" & LIGNE_PIEU + 9 & ":G" & LIGNE_PIEU + 8 + NB_DIAMETRES), ws.Range("D" & LIGNE_ACIER & ":D" & LIGNE_ACIER + 16))) Is Nothing Then DessinerSchemas ws
 Fin:
     Application.EnableEvents = True
+End Sub
+Private Sub AjusterCellulesDonnees(ws As Worksheet)
+    Dim c As Range, ligne As Range, w As Double
+    On Error Resume Next
+    For Each c In ws.UsedRange.Columns
+        If Not c.EntireColumn.Hidden Then
+            w = c.ColumnWidth
+            c.EntireColumn.AutoFit
+            If c.ColumnWidth < w Then c.ColumnWidth = w
+            If c.ColumnWidth > 60 Then c.ColumnWidth = 60
+        End If
+    Next c
+    For Each ligne In ws.UsedRange.Rows
+        If Not ligne.EntireRow.Hidden Then ligne.EntireRow.AutoFit
+    Next ligne
+    On Error GoTo 0
 End Sub
 Public Sub AfficherNappe(ws As Worksheet)
     ws.Rows(LIGNE_DONNEES_FONDATION + 5).Hidden = (CStr(ws.Range("D" & LIGNE_DONNEES_FONDATION + 3).Value) <> "Oui")

@@ -102,9 +102,9 @@ Public Sub CreerVerificationStructurelle()
     pen = "(" & DONNEES & CELLULE_METHODE & "=""Méthode pénétrométrique"")"
     sol = DONNEES & "$D$" & lp + 21
     b0 = "N(" & DONNEES & "$D$" & lp + 22 & ")"
-    emq = "N(" & DONNEES & "$D$" & lm + 1 & ")"
-    alp = "N(" & DONNEES & "$D$" & lm + 6 & ")"
-    nat = DONNEES & "$D$" & lm + 5
+    emq = "N(" & DONNEES & "$D$" & lm + 2 & ")"
+    alp = "N(" & DONNEES & "$D$" & lm + 10 & ")"
+    nat = DONNEES & "$D$" & lm + 7
     bet = "IF(OR(" & nat & "=""Tourbe""," & nat & "=""Argile""),12,IF(" & nat & "=""Limon"",7.5,4.5))"
     etape = "micropieux de la vérification de la profondeur"
     If Not wd Is Nothing Then
@@ -671,11 +671,11 @@ Private Function N0(v As Variant) As Double
 End Function
 Private Sub SousTitre(ws As Worksheet, r As Long, texte As String)
     With ws.Range("B" & r)
-        .Value = texte
+        .Value = UCase(texte)
         .Font.Bold = True
         .Font.Underline = xlUnderlineStyleSingle
         .Font.Size = 14
-        .Font.Color = COUL_TITRE
+        .Font.Color = 6919680
     End With
 End Sub
 Public Function CreationVerificationEnCours() As Boolean

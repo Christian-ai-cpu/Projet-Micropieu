@@ -145,7 +145,7 @@ Private Sub Construire(activer As Boolean)
     etape = "frottement par couche"
     r = 37
     SousTitre ws, r, "Frottement axial unitaire et résistance par couche"
-    ws.Range("B" & r).Formula = "=""Frottement axial unitaire et résistance par couche (""&LOWER($D$5)&"")""
+    ws.Range("B" & r).Formula = "=UPPER(""Frottement axial unitaire et résistance par couche (""&$D$5&"")"")"
     ws.Range("B" & r + 1 & ":Q" & r + 1).Value = Array("N°", "Nom de couche", "Catégorie de sol", "Profondeur (m/TN)", "hi (m)", "pl*,i (MPa)", "Courbe fsol", ChrW(945) & "pieu-sol", "fsol,i (kPa)", ChrW(945) & "pieu-sol x fsol,i (kPa)", "qs,max (kPa)", "qs = min (kPa)", "As,i = " & ChrW(960) & ".B.hi (m²)", "qs,i,k (kPa)", "Rs,i,k (kN)", "Terrain neutralisé")
     ws.Range("E" & r + 1).Formula = "=""Profondeur (""&" & DONNEES & "$E$29&"")"""
     If mPenetro Then
@@ -308,7 +308,7 @@ Private Sub Construire(activer As Boolean)
         If True Then
             ws.Range(ws.Cells(LIGNE_PROFIL - 3, 2), ws.Cells(lt, 25)).Copy Destination:=ws.Cells(LIGNE_PROFIL - 3, 2 + kd * BLOC_PROFIL)
             ws.Range(ws.Cells(LIGNE_PROFIL, 2 + kd * BLOC_PROFIL), ws.Cells(lt, 25 + kd * BLOC_PROFIL)).Replace What:="$G$" & LIGNE_PIEU + 9, Replacement:="$G$" & LIGNE_PIEU + 9 + kd, LookAt:=xlPart, MatchCase:=False
-            ws.Cells(LIGNE_PROFIL - 3, 2 + kd * BLOC_PROFIL).Value = "Capacité portante des micropieux " & "en fonction de la profondeur (par pas de calcul, valeurs cumulées) - diamètre B" & kd
+            ws.Cells(LIGNE_PROFIL - 3, 2 + kd * BLOC_PROFIL).Value = UCase("Capacité portante des micropieux " & "en fonction de la profondeur (par pas de calcul, valeurs cumulées) - diamètre B" & kd)
             ws.Range(ws.Columns(2 + kd * BLOC_PROFIL), ws.Columns(25 + kd * BLOC_PROFIL)).ColumnWidth = 12
         End If
     Next kd
@@ -1151,11 +1151,11 @@ Private Sub Ligne(ws As Worksheet, r As Long, intitule As String, formule As Str
 End Sub
 Private Sub SousTitre(ws As Worksheet, r As Long, texte As String, Optional col As String = "B")
     With ws.Range(col & r)
-        .Value = texte
+        .Value = UCase(texte)
         .Font.Bold = True
         .Font.Underline = xlUnderlineStyleSingle
         .Font.Size = 14
-        .Font.Color = COUL_TITRE
+        .Font.Color = 6919680
     End With
 End Sub
 Private Function Rang6(sol As String) As String
