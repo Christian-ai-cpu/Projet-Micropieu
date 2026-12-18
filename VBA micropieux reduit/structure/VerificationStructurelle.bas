@@ -53,7 +53,6 @@ Public Sub CreerVerificationStructurelle()
     Dim rSem As Long, rSem2 As Long, rPot As Long, tf As String
     Dim lMat As Long, t As String, pfS As Variant, g0S As Variant, vB1 As String, vB2 As String
     Dim vPl As String, vPf As String, vG0 As String
-    Dim vSolR As String, vPfR As String, vPuR As String, rCR As Long, coR As ChartObject, kR As String
     Dim libre As Variant, cTal As Long, fH0 As String, fM0 As String
     Application.ScreenUpdating = False
     mEnCours = True
@@ -218,7 +217,7 @@ Public Sub CreerVerificationStructurelle()
     r = r + 1: Ligne ws, r, "=IF(" & pen & ",""" & ChrW(946) & " (CPT)"",""Coefficient rhéologique " & ChrW(945) & """)", "=IF(" & pen & "," & bet & "," & alp & ")", "": vAl = "$D$" & r
     r = r + 1: Ligne ws, r, "Diamètre de référence B0", "=" & b0, "m": vB0 = "$D$" & r
     r = r + 1: Ligne ws, r, ChrW(961) & " = max(B / B0 ; 1)", "=IF(" & vB0 & "<=0,"""",MAX(" & vB & "/" & vB0 & ",1))", "": vRho = "$D$" & r
-    r = r + 1: Ligne ws, r, "Type de sollicitation", "=" & sol, "": vSolR = "$D$" & r: rCR = r
+    r = r + 1: Ligne ws, r, "Type de sollicitation", "=" & sol, ""
     r = r + 1: Ligne ws, r, "Durée des charges (« Données du projet »)", "=IF(" & DONNEES & "$D$" & lp + 23 & "=""Courte durée"",""Courte durée"",""Longue durée"")", "": vDur = "$D$" & r
     r = r + 1: Ligne ws, r, "=IF(" & pen & ",""" & ChrW(946) & "1 (tableau 24, selon la nature du sol)"",""" & ChrW(946) & "1 (pénétrométrique seulement)"")", "=IF(" & pen & ",IF(OR(" & nat & "=""Tourbe""," & nat & "=""Argile""),5,IF(" & nat & "=""Limon"",10,13)),""-"")", "": vB1 = "$D$" & r
     r = r + 1: Ligne ws, r, "=IF(" & pen & ",""" & ChrW(946) & "2 (tableau 24, selon la nature du sol)"",""" & ChrW(946) & "2 (pénétrométrique seulement)"")", "=IF(" & pen & ",IF(OR(" & nat & "=""Tourbe""," & nat & "=""Argile""),3.5,IF(" & nat & "=""Limon"",6,8)),""-"")", "": vB2 = "$D$" & r
@@ -230,62 +229,8 @@ Public Sub CreerVerificationStructurelle()
     r = r + 1: Ligne ws, r, "=IF(N(" & vG0 & ")>0,IF(" & vDur & "=""Longue durée"",""Module Es = 2 G0 (longue " & "durée)"",""Module Es = 4 G0 (courte durée)""),IF(" & vDur & "=""Longue durée"",""Module Es = Kf " & "(longue durée)"",""Module Es = 2 Kf (courte durée)""))", "=IF(N(" & vG0 & ")>0,IF(" & vDur & "=""Longue durée"",2,4)*" & vG0 & ",IF(" & vKf & "="""","""",IF(" & vDur & "=""Longue durée"",1,2)*" & vKf & "))", "MPa": vEs = "$D$" & r
     r = r + 1: Ligne ws, r, LIB_PF, "=IFERROR(INDEX(" & DONNEES & "$I$" & LIGNE_COUCHES & ":$I$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",MATCH(""Oui""," & DONNEES & "$O$" & LIGNE_COUCHES & ":$O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",0)),"""")", "MPa": vPf = "$D$" & r
     r = r + 1: Ligne ws, r, "Pression limite nette pl* de la couche molle (« Données du projet »)", "=IFERROR(INDEX(" & DONNEES & "$H$" & LIGNE_COUCHES & ":$H$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",MATCH(""Oui""," & DONNEES & "$O$" & LIGNE_COUCHES & ":$O$" & LIGNE_COUCHES + MAX_COUCHES - 1 & ",0)),"""")", "MPa": vPl = "$D$" & r
-    r = r + 1: Ligne ws, r, "=IF(" & pen & ",""Palier de fluage Pf = B.qc / " & ChrW(946) & "1"",""Palier de " & "fluage Pf = pf*.B"")", "=IF(" & pen & ",IF(N(" & vEM & ")>0,1000*" & vB & "*" & vEM & "/" & vB1 & ",""""),IF(N(" & vPf & ")>0,1000*" & vPf & "*" & vB & ",""""))", "kN/ml": vPfR = "$D$" & r
-    r = r + 1: Ligne ws, r, "=IF(" & pen & ",""Palier ultime Pu = B.qc / " & ChrW(946) & "2"",""Palier " & "ultime Pu = pl*.B"")", "=IF(" & pen & ",IF(N(" & vEM & ")>0,1000*" & vB & "*" & vEM & "/" & vB2 & ",""""),IF(N(" & vPl & ")>0,1000*" & vPl & "*" & vB & ",""""))", "kN/ml": vPuR = "$D$" & r
-    kR = "LOWER(LEFT(" & vSolR & ",1))"
-    ws.Range("K" & rCR & ":L" & rCR).Value = Array("y (mm)", "P (kN/ml)")
-    ws.Range("K" & rCR - 1).Value = "Courbe de réaction P(y)"
-    ws.Range("K" & rCR - 1).Font.Bold = True
-    ws.Range("K" & rCR + 1 & ":L" & rCR + 1).Value = Array(0, 0)
-    ws.Range("K" & rCR + 2).Formula = "=IFERROR(" & vPfR & "/(" & vKf & "*IF(OR(" & kR & "=""c""," & kR & "=""d""),2,1)),"""")"
-    ws.Range("L" & rCR + 2).Formula = "=IF(ISNUMBER(" & vPfR & ")," & vPfR & ","""")"
-    ws.Range("K" & rCR + 3).Formula = "=IFERROR(IF(OR(" & kR & "=""b""," & kR & "=""d""),K" & rCR + 2 & "+(" & vPuR & "-" & vPfR & ")/(" & vKf & "*IF(" & kR & "=""b"",0.5,1)),K" & rCR + 2 & "),"""")"
-    ws.Range("L" & rCR + 3).Formula = "=IFERROR(IF(OR(" & kR & "=""b""," & kR & "=""d"")," & vPuR & "," & vPfR & "),"""")"
-    ws.Range("K" & rCR + 4).Formula = "=IFERROR(1.6*K" & rCR + 3 & ","""")"
-    ws.Range("L" & rCR + 4).Formula = "=IFERROR(L" & rCR + 3 & "+0,"""")"
-    ws.Range("K" & rCR + 1 & ":L" & rCR + 4).NumberFormat = "0.00"
-    With ws.Range("K" & rCR & ":L" & rCR + 4)
-        .Borders.LineStyle = xlContinuous
-        .HorizontalAlignment = xlCenter
-    End With
-    With ws.Range("K" & rCR & ":L" & rCR)
-        .Font.Bold = True
-        .Interior.Color = COUL_ENTETE
-    End With
-    ws.Calculate
-    Set coR = ws.ChartObjects.Add(ws.Range("N" & rCR - 1).Left, ws.Range("N" & rCR - 1).Top, 420, 260)
-    coR.Placement = xlMove
-    With coR.Chart
-        .ChartType = xlXYScatterLinesNoMarkers
-        Do While .SeriesCollection.Count > 0
-            .SeriesCollection(1).Delete
-        Loop
-        With .SeriesCollection.NewSeries
-            .Name = "Courbe de réaction"
-            .XValues = ws.Range("K" & rCR + 1 & ":K" & rCR + 4)
-            .Values = ws.Range("L" & rCR + 1 & ":L" & rCR + 4)
-            .ChartType = xlXYScatterLines
-            .Smooth = False
-            .MarkerStyle = xlMarkerStyleCircle
-            .MarkerSize = 5
-            .Format.Line.Weight = 2
-            .Format.Line.ForeColor.RGB = RGB(0, 112, 192)
-        End With
-        .HasTitle = True
-        .ChartTitle.Text = "Courbe de réaction du sol P(y) - " & CStr(ws.Range(vSolR).Value)
-        .ChartTitle.Font.Size = 10
-        .HasLegend = False
-        With .Axes(xlCategory)
-            .HasTitle = True
-            .AxisTitle.Text = "y (mm)"
-            .MinimumScale = 0
-        End With
-        With .Axes(xlValue)
-            .HasTitle = True
-            .AxisTitle.Text = "P (kN/ml)"
-            .MinimumScale = 0
-        End With
-    End With
+    r = r + 1: Ligne ws, r, "=IF(" & pen & ",""Palier de fluage Pf = B.qc / " & ChrW(946) & "1"",""Palier de " & "fluage Pf = pf*.B"")", "=IF(" & pen & ",IF(N(" & vEM & ")>0,1000*" & vB & "*" & vEM & "/" & vB1 & ",""""),IF(N(" & vPf & ")>0,1000*" & vPf & "*" & vB & ",""""))", "kN/ml"
+    r = r + 1: Ligne ws, r, "=IF(" & pen & ",""Palier ultime Pu = B.qc / " & ChrW(946) & "2"",""Palier " & "ultime Pu = pl*.B"")", "=IF(" & pen & ",IF(N(" & vEM & ")>0,1000*" & vB & "*" & vEM & "/" & vB2 & ",""""),IF(N(" & vPl & ")>0,1000*" & vPl & "*" & vB & ",""""))", "kN/ml"
     r = r + 1: Ligne ws, r, "Longueur de transfert l0 = (4 EI / Es)^(1/4)", "=IF(OR(" & vEs & "="""",N(" & vEs & ")=0),"""",(4*" & vEI & "/(" & vEs & "*1000))^0.25)", "m": vl0 = "$D$" & r
     r = r + 1: Ligne ws, r, ChrW(955) & " = 1 / l0", "=IF(N(" & vl0 & ")<=0,"""",1/" & vl0 & ")", "1/m": vLam = "$D$" & r
     r = r + 1: Ligne ws, r, "Profondeur réelle du micropieu D", IIf(cDr > 0, "=N(" & CALCUL & wc.Cells(ci, cDr).Address & ")", "=N(" & CALCUL & "$D$20)"), "m": vD = "$D$" & r
@@ -686,7 +631,7 @@ Private Sub GraphiquesProfil(ws As Worksheet, i As Long, r1 As Long, nb As Long,
         With ws.Cells(rH, cH)
             Set co = ws.ChartObjects.Add(.Left + g * (lg + 10), .Top, lg, 360)
         End With
-        co.Placement = xlMove
+        co.Placement = xlFreeFloating
         With co.Chart
             .ChartType = xlXYScatterSmoothNoMarkers
             Do While .SeriesCollection.Count > 0
@@ -702,7 +647,7 @@ Private Sub GraphiquesProfil(ws As Worksheet, i As Long, r1 As Long, nb As Long,
                     .MarkerStyle = xlMarkerStyleNone
                     .Format.Line.DashStyle = msoLineSolid
                     .Format.Line.Weight = 1.5
-                    .Format.Line.ForeColor.RGB = Choose((k Mod 4) + 1, RGB(0, 112, 192), RGB(237, 125, 49), RGB(0, 150, 105), RGB(192, 0, 0))
+                    .Format.Line.ForeColor.RGB = Choose((k Mod 4) + 1, 5898259, 11371036, 8964355, 8139520)
                 End With
             Next k
             .HasTitle = True

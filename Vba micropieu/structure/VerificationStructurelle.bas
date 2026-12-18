@@ -97,7 +97,6 @@ Public Sub CreerVerificationStructurelle()
     Dim rSem As Long, rSem2 As Long, rPot As Long, tf As String
     Dim lMat As Long, t As String, pfS As Variant, g0S As Variant, vB1 As String, vB2 As String
     Dim vPl As String, vPf As String, vG0 As String
-    Dim vSolR As String, vPfR As String, vPuR As String, rCR As Long, coR As ChartObject, kR As String
     Dim libre As Variant, cTal As Long, fH0 As String, fM0 As String
 
     Application.ScreenUpdating = False
@@ -321,7 +320,7 @@ Public Sub CreerVerificationStructurelle()
     '   craie et marne 4,5 / 13 / 8) ;
     '   Es = Kf (charges de longue durée), Es = 2 Kf (courte durée) ; si le module de
     '   cisaillement G0 (PAF) est saisi : Es = 2 G0 (longue durée), 4 G0 (courte durée)
-    r = r + 1: Ligne ws, r, "Type de sollicitation", "=" & sol, "": vSolR = "$D$" & r: rCR = r
+    r = r + 1: Ligne ws, r, "Type de sollicitation", "=" & sol, ""
     r = r + 1: Ligne ws, r, "Durée des charges (« Données du projet »)", _
         "=IF(" & DONNEES & "$D$" & lp + 23 & "=""Courte durée"",""Courte durée"",""Longue durée"")", "": _
         vDur = "$D$" & r
@@ -357,77 +356,10 @@ Public Sub CreerVerificationStructurelle()
         ",0)),"""")", "MPa": vPl = "$D$" & r
     r = r + 1: Ligne ws, r, "=IF(" & pen & ",""Palier de fluage Pf = B.qc / " & ChrW(946) & "1"",""Palier de " & _
         "fluage Pf = pf*.B"")", "=IF(" & pen & ",IF(N(" & vEM & ")>0,1000*" & vB & "*" & vEM & "/" & vB1 & _
-        ",""""),IF(N(" & vPf & ")>0,1000*" & vPf & "*" & vB & ",""""))", "kN/ml": vPfR = "$D$" & r
+        ",""""),IF(N(" & vPf & ")>0,1000*" & vPf & "*" & vB & ",""""))", "kN/ml"
     r = r + 1: Ligne ws, r, "=IF(" & pen & ",""Palier ultime Pu = B.qc / " & ChrW(946) & "2"",""Palier " & _
         "ultime Pu = pl*.B"")", "=IF(" & pen & ",IF(N(" & vEM & ")>0,1000*" & vB & "*" & vEM & "/" & vB2 & _
-        ",""""),IF(N(" & vPl & ")>0,1000*" & vPl & "*" & vB & ",""""))", "kN/ml": vPuR = "$D$" & r
-
-    ' --- Courbe de réaction P(y) du sol (NF P94-262, annexe I ; Frank) selon le type de
-    ' sollicitation : a) Kf jusqu'à Pf puis palier ; b) Kf jusqu'à Pf, Kf / 2 jusqu'à Pu
-    ' puis palier ; c) 2 Kf jusqu'à Pf puis palier ; d) 2 Kf jusqu'à Pf, Kf jusqu'à Pu
-    ' puis palier. Kf en MPa, P en kN/ml : y (mm) = P / Kf. Points en K:L, graphique à
-    ' droite (colonne N) ---
-    kR = "LOWER(LEFT(" & vSolR & ",1))"
-    ws.Range("K" & rCR & ":L" & rCR).Value = Array("y (mm)", "P (kN/ml)")
-    ws.Range("K" & rCR - 1).Value = "Courbe de réaction P(y)"
-    ws.Range("K" & rCR - 1).Font.Bold = True
-    ' point 1 : origine
-    ws.Range("K" & rCR + 1 & ":L" & rCR + 1).Value = Array(0, 0)
-    ' point 2 : palier de fluage Pf, pente Kf (a, b) ou 2 Kf (c, d)
-    ws.Range("K" & rCR + 2).Formula = "=IFERROR(" & vPfR & "/(" & vKf & "*IF(OR(" & kR & "=""c""," & kR & _
-        "=""d""),2,1)),"""")"
-    ws.Range("L" & rCR + 2).Formula = "=IF(ISNUMBER(" & vPfR & ")," & vPfR & ","""")"
-    ' point 3 : palier ultime Pu, pente Kf / 2 (b) ou Kf (d) ; a et c : palier Pf
-    ws.Range("K" & rCR + 3).Formula = "=IFERROR(IF(OR(" & kR & "=""b""," & kR & "=""d""),K" & rCR + 2 & "+(" & _
-        vPuR & "-" & vPfR & ")/(" & vKf & "*IF(" & kR & "=""b"",0.5,1)),K" & rCR + 2 & "),"""")"
-    ws.Range("L" & rCR + 3).Formula = "=IFERROR(IF(OR(" & kR & "=""b""," & kR & "=""d"")," & vPuR & "," & _
-        vPfR & "),"""")"
-    ' point 4 : palier prolongé
-    ws.Range("K" & rCR + 4).Formula = "=IFERROR(1.6*K" & rCR + 3 & ","""")"
-    ws.Range("L" & rCR + 4).Formula = "=IFERROR(L" & rCR + 3 & "+0,"""")"
-    ws.Range("K" & rCR + 1 & ":L" & rCR + 4).NumberFormat = "0.00"
-    With ws.Range("K" & rCR & ":L" & rCR + 4)
-        .Borders.LineStyle = xlContinuous
-        .HorizontalAlignment = xlCenter
-    End With
-    With ws.Range("K" & rCR & ":L" & rCR)
-        .Font.Bold = True
-        .Interior.Color = COUL_ENTETE
-    End With
-    ws.Calculate
-    Set coR = ws.ChartObjects.Add(ws.Range("N" & rCR - 1).Left, ws.Range("N" & rCR - 1).Top, 420, 260)
-    coR.Placement = xlMove
-    With coR.Chart
-        .ChartType = xlXYScatterLinesNoMarkers
-        Do While .SeriesCollection.Count > 0
-            .SeriesCollection(1).Delete
-        Loop
-        With .SeriesCollection.NewSeries
-            .Name = "Courbe de réaction"
-            .XValues = ws.Range("K" & rCR + 1 & ":K" & rCR + 4)
-            .Values = ws.Range("L" & rCR + 1 & ":L" & rCR + 4)
-            .ChartType = xlXYScatterLines
-            .Smooth = False
-            .MarkerStyle = xlMarkerStyleCircle
-            .MarkerSize = 5
-            .Format.Line.Weight = 2
-            .Format.Line.ForeColor.RGB = RGB(0, 112, 192)
-        End With
-        .HasTitle = True
-        .ChartTitle.Text = "Courbe de réaction du sol P(y) - " & CStr(ws.Range(vSolR).Value)
-        .ChartTitle.Font.Size = 10
-        .HasLegend = False
-        With .Axes(xlCategory)
-            .HasTitle = True
-            .AxisTitle.Text = "y (mm)"
-            .MinimumScale = 0
-        End With
-        With .Axes(xlValue)
-            .HasTitle = True
-            .AxisTitle.Text = "P (kN/ml)"
-            .MinimumScale = 0
-        End With
-    End With
+        ",""""),IF(N(" & vPl & ")>0,1000*" & vPl & "*" & vB & ",""""))", "kN/ml"
     r = r + 1: Ligne ws, r, "Longueur de transfert l0 = (4 EI / Es)^(1/4)", "=IF(OR(" & vEs & "="""",N(" & vEs & _
         ")=0),"""",(4*" & vEI & "/(" & vEs & "*1000))^0.25)", "m": vl0 = "$D$" & r
     r = r + 1: Ligne ws, r, ChrW(955) & " = 1 / l0", "=IF(N(" & vl0 & ")<=0,"""",1/" & vl0 & ")", "1/m": vLam = "$D$" & r
@@ -983,7 +915,7 @@ Private Sub GraphiquesProfil(ws As Worksheet, i As Long, r1 As Long, nb As Long,
         With ws.Cells(rH, cH)
             Set co = ws.ChartObjects.Add(.Left + g * (lg + 10), .Top, lg, 360)
         End With
-        co.Placement = xlMove                 ' suit les lignes insérées sous les titres
+        co.Placement = xlFreeFloating
         With co.Chart
             .ChartType = xlXYScatterSmoothNoMarkers
             Do While .SeriesCollection.Count > 0
@@ -1000,9 +932,7 @@ Private Sub GraphiquesProfil(ws As Worksheet, i As Long, r1 As Long, nb As Long,
                     .MarkerStyle = xlMarkerStyleNone
                     .Format.Line.DashStyle = msoLineSolid
                     .Format.Line.Weight = 1.5
-                    ' couleurs bien distinctes : bleu, orange, vert, rouge
-                    .Format.Line.ForeColor.RGB = Choose((k Mod 4) + 1, RGB(0, 112, 192), RGB(237, 125, 49), _
-                        RGB(0, 150, 105), RGB(192, 0, 0))
+                    .Format.Line.ForeColor.RGB = Choose((k Mod 4) + 1, 5898259, 11371036, 8964355, 8139520)   ' palette de la charte
                 End With
             Next k
             .HasTitle = True
