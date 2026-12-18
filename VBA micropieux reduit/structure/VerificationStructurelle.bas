@@ -144,7 +144,7 @@ Public Sub CreerVerificationStructurelle()
         Do While InStr("|Mur |Pot |", "|" & Left(CStr(wd.Range("B" & lMat + 6 + n).Value), 4) & "|") > 0
             n = n + 1
         Loop
-        rd = lMat + 8 + n + 3
+        rd = lMat + 8 + n + 2
         dn = "'" & wd.Name & "'!"
         For r = 5 To lMat - 1
             If CStr(wd.Range("B" & r).Value) = "Soubassement" Then

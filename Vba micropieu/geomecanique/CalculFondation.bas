@@ -860,7 +860,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     Do While InStr("|Mur |Pot |", "|" & Left(CStr(wd.Range("B" & lMat + 6 + n).Value), 4) & "|") > 0
         n = n + 1
     Loop
-    rd = lMat + 8 + n + 3
+    rd = lMat + 8 + n + 2
     Do While Left(CStr(wd.Range("B" & rd + m).Value), 2) = "MP"
         m = m + 1
     Loop
@@ -877,7 +877,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
         Do While InStr("|Mur |Pot |", "|" & Left(CStr(wd.Range("B" & lMat + 6 + n).Value), 4) & "|") > 0
             n = n + 1
         Loop
-        rd = lMat + 8 + n + 3
+        rd = lMat + 8 + n + 2
         Do While Left(CStr(wd.Range("B" & rd + m).Value), 2) = "MP"
             m = m + 1
         Loop

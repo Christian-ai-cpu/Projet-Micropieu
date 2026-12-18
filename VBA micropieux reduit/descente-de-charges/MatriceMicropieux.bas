@@ -9,7 +9,7 @@ Public Const CELLULE_NB_MICROPIEUX As String = "K1"
 Public Sub ConstruireMatrice(Optional ws As Worksheet)
     Dim n As Long, m As Long, i As Long, j As Long, L As Long, r0 As Long, rG As Long
     Dim nOld As Long, mOld As Long, r0Old As Long, x0 As Long, r As Long, derniere As Long
-    Dim li() As Variant, mat() As Variant, gc() As Variant, dims As Variant, dimsN() As Variant, eau() As Variant
+    Dim mat() As Variant, gc() As Variant, dims As Variant, dimsN() As Variant, eau() As Variant
     Dim ligne As String, cG As String, cQ As String, c As Range, evenements As Boolean
     Dim nappe As Boolean, f As Worksheet, xf As Long, xt As Long, talus() As Variant, cT As Long
     Dim pot() As Variant, x0Old As Long, cP As String, ligneP As String, cLo As Long, cIo As Long
@@ -25,7 +25,6 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
     Application.ScreenUpdating = False
     Application.EnableEvents = False
     On Error GoTo Fin
-    ReDim li(1 To n)
     ReDim mat(1 To m, 1 To n)
     ReDim gc(1 To m)
     ReDim eau(1 To m, 1 To 3)
@@ -43,7 +42,7 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
     Loop
     r0Old = L + 8 + nOld
     If CStr(ws.Range("B" & r0Old).Value) = "N° MICROPIEU" Then
-        Do While Left(CStr(ws.Range("B" & r0Old + 3 + mOld).Value), 2) = "MP"
+        Do While Left(CStr(ws.Range("B" & r0Old + 2 + mOld).Value), 2) = "MP"
             mOld = mOld + 1
         Loop
         cLo = 0: cIo = 0: x0Old = 0
@@ -53,20 +52,17 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
             If Left(CStr(ws.Cells(r0Old, j).Value), 11) = "CHARGES DES" Then x0Old = j: Exit For
         Next j
         If x0Old = 0 Then x0Old = 3 + nOld
-        For j = 1 To Application.Min(n, nOld)
-            If cLo > 0 Then li(j) = ws.Cells(r0Old + 2, cLo - 1 + j).Value
-        Next j
         For i = 1 To Application.Min(m, mOld)
             For j = 1 To Application.Min(n, nOld)
                 If cLo > 0 Then
-                    Set c = ws.Cells(r0Old + 2 + i, cLo - 1 + j)
+                    Set c = ws.Cells(r0Old + 1 + i, cLo - 1 + j)
                     If Not c.HasFormula Then mat(i, j) = c.Value
                 End If
-                If cIo > 0 Then pot(i, j) = ws.Cells(r0Old + 2 + i, cIo - 1 + j).Value
+                If cIo > 0 Then pot(i, j) = ws.Cells(r0Old + 1 + i, cIo - 1 + j).Value
             Next j
-            gc(i) = ws.Cells(r0Old + 2 + i, x0Old + 2).Value
+            gc(i) = ws.Cells(r0Old + 1 + i, x0Old + 2).Value
             For j = 1 To 3
-                eau(i, j) = ws.Cells(r0Old + 2 + i, x0Old + 6 + j).Value
+                eau(i, j) = ws.Cells(r0Old + 1 + i, x0Old + 6 + j).Value
             Next j
         Next i
         For j = 3 To 250
@@ -74,8 +70,8 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
         Next j
         If cT > 0 Then
             For i = 1 To Application.Min(m, mOld)
-                talus(i, 1) = ws.Cells(r0Old + 2 + i, cT).Value
-                talus(i, 2) = ws.Cells(r0Old + 2 + i, cT + 1).Value
+                talus(i, 1) = ws.Cells(r0Old + 1 + i, cT).Value
+                talus(i, 2) = ws.Cells(r0Old + 1 + i, cT + 1).Value
             Next i
         End If
     End If
@@ -174,14 +170,8 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
     ws.Cells(r0 + 1, x0 + 1).Value = "Q (kN)"
     ws.Cells(r0 + 1, x0 + 5).Value = "G (kN)"
     ws.Cells(r0 + 1, x0 + 6).Value = "Q (kN)"
-    If nL > 0 Then
-        ws.Cells(r0 + 2, 2).Value = "Longueur du mur Li (m)"
-        For j = 1 To n
-            ws.Cells(r0 + 2, 2 + j).Value = li(j)
-        Next j
-    End If
     For i = 1 To m
-        r = r0 + 2 + i
+        r = r0 + 1 + i
         ws.Cells(r, 2).Value = "MP" & i
         For j = 1 To nL
             If Not IsEmpty(mat(i, j)) Then ws.Cells(r, 2 + j).Value = mat(i, j)
@@ -219,13 +209,13 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
         If Not IsEmpty(talus(i, 1)) Then ws.Cells(r, xt).Value = talus(i, 1)
         If Not IsEmpty(talus(i, 2)) Then ws.Cells(r, xt + 1).Value = talus(i, 2)
     Next i
-    r = r0 + 3 + m
+    r = r0 + 2 + m
     ws.Cells(r, 2).Value = "TOTAL"
     For i = 0 To xf - x0
-        If i <> 2 Then ws.Cells(r, x0 + i).Formula = "=SUM(" & ws.Range(ws.Cells(r0 + 3, x0 + i), ws.Cells(r - 1, x0 + i)).Address(False, False) & ")"
+        If i <> 2 Then ws.Cells(r, x0 + i).Formula = "=SUM(" & ws.Range(ws.Cells(r0 + 2, x0 + i), ws.Cells(r - 1, x0 + i)).Address(False, False) & ")"
     Next i
     For i = 0 To 1
-        ws.Cells(r, xt + i).Formula = "=SUM(" & ws.Range(ws.Cells(r0 + 3, xt + i), ws.Cells(r - 1, xt + i)).Address(False, False) & ")"
+        ws.Cells(r, xt + i).Formula = "=SUM(" & ws.Range(ws.Cells(r0 + 2, xt + i), ws.Cells(r - 1, xt + i)).Address(False, False) & ")"
     Next i
     ws.Range(ws.Cells(r, 2), ws.Cells(r, xt + 1)).Font.Bold = True
     With ws.Range(ws.Cells(L + 5, 2), ws.Cells(L + 5 + n, nE))
@@ -243,17 +233,17 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
         .WrapText = True
     End With
     If nL > 0 Then ws.Range(ws.Cells(r0 + 2, 3), ws.Cells(r - 1, 2 + nL)).Interior.Color = COUL_SAISIE
-    If nP > 0 Then ws.Range(ws.Cells(r0 + 3, 3 + nL), ws.Cells(r - 1, 2 + nL + nP)).Interior.Color = COUL_SAISIE
-    ws.Range(ws.Cells(r0 + 3, x0 + 2), ws.Cells(r - 1, x0 + 2)).Interior.Color = COUL_SAISIE
-    ws.Range(ws.Cells(r0 + 3, x0), ws.Cells(r, x0 + 1)).Interior.Color = COUL_CALCUL
-    ws.Range(ws.Cells(r0 + 3, x0 + 3), ws.Cells(r, x0 + 6)).Interior.Color = COUL_CALCUL
+    If nP > 0 Then ws.Range(ws.Cells(r0 + 2, 3 + nL), ws.Cells(r - 1, 2 + nL + nP)).Interior.Color = COUL_SAISIE
+    ws.Range(ws.Cells(r0 + 2, x0 + 2), ws.Cells(r - 1, x0 + 2)).Interior.Color = COUL_SAISIE
+    ws.Range(ws.Cells(r0 + 2, x0), ws.Cells(r, x0 + 1)).Interior.Color = COUL_CALCUL
+    ws.Range(ws.Cells(r0 + 2, x0 + 3), ws.Cells(r, x0 + 6)).Interior.Color = COUL_CALCUL
     If nappe Then
-        ws.Range(ws.Cells(r0 + 3, x0 + 7), ws.Cells(r - 1, x0 + 9)).Interior.Color = COUL_SAISIE
+        ws.Range(ws.Cells(r0 + 2, x0 + 7), ws.Cells(r - 1, x0 + 9)).Interior.Color = COUL_SAISIE
         ws.Range(ws.Cells(r, x0 + 7), ws.Cells(r, x0 + 9)).Interior.Color = COUL_CALCUL
     End If
     ws.Range(ws.Cells(r0 + 2, 3), ws.Cells(r, xt + 1)).NumberFormat = "0.00"
-    If nP > 0 Then ws.Range(ws.Cells(r0 + 3, 3 + nL), ws.Cells(r - 1, 2 + nL + nP)).NumberFormat = "0"
-    ws.Range(ws.Cells(r0 + 3, xt), ws.Cells(r - 1, xt + 1)).Interior.Color = COUL_SAISIE
+    If nP > 0 Then ws.Range(ws.Cells(r0 + 2, 3 + nL), ws.Cells(r - 1, 2 + nL + nP)).NumberFormat = "0"
+    ws.Range(ws.Cells(r0 + 2, xt), ws.Cells(r - 1, xt + 1)).Interior.Color = COUL_SAISIE
     ws.Range(ws.Cells(r, xt), ws.Cells(r, xt + 1)).Interior.Color = COUL_CALCUL
     ws.Range("C" & L + 2 & ":E" & L + 3).NumberFormat = "0.00"
     ws.Range(ws.Cells(L + 6, 3), ws.Cells(L + 5 + n, nE)).NumberFormat = "0.00"

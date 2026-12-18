@@ -204,7 +204,7 @@ Public Sub CreerVerificationStructurelle()
         Do While InStr("|Mur |Pot |", "|" & Left(CStr(wd.Range("B" & lMat + 6 + n).Value), 4) & "|") > 0
             n = n + 1
         Loop
-        rd = lMat + 8 + n + 3                       ' MP1 dans la matrice des micropieux
+        rd = lMat + 8 + n + 2                       ' MP1 dans la matrice des micropieux
         dn = "'" & wd.Name & "'!"
         ' Lignes du soubassement (descente de charges) : mur en agglos béton plein (à
         ' défaut, 1er mur du bloc) et semelle (BA ou filante de préférence) ; hauteurs h
