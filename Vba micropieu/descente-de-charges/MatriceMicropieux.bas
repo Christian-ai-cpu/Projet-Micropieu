@@ -7,7 +7,7 @@ Private Const COUL_CALCUL As Long = 15590349       ' RGB(205, 227, 237) : Bleu O
 
 ' Module « Matrice des micropieux » : sous les tableaux de descente de charges des murs
 ' (à partir de la ligne LIGNE_MATRICE), répartition des charges des murs sur les
-' micropieux.
+' micropieux (titre en L - 2, suivi de deux lignes vides).
 '   L+1 à L+3 : tableau Élément / Poids volumique (kN/m3) / Base b (m) / Hauteur h (m)
 '               avec une ligne Massif (carré b x b, hauteur h) et une ligne Longrine
 '               (section b x h)
