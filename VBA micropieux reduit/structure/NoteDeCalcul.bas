@@ -144,7 +144,7 @@ Public Sub CreerNoteDeCalcul()
         For k = 0 To 3
             If cC > 0 Then ws.Cells(r, 3 + k).Formula = "=MAX(N(" & CALCUL & wc.Cells(lgC, cC + 2 * k).Address & "),N(" & CALCUL & wc.Cells(lgC, cC + 2 * k + 1).Address & "))"
         Next k
-        If cI > 0 Then ws.Range("G" & r).Formula = "=IF(" & CALCUL & wc.Cells(lgC, cI).Address & "=""Oui"",""Oui - ""&" & "TEXT(N(" & CALCUL & wc.Cells(lgC, cA).Address & "),""0.0""),""Non"")"
+        If cI > 0 And cA > 0 Then ws.Range("G" & r).Formula = "=IF(" & CALCUL & wc.Cells(lgC, cI).Address & "=""Oui"",""Oui - ""&" & "TEXT(N(" & CALCUL & wc.Cells(lgC, cA).Address & "),""0.0""),""Non"")"
         If cD > 0 Then ws.Range("H" & r).Formula = "=" & CALCUL & wc.Cells(lgC, cD + 6).Address
         If cR > 0 Then ws.Range("I" & r).Formula = "=" & CALCUL & wc.Cells(lgC, cR).Address
         If cRe > 0 Then ws.Range("J" & r).Formula = "=" & CALCUL & wc.Cells(lgC, cRe).Address
