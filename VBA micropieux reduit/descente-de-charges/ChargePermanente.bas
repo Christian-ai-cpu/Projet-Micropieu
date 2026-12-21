@@ -227,7 +227,7 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
     ElseIf ChargeRevetement(typeElement) > 0 Then
         ws.Cells(ligne, 3 + dc).ClearContents
         ws.Cells(ligne, 4 + dc).Value = ChargeRevetement(typeElement)
-        ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(RC[-7]="""","""",N(RC[-5])*N(RC[-2]))"
+        ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(RC[-7]="""","""",N(RC[-5])*N(RC[-3]))"
     ElseIf PoidsVolumique(typeElement) > 0 Then
         ws.Cells(ligne, 3 + dc).Value = PoidsVolumique(typeElement)
         ws.Cells(ligne, 4 + dc).ClearContents
@@ -346,12 +346,15 @@ Public Sub AfficherEtages(ws As Worksheet)
                     End If
                 End With
                 If revPl Then
-                    ws.Cells(r, 7 + k * PAS_MUR).Interior.Color = COUL_SAISIE
                     If InStr("," & REVETEMENTS & ",", "," & t & ",") > 0 Then
-                        ws.Range(ws.Cells(r, 5 + k * PAS_MUR), ws.Cells(r, 6 + k * PAS_MUR)).Interior.Pattern = xlNone
-                        ws.Cells(r, 8 + k * PAS_MUR).Interior.Pattern = xlNone
+                        ws.Cells(r, 6 + k * PAS_MUR).Interior.Color = COUL_SAISIE
+                        ws.Cells(r, 5 + k * PAS_MUR).Interior.Pattern = xlNone
+                        ws.Range(ws.Cells(r, 7 + k * PAS_MUR), ws.Cells(r, 8 + k * PAS_MUR)).Interior.Pattern = xlNone
+                    Else
+                        ws.Cells(r, 7 + k * PAS_MUR).Interior.Color = COUL_SAISIE
                     End If
                 End If
+                If t = LIGNE_POIDS_TOITURE Then ws.Cells(r, 6 + k * PAS_MUR).Interior.Pattern = xlNone
             Next k
         End If
         If Left(t, 10) = "Sous-total" Then bloc = ""

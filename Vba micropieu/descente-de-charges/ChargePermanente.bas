@@ -8,7 +8,7 @@ Private Const COUL_CALCUL As Long = 15590349       ' RGB(205, 227, 237) : Bleu O
 ' Listes déroulantes sous « Désignation de l'ouvrage », à partir de B5.
 ' Descente de charges en kN/ml pour un mur : G = b × (γ × h + g), b = largeur reprise (m).
 ' Chaque bloc se termine par une ligne « Sous-total » (somme du bloc en G).
-' Colonnes : B désignation, C gamma, D g, E b, F h, G profondeur e, H nombre n, I G (kN/ml),
+' Colonnes : B désignation, C gamma, D g, E b, F h, G linéaire l, H nombre n, I G (kN/ml),
 ' J G poteaux (kN) = gamma x b x h x e x n, K Q, L ΣQ, M αn, N αn x ΣQ.
 ' La charge d'exploitation Q (colonne K) est remplie par le module ChargeExploitation.
 '   B5 à B10  : Toiture (liste), Poids surfacique de la toiture, Revêtement, Plancher,
@@ -376,9 +376,9 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
     ElseIf ChargeRevetement(typeElement) > 0 Then
         ws.Cells(ligne, 3 + dc).ClearContents
         ws.Cells(ligne, 4 + dc).Value = ChargeRevetement(typeElement)
-        ' Revêtement : G = g' x e (profondeur e, colonne G) ; b, h et n non utilisés
+        ' Revêtement : G = g' x h (hauteur h saisie, colonne F) ; b, l et n non utilisés
         ws.Cells(ligne, 9 + dc).FormulaR1C1 = _
-            "=IF(RC[-7]="""","""",N(RC[-5])*N(RC[-2]))"
+            "=IF(RC[-7]="""","""",N(RC[-5])*N(RC[-3]))"
     ElseIf PoidsVolumique(typeElement) > 0 Then
         ws.Cells(ligne, 3 + dc).Value = PoidsVolumique(typeElement)
         ws.Cells(ligne, 4 + dc).ClearContents
@@ -550,15 +550,19 @@ Public Sub AfficherEtages(ws As Worksheet)
                         .Interior.Pattern = xlNone
                     End If
                 End With
-                ' Planchers et revêtements : profondeur e (portée L de la dalle) à saisir ;
-                ' revêtement : b, h et n non utilisés (cellules blanches)
+                ' Planchers : linéaire l (portée L de la dalle) à saisir ; revêtements :
+                ' hauteur h à saisir, b, l et n non utilisés (cellules blanches)
                 If revPl Then
-                    ws.Cells(r, 7 + k * PAS_MUR).Interior.Color = COUL_SAISIE
                     If InStr("," & REVETEMENTS & ",", "," & t & ",") > 0 Then
-                        ws.Range(ws.Cells(r, 5 + k * PAS_MUR), ws.Cells(r, 6 + k * PAS_MUR)).Interior.Pattern = xlNone
-                        ws.Cells(r, 8 + k * PAS_MUR).Interior.Pattern = xlNone
+                        ws.Cells(r, 6 + k * PAS_MUR).Interior.Color = COUL_SAISIE
+                        ws.Cells(r, 5 + k * PAS_MUR).Interior.Pattern = xlNone
+                        ws.Range(ws.Cells(r, 7 + k * PAS_MUR), ws.Cells(r, 8 + k * PAS_MUR)).Interior.Pattern = xlNone
+                    Else
+                        ws.Cells(r, 7 + k * PAS_MUR).Interior.Color = COUL_SAISIE
                     End If
                 End If
+                ' Toiture en pente (poids surfacique) : hauteur h non utilisée (blanche)
+                If t = LIGNE_POIDS_TOITURE Then ws.Cells(r, 6 + k * PAS_MUR).Interior.Pattern = xlNone
             Next k
         End If
         If Left(t, 10) = "Sous-total" Then bloc = ""
