@@ -3,14 +3,13 @@ Option Explicit
 
 ' Module « Duplication des murs » : le nombre de murs se saisit en G1
 ' (« Entrez le nombre de murs », créé par la macro du tableau).
-' Le tableau de descente de charges (colonnes B à K, de la ligne 2 jusqu'au
-' récapitulatif G / Q) est recopié vers la droite pour atteindre ce nombre de
-' tableaux, avec une colonne vide entre deux tableaux (pas de 11 colonnes) :
-'   mur 1 : B à K (tableau d'origine), mur 2 : M à V, mur 3 : X à AG, ...
-' Le titre « Mur k » est écrit en ligne 2 au-dessus de chaque tableau.
-' Le pourcentage des ouvertures (H1:I1) est aussi recopié au-dessus de chaque copie
-' (S1:T1, AD1:AE1, ...) : chaque mur a son propre pourcentage, utilisé dans la
-' charge G de ses murs. Les pourcentages déjà saisis sur les copies sont conservés.
+' Les murs déjà présents sont conservés avec toutes leurs saisies ; chaque mur ajouté
+' est une copie du mur juste avant lui (tableau de la ligne 2 jusqu'au récapitulatif
+' G / Q, et pourcentage des ouvertures H1:I1 de ce mur), placée à droite avec une
+' colonne vide entre deux tableaux (pas de PAS_MUR colonnes) :
+'   mur 1 : B à N (tableau d'origine), mur 2 : P à AB, mur 3 : AD à AP, ...
+' Nombre diminué : les derniers murs sont supprimés. Le titre « Mur k » (ou « Pot k »
+' en semelle isolée) est écrit en ligne 2 au-dessus de chaque tableau.
 ' Niveau d'étage (C1) et catégorie (E1) restent communs à tous les murs.
 ' Appelé automatiquement quand G1 change (voir CodeFeuille.txt), ou à la main.
 ' À lancer après RemplirChargePermanente et RemplirChargeExploitation.
@@ -18,8 +17,8 @@ Option Explicit
 Public Const PAS_MUR As Long = 14          ' 13 colonnes (B à N) + 1 colonne vide
 
 Public Sub DupliquerMurs(Optional ws As Worksheet)
-    Dim nbMurs As Long, k As Long, derniere As Long, c As Long
-    Dim source As Range, colB As String, ouvertures() As Variant, nom As String
+    Dim nbMurs As Long, nbAvant As Long, k As Long, derniere As Long, c As Long
+    Dim source As Range, colB As String, colP As String, nom As String, t As String
 
     If ws Is Nothing Then Set ws = ActiveSheet
     nbMurs = Val(ws.Range("G1").Value)
@@ -29,41 +28,52 @@ Public Sub DupliquerMurs(Optional ws As Worksheet)
     Application.EnableEvents = False
     On Error GoTo Fin
 
-    ' Pourcentages d'ouvertures déjà saisis sur les copies (conservés)
-    ReDim ouvertures(1 To nbMurs)
-    For k = 1 To nbMurs - 1
-        ouvertures(k) = ws.Cells(1, 9 + k * PAS_MUR).Value
-    Next k
-
-    ' Anciennes copies effacées (tout ce qui est à droite du tableau d'origine, au-dessus
-    ' de la matrice des micropieux, recréée ensuite)
-    ws.Range(ws.Cells(1, 2 + PAS_MUR - 1), ws.Cells(LigneMatrice(ws) - 1, ws.Columns.Count)).Clear
+    ' Nombre de murs déjà présents : titres « Mur k » / « Pot k » en ligne 2 des copies
+    nbAvant = 1
+    Do
+        t = CStr(ws.Cells(2, 2 + nbAvant * PAS_MUR).Value)
+        If Left(t, 4) <> "Mur " And Left(t, 4) <> "Pot " Then Exit Do
+        nbAvant = nbAvant + 1
+    Loop While nbAvant < 200
 
     ' Tableau d'origine : de la ligne 2 jusqu'au récapitulatif G / Q
     derniere = ws.Cells(LigneMatrice(ws) - 1, "B").End(xlUp).Row
     ' Semelle isolée (type de fondation en M1) : descente de charges sur les poteaux
     nom = IIf(CStr(ws.Range("M1").Value) = "Semelle isolée", "Pot ", "Mur ")
-    ws.Range("B2").Value = nom & "1"
-    ws.Range("B2").Font.Bold = True
-    Set source = ws.Range("B2:N" & derniere)
 
-    For k = 1 To nbMurs - 1
+    ' Murs en trop (nombre diminué) : effacés, à droite du dernier mur gardé, au-dessus
+    ' de la matrice des micropieux (recréée ensuite)
+    If nbAvant > nbMurs Then
+        ws.Range(ws.Cells(1, 2 + nbMurs * PAS_MUR - 1), ws.Cells(LigneMatrice(ws) - 1, _
+            ws.Columns.Count)).Clear
+        nbAvant = nbMurs
+    End If
+
+    ' Murs ajoutés : chacun recopié du mur juste avant lui (toutes ses
+    ' caractéristiques et saisies), les murs existants sont conservés tels quels
+    For k = nbAvant To nbMurs - 1
+        Set source = ws.Range(ws.Cells(2, 2 + (k - 1) * PAS_MUR), ws.Cells(derniere, 14 + (k - 1) * PAS_MUR))
+        ws.Range(ws.Cells(1, 2 + k * PAS_MUR - 1), ws.Cells(derniere, 14 + k * PAS_MUR)).Clear
         source.Copy Destination:=ws.Cells(2, 2 + k * PAS_MUR)
-        ws.Cells(2, 2 + k * PAS_MUR).Value = nom & k + 1
-        ' Pourcentage des ouvertures propre à ce mur (repris s'il existait déjà)
-        ws.Range("H1:I1").Copy Destination:=ws.Cells(1, 8 + k * PAS_MUR)
-        If Not IsEmpty(ouvertures(k)) Then ws.Cells(1, 9 + k * PAS_MUR).Value = ouvertures(k)
-
-        ' La toiture de chaque copie dépend de son propre titre (B5 -> M5, X5, ...)
+        ' Pourcentage des ouvertures du mur précédent (H1:I1 de son tableau)
+        ws.Range(ws.Cells(1, 8 + (k - 1) * PAS_MUR), ws.Cells(1, 9 + (k - 1) * PAS_MUR)).Copy _
+            Destination:=ws.Cells(1, 8 + k * PAS_MUR)
+        ' La toiture de la copie dépend de son propre titre (B5 -> P5, AD5, ...)
+        colP = Split(ws.Cells(1, 2 + (k - 1) * PAS_MUR).Address(True, True), "$")(1)
         colB = Split(ws.Cells(1, 2 + k * PAS_MUR).Address(True, True), "$")(1)
         ' (Replace agit directement sur les formules ; pas d'argument LookIn ici)
-        source.Offset(0, k * PAS_MUR).Replace What:="$B$5", Replacement:="$" & colB & "$5", _
+        source.Offset(0, PAS_MUR).Replace What:="$" & colP & "$5", Replacement:="$" & colB & "$5", _
             LookAt:=xlPart, MatchCase:=False
-
-        ' Mêmes largeurs de colonnes que le tableau d'origine
+        ' Mêmes largeurs de colonnes que le mur précédent
         For c = 2 To 14
-            ws.Columns(c + k * PAS_MUR).ColumnWidth = ws.Columns(c).ColumnWidth
+            ws.Columns(c + k * PAS_MUR).ColumnWidth = ws.Columns(c + (k - 1) * PAS_MUR).ColumnWidth
         Next c
+    Next k
+
+    ' Titres Mur k / Pot k (type de fondation éventuellement changé)
+    For k = 0 To nbMurs - 1
+        ws.Cells(2, 2 + k * PAS_MUR).Value = nom & k + 1
+        ws.Cells(2, 2 + k * PAS_MUR).Font.Bold = True
     Next k
 
     ' Matrice des micropieux : une colonne par mur
