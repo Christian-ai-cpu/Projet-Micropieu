@@ -583,6 +583,9 @@ MiseEnForme:
         On Error GoTo Erreur
     End If
     InstallerCodeActivation ws
+    On Error Resume Next
+    ActiveWorkbook.Names.Add Name:="VS_ARecreer", RefersTo:="=FALSE", Visible:=False
+    On Error GoTo Erreur
     ws.Activate
 Fin:
     mEnCours = False
@@ -701,6 +704,15 @@ End Sub
 Public Sub VerifierNombreMicropieux(ws As Worksheet)
     Dim f As Worksheet, k As Long, v As Variant
     If mEnCours Then Exit Sub
+    On Error Resume Next
+    v = ws.Evaluate("VS_ARecreer")
+    On Error GoTo 0
+    If Not IsError(v) Then
+        If CStr(v) = "True" Or CStr(v) = "Vrai" Or CStr(v) = "VRAI" Or CStr(v) = "TRUE" Then
+            CreerVerificationStructurelle
+            Exit Sub
+        End If
+    End If
     For Each f In ActiveWorkbook.Worksheets
         If TrouverLigneMatrice(f) > 0 Then
             k = CLng(N0(f.Range("K1").Value))
@@ -802,4 +814,8 @@ Public Sub EspacerTitres(ws As Worksheet)
         End If
     Next r
     Application.CutCopyMode = False
+End Sub
+Public Sub MarquerVerificationARecreer()
+    On Error Resume Next
+    ActiveWorkbook.Names.Add Name:="VS_ARecreer", RefersTo:="=TRUE", Visible:=False
 End Sub

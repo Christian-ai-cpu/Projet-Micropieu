@@ -1180,8 +1180,8 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
         End If
         ' Profondeur réelle : D / cos(angle) si incliné, D sinon, arrondie aux 10 cm
         ' supérieurs
-        ws.Cells(r, cRe).Formula = "=IF(ISNUMBER(" & Ad(ws, r, cR) & "),ROUNDUP(IF(" & Ad(ws, r, cI) & "=""Oui""," & _
-            Ad(ws, r, cR) & "/COS(RADIANS(N(" & Ad(ws, r, cA) & ")))," & Ad(ws, r, cR) & "),1),"""")"
+        ws.Cells(r, cRe).Formula = "=IF(ISNUMBER(" & Ad(ws, r, cR) & "),ROUNDUP(ROUND(IF(" & Ad(ws, r, cI) & "=""Oui""," & _
+            Ad(ws, r, cR) & "/COS(RADIANS(N(" & Ad(ws, r, cA) & ")))," & Ad(ws, r, cR) & "),4),1),"""")"
         ' Altitudes : Ztête = cote de l'arase supérieure (« Données du projet »),
         ' Zpointe = Ztête - profondeur réelle (profondeur de la pointe)
         ws.Cells(r, cZ).Formula = "=IF(ISNUMBER(" & DONNEES & "$D$" & LIGNE_DONNEES_FONDATION + 1 & ")," & DONNEES & "$D$" & _
@@ -1381,6 +1381,9 @@ End Sub
 ' portante adapté au nombre total de subdivisions
 Public Sub ChangementCalcul(ws As Worksheet, Target As Range)
     Dim c As Range, zone As Range, cI As Long, r0 As Long
+    On Error Resume Next                     ' « Vérification structurelle » à recréer
+    Application.Run "MarquerVerificationARecreer"
+    On Error GoTo 0
     ' Charges ou combinaisons saisies à la place des formules (ou effacées : formule remise)
     ModifierValeurs ws, Target
     ' Inclinaison d'un micropieu (vérification de la profondeur) : colonnes angle et

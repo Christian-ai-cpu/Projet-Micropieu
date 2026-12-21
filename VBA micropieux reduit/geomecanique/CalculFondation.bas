@@ -759,7 +759,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
                 If IsNumeric(mAngle(i)) And Not IsEmpty(mAngle(i)) Then ws.Cells(r, cA).Value = mAngle(i)
             End If
         End If
-        ws.Cells(r, cRe).Formula = "=IF(ISNUMBER(" & Ad(ws, r, cR) & "),ROUNDUP(IF(" & Ad(ws, r, cI) & "=""Oui""," & Ad(ws, r, cR) & "/COS(RADIANS(N(" & Ad(ws, r, cA) & ")))," & Ad(ws, r, cR) & "),1),"""")"
+        ws.Cells(r, cRe).Formula = "=IF(ISNUMBER(" & Ad(ws, r, cR) & "),ROUNDUP(ROUND(IF(" & Ad(ws, r, cI) & "=""Oui""," & Ad(ws, r, cR) & "/COS(RADIANS(N(" & Ad(ws, r, cA) & ")))," & Ad(ws, r, cR) & "),4),1),"""")"
         ws.Cells(r, cZ).Formula = "=IF(ISNUMBER(" & DONNEES & "$D$" & LIGNE_DONNEES_FONDATION + 1 & ")," & DONNEES & "$D$" & LIGNE_DONNEES_FONDATION + 1 & ","""")"
         ws.Cells(r, cZ + 1).Formula = "=IF(AND(ISNUMBER(" & Ad(ws, r, cZ) & "),ISNUMBER(" & Ad(ws, r, cRe) & "))," & Ad(ws, r, cZ) & "-" & Ad(ws, r, cRe) & ","""")"
         ws.Cells(r, cL).Formula = "=IF(ISNUMBER(" & reco & ")," & reco & ","""")"
@@ -903,6 +903,9 @@ Public Sub ActualiserPas()
 End Sub
 Public Sub ChangementCalcul(ws As Worksheet, Target As Range)
     Dim c As Range, zone As Range, cI As Long, r0 As Long
+    On Error Resume Next
+    Application.Run "MarquerVerificationARecreer"
+    On Error GoTo 0
     ModifierValeurs ws, Target
     cI = ColonneInclinaison(ws, r0)
     If cI > 0 Then

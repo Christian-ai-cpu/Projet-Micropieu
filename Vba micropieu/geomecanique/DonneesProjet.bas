@@ -714,6 +714,8 @@ End Sub
 
 Public Sub ChangementDonnees(ws As Worksheet, Target As Range)
     Dim f As Worksheet
+    On Error Resume Next                     ' « Vérification structurelle » à recréer
+    Application.Run "MarquerVerificationARecreer"
     On Error GoTo Fin
     Application.EnableEvents = False
     If Not Intersect(Target, ws.Range(CELLULE_PHASE)) Is Nothing Then AfficherTypeFondation ws
