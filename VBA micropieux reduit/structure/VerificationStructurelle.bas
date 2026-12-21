@@ -733,8 +733,12 @@ Private Sub Commentaire(c As Range, texte As String)
     If Err.Number <> 0 Then
         Err.Clear
         c.ClearComments
-        c.AddComment texte
-        c.Comment.Shape.TextFrame.AutoSize = True
+        CallByName c, "AddCommentThreaded", VbMethod, texte
+        If Err.Number <> 0 Then
+            Err.Clear
+            c.AddComment texte
+            c.Comment.Shape.TextFrame.AutoSize = True
+        End If
     End If
     On Error GoTo 0
 End Sub

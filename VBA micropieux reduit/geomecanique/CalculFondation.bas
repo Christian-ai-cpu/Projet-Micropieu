@@ -944,7 +944,10 @@ Private Sub InstallerCodeFeuille(ws As Worksheet)
     If InStr(1, texte, "ChangementCalcul", vbTextCompare) = 0 Then
         cm.AddFromString "Private Sub Worksheet_Change(ByVal Target As Range)" & vbCrLf & "    ChangementCalcul Me, Target" & vbCrLf & "End Sub"
     End If
+    On Error Resume Next
+    Application.Run "CommentaireImage.SupprimerCommentaire", ws.Range("A" & LIGNE_FROT - 1)
     ws.Range("A" & LIGNE_FROT - 1).ClearComments
+    On Error GoTo 0
     Exit Sub
 Fin:
     On Error Resume Next
@@ -1147,8 +1150,12 @@ Private Sub Commentaire(c As Range, texte As String)
     If Err.Number <> 0 Then
         Err.Clear
         c.ClearComments
-        c.AddComment texte
-        c.Comment.Shape.TextFrame.AutoSize = True
+        CallByName c, "AddCommentThreaded", VbMethod, texte
+        If Err.Number <> 0 Then
+            Err.Clear
+            c.AddComment texte
+            c.Comment.Shape.TextFrame.AutoSize = True
+        End If
     End If
     On Error GoTo 0
 End Sub

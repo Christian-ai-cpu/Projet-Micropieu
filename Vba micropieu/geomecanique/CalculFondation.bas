@@ -1435,7 +1435,10 @@ Private Sub InstallerCodeFeuille(ws As Worksheet)
         cm.AddFromString "Private Sub Worksheet_Change(ByVal Target As Range)" & vbCrLf & _
             "    ChangementCalcul Me, Target" & vbCrLf & "End Sub"
     End If
+    On Error Resume Next                     ' rappel effacé (note ou commentaire)
+    Application.Run "CommentaireImage.SupprimerCommentaire", ws.Range("A" & LIGNE_FROT - 1)
     ws.Range("A" & LIGNE_FROT - 1).ClearComments
+    On Error GoTo 0
     Exit Sub
 Fin:
     ' Accès refusé : rappel sur l'en-tête du pas de calcul
@@ -1712,14 +1715,19 @@ End Function
 
 ' Commentaire (signification) sur une cellule d'en-tête
 Private Sub Commentaire(c As Range, texte As String)
-    ' Commentaire en image (module CommentaireImage) ; à défaut, commentaire texte
+    ' Commentaire Excel (module CommentaireImage), pas de note
     On Error Resume Next
     Application.Run "CommentaireImage.CommentaireImage", c, texte
     If Err.Number <> 0 Then
+        ' module CommentaireImage absent : commentaire moderne, sinon note
         Err.Clear
         c.ClearComments
-        c.AddComment texte
-        c.Comment.Shape.TextFrame.AutoSize = True
+        CallByName c, "AddCommentThreaded", VbMethod, texte
+        If Err.Number <> 0 Then
+            Err.Clear
+            c.AddComment texte
+            c.Comment.Shape.TextFrame.AutoSize = True
+        End If
     End If
     On Error GoTo 0
 End Sub

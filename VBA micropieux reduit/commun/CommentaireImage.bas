@@ -4,6 +4,23 @@ Private Const COUL_TITRE As Long = 5898259
 Private Const LARGEUR As Double = 320
 Private Const TAILLE_POLICE As Double = 10
 Public Sub CommentaireImage(c As Range, texte As String)
+    SupprimerCommentaire c
+    On Error Resume Next
+    CallByName c, "AddCommentThreaded", VbMethod, texte
+    If Err.Number = 0 Then Exit Sub
+    Err.Clear
+    On Error GoTo 0
+    NoteImage c, texte
+End Sub
+Public Sub SupprimerCommentaire(c As Range)
+    Dim ct As Object
+    On Error Resume Next
+    c.ClearComments
+    Set ct = CallByName(c, "CommentThreaded", VbGet)
+    If Not ct Is Nothing Then ct.Delete
+    On Error GoTo 0
+End Sub
+Private Sub NoteImage(c As Range, texte As String)
     Dim co As ChartObject, tb As Shape, f As String, h As Double, n As Long, i As Long
     Dim lignes As Variant, ecran As Boolean
     c.ClearComments
@@ -72,7 +89,7 @@ Texte:
     End With
     Application.ScreenUpdating = ecran
 End Sub
-Public Sub ConvertirCommentairesEnImages()
+Public Sub ConvertirNotesEnCommentaires()
     Dim ws As Worksheet, cm As Comment, cellules As Collection, textes As Collection, i As Long
     Dim t As String
     Application.ScreenUpdating = False
@@ -81,6 +98,7 @@ Public Sub ConvertirCommentairesEnImages()
         Set textes = New Collection
         For Each cm In ws.Comments
             t = cm.Text
+            If Trim(t) = "" Then t = cm.Shape.AlternativeText
             If Trim(t) <> "" Then
                 cellules.Add cm.Parent
                 textes.Add t

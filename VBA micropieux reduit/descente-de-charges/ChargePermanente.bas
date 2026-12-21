@@ -239,7 +239,11 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
             If Err.Number <> 0 Then
                 Err.Clear
                 ws.Cells(ligne, 6 + dc).ClearComments
-                ws.Cells(ligne, 6 + dc).AddComment texteNote
+                CallByName ws.Cells(ligne, 6 + dc), "AddCommentThreaded", VbMethod, texteNote
+                If Err.Number <> 0 Then
+                    Err.Clear
+                    ws.Cells(ligne, 6 + dc).AddComment texteNote
+                End If
             End If
             On Error GoTo 0
         End If

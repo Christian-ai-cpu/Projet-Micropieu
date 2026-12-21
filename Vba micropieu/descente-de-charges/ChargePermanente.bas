@@ -390,16 +390,20 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
             "=IF(R1C13=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4]))"
         ' Rappel sur l'épaisseur h d'une poutre (commentaire sur la cellule F)
         If Left(typeElement, 6) = "Poutre" Then
-            ' Commentaire en image (module CommentaireImage) ; à défaut, commentaire texte
+            ' Commentaire Excel (module CommentaireImage), pas de note
             texteNote = "Hauteur h de la poutre : si une dalle est présente, prendre " & _
                 "h = hauteur totale de la poutre - épaisseur de la dalle " & _
                 "(retombée seule), pour ne pas compter deux fois le béton de la dalle."
             On Error Resume Next
             Application.Run "CommentaireImage.CommentaireImage", ws.Cells(ligne, 6 + dc), texteNote
-            If Err.Number <> 0 Then
+            If Err.Number <> 0 Then             ' module absent : commentaire moderne, sinon note
                 Err.Clear
                 ws.Cells(ligne, 6 + dc).ClearComments
-                ws.Cells(ligne, 6 + dc).AddComment texteNote
+                CallByName ws.Cells(ligne, 6 + dc), "AddCommentThreaded", VbMethod, texteNote
+                If Err.Number <> 0 Then
+                    Err.Clear
+                    ws.Cells(ligne, 6 + dc).AddComment texteNote
+                End If
             End If
             On Error GoTo 0
         End If

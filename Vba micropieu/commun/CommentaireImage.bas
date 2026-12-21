@@ -3,17 +3,15 @@ Option Explicit
 ' Couleurs de la charte graphique GEOSKILLS (bleu nuit, bleu océan, vert émeraude)
 Private Const COUL_TITRE As Long = 5898259         ' RGB(19, 0, 90) : Bleu Nuit (charte GEOSKILLS)
 
-' Module « Commentaires en image » : les commentaires explicatifs des cellules sont
-' affichés sous forme d'image (texte noir sur fond blanc, cadre Bleu Nuit, police CheGuevara Text Sans
-' de la charte GEOSKILLS)
-' au lieu de la note jaune d'Excel.
-'   CommentaireImage c, texte : crée le commentaire de la cellule c ; le texte est
-'     dessiné dans une zone de texte d'un graphique temporaire, exporté en image PNG
-'     (dossier temporaire de Windows) puis posé comme fond du commentaire ; en cas
-'     d'échec, commentaire texte mis en forme (fond blanc, cadre Bleu Nuit) ;
-'   ConvertirCommentairesEnImages : convertit tous les commentaires du classeur
-'     (toutes les feuilles, toutes les cellules) ; à lancer après la création des
-'     feuilles, ou à tout moment.
+' Module « Commentaires » : les explications des cellules sont des commentaires Excel
+' (commentaires modernes, avec fil de discussion) et non des notes.
+'   CommentaireImage c, texte : crée le commentaire de la cellule c (ancienne note ou
+'     ancien commentaire de la cellule supprimés) ; Excel sans commentaires modernes
+'     (avant Microsoft 365) : note en image (texte noir sur fond blanc, cadre Bleu Nuit,
+'     police CheGuevara Text Sans), sinon note texte mise en forme ;
+'   ConvertirNotesEnCommentaires : remplace toutes les notes du classeur (toutes les
+'     feuilles, toutes les cellules) par des commentaires ; à lancer sur un classeur
+'     créé avant ce changement.
 ' Utilisé par les modules CalculFondation, VerificationStructurelle, ChargePermanente
 ' (Application.Run « CommentaireImage »).
 
@@ -21,6 +19,29 @@ Private Const LARGEUR As Double = 320          ' largeur de l'image (points)
 Private Const TAILLE_POLICE As Double = 10
 
 Public Sub CommentaireImage(c As Range, texte As String)
+    SupprimerCommentaire c
+    ' Commentaire moderne (appel par CallByName : le code compile aussi sur un Excel
+    ' qui ne le connaît pas)
+    On Error Resume Next
+    CallByName c, "AddCommentThreaded", VbMethod, texte
+    If Err.Number = 0 Then Exit Sub
+    Err.Clear
+    On Error GoTo 0
+    NoteImage c, texte                        ' Excel sans commentaires modernes : note
+End Sub
+
+' Supprime la note et le commentaire moderne éventuels de la cellule c
+Public Sub SupprimerCommentaire(c As Range)
+    Dim ct As Object
+    On Error Resume Next
+    c.ClearComments
+    Set ct = CallByName(c, "CommentThreaded", VbGet)
+    If Not ct Is Nothing Then ct.Delete
+    On Error GoTo 0
+End Sub
+
+' Note en image (Excel sans commentaires modernes), à défaut note texte mise en forme
+Private Sub NoteImage(c As Range, texte As String)
     Dim co As ChartObject, tb As Shape, f As String, h As Double, n As Long, i As Long
     Dim lignes As Variant, ecran As Boolean
     c.ClearComments
@@ -95,8 +116,9 @@ Texte:
     Application.ScreenUpdating = ecran
 End Sub
 
-' Convertit en image tous les commentaires (texte) du classeur actif
-Public Sub ConvertirCommentairesEnImages()
+' Remplace toutes les notes du classeur actif (toutes les feuilles) par des commentaires ;
+' une note en image reprend son texte conservé (texte de remplacement de sa forme)
+Public Sub ConvertirNotesEnCommentaires()
     Dim ws As Worksheet, cm As Comment, cellules As Collection, textes As Collection, i As Long
     Dim t As String
     Application.ScreenUpdating = False
@@ -105,7 +127,8 @@ Public Sub ConvertirCommentairesEnImages()
         Set textes = New Collection
         For Each cm In ws.Comments
             t = cm.Text
-            If Trim(t) <> "" Then              ' commentaire déjà en image : texte vide
+            If Trim(t) = "" Then t = cm.Shape.AlternativeText
+            If Trim(t) <> "" Then
                 cellules.Add cm.Parent
                 textes.Add t
             End If
