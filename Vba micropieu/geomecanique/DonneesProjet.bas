@@ -986,6 +986,11 @@ Public Sub InsererLogo(ws As Worksheet)
     If f <> "" Then
         sh.Name = "LogoGeoskills"
         sh.LockAspectRatio = msoTrue
+        ' Logo officiel (large) : lignes 1 et 2 agrandies pour qu'il reste lisible
+        If sh.Width > 1.8 * sh.Height And zone.Height < 60 Then
+            ws.Rows("1:2").RowHeight = 30
+            sh.Left = zone.Left: sh.Top = zone.Top
+        End If
         sh.Height = zone.Height - 6
         If sh.Width > zone.Width - 6 Then sh.Width = zone.Width - 6
         sh.Left = zone.Left + 3                  ' en haut à gauche
