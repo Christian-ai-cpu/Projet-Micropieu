@@ -311,6 +311,8 @@ Public Sub CreerDonneesProjet()
     ws.Range("E" & lm + 5).Value = "m"
     ws.Range("D" & lm + 1 & ":D" & lm + 2 & ",D" & lm + 5).NumberFormat = "0.00"
     ws.Range("D" & lm + 1 & ":E" & lm + 5).HorizontalAlignment = xlCenter
+    ' Cote de l'arase et base du micropieu : données d'entrée (vert émeraude)
+    ws.Range("D" & lm + 1 & ":D" & lm + 2).Interior.Color = COUL_SAISIE
     Liste ws.Range("D" & lm + 3), "Non,Oui"
     Liste ws.Range("D" & lm + 4), "Méthode pressiométrique,Méthode pénétrométrique," & _
         "Essais de chargement statique"
