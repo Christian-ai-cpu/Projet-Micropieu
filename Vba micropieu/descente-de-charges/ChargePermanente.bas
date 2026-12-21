@@ -17,8 +17,8 @@ Private Const COUL_CALCUL As Long = 15590349       ' RGB(205, 227, 237) : Bleu O
 '               ardoises, charpente traditionnelle bois massif, chacune avec la pente
 '               du versant dans la désignation (18, 20, 25, 30 ou 45°), ou toiture
 '               terrasse. Toiture en pente : ligne « Poids surfacique de la toiture » (6) avec le poids
-'               surfacique D = g / cos(pente) (voir ChargeToiture), b saisi en E et
-'               G = b × D. Toiture terrasse : lignes Revêtement et Plancher (7 et 8)
+'               surfacique D = g / cos(pente) (voir ChargeToiture), linéaire l saisi en G et
+'               G = l × D. Toiture terrasse : lignes Revêtement et Plancher (7 et 8)
 '               à la place de cette ligne.
 '   B11 à B17 : Étage 5, Revêtement, Plancher, Poutre, Poteau, Mur, Sous-total
 '   ...
@@ -346,8 +346,8 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
     typeElement = CStr(ws.Cells(ligne, 2 + dc).Value)
     If Left(typeElement, 7) = "Toiture" Then
         ' Toiture en pente : ligne « Poids surfacique de la toiture » juste en dessous,
-        ' D = g / cos(pente de la désignation) (poids de la toiture choisie), G = b × D
-        ' (kN/ml), b saisi en E ; toiture terrasse : cette ligne masquée, charge sur les
+        ' D = g / cos(pente de la désignation) (poids de la toiture choisie), G = l × D
+        ' (kN/ml), l saisi en G ; toiture terrasse : cette ligne masquée, charge sur les
         ' lignes Revêtement et Plancher. Rien sur la ligne de titre.
         ws.Range(ws.Cells(ligne, 3 + dc), ws.Cells(ligne, 4 + dc)).ClearContents
         ws.Range(ws.Cells(ligne, 9 + dc), ws.Cells(ligne, 10 + dc)).ClearContents
@@ -359,9 +359,9 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
         Else
             ws.Cells(ligne + 1, 4 + dc).ClearContents
         End If
-        ' G (kN/ml) en I : E x (C x F + D)
+        ' G (kN/ml) en I : l x D (linéaire l en G ; b et h non utilisés)
         ws.Cells(ligne + 1, 9 + dc).FormulaR1C1 = _
-            "=IF(RC[-7]="""","""",RC[-4]*(RC[-6]*RC[-3]+RC[-5]))"
+            "=IF(RC[-7]="""","""",N(RC[-2])*(N(RC[-6])*N(RC[-3])+N(RC[-5])))"
         AfficherEtages ws                    ' poids de la toiture ou plancher de toiture affichés
     ElseIf Left(typeElement, 3) = "RDC" Then
         AfficherEtages ws                    ' sous-sols / vide sanitaire affichés ou non
@@ -376,9 +376,9 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
     ElseIf ChargeRevetement(typeElement) > 0 Then
         ws.Cells(ligne, 3 + dc).ClearContents
         ws.Cells(ligne, 4 + dc).Value = ChargeRevetement(typeElement)
-        ' Revêtement : G = g' x h (hauteur h saisie, colonne F) ; b, l et n non utilisés
+        ' Revêtement : G = g' x l (linéaire l saisi, colonne G) ; b, h et n non utilisés
         ws.Cells(ligne, 9 + dc).FormulaR1C1 = _
-            "=IF(RC[-7]="""","""",N(RC[-5])*N(RC[-3]))"
+            "=IF(RC[-7]="""","""",N(RC[-5])*N(RC[-2]))"
     ElseIf PoidsVolumique(typeElement) > 0 Then
         ws.Cells(ligne, 3 + dc).Value = PoidsVolumique(typeElement)
         ws.Cells(ligne, 4 + dc).ClearContents
@@ -550,19 +550,22 @@ Public Sub AfficherEtages(ws As Worksheet)
                         .Interior.Pattern = xlNone
                     End If
                 End With
-                ' Planchers : linéaire l (portée L de la dalle) à saisir ; revêtements :
-                ' hauteur h à saisir, b, l et n non utilisés (cellules blanches)
+                ' Planchers (dalle) et revêtements : linéaire l (portée L de la dalle) à
+                ' saisir, largeur b non utilisée (blanche) ; revêtement : h et n non utilisés
                 If revPl Then
+                    ws.Cells(r, 7 + k * PAS_MUR).Interior.Color = COUL_SAISIE
+                    ws.Cells(r, 5 + k * PAS_MUR).Interior.Pattern = xlNone
                     If InStr("," & REVETEMENTS & ",", "," & t & ",") > 0 Then
-                        ws.Cells(r, 6 + k * PAS_MUR).Interior.Color = COUL_SAISIE
-                        ws.Cells(r, 5 + k * PAS_MUR).Interior.Pattern = xlNone
-                        ws.Range(ws.Cells(r, 7 + k * PAS_MUR), ws.Cells(r, 8 + k * PAS_MUR)).Interior.Pattern = xlNone
-                    Else
-                        ws.Cells(r, 7 + k * PAS_MUR).Interior.Color = COUL_SAISIE
+                        ws.Cells(r, 6 + k * PAS_MUR).Interior.Pattern = xlNone
+                        ws.Cells(r, 8 + k * PAS_MUR).Interior.Pattern = xlNone
                     End If
                 End If
-                ' Toiture en pente (poids surfacique) : hauteur h non utilisée (blanche)
-                If t = LIGNE_POIDS_TOITURE Then ws.Cells(r, 6 + k * PAS_MUR).Interior.Pattern = xlNone
+                ' Toiture en pente (poids surfacique) : linéaire l à saisir, b et h non
+                ' utilisés (blancs)
+                If t = LIGNE_POIDS_TOITURE Then
+                    ws.Range(ws.Cells(r, 5 + k * PAS_MUR), ws.Cells(r, 6 + k * PAS_MUR)).Interior.Pattern = xlNone
+                    ws.Cells(r, 7 + k * PAS_MUR).Interior.Color = COUL_SAISIE
+                End If
             Next k
         End If
         If Left(t, 10) = "Sous-total" Then bloc = ""
