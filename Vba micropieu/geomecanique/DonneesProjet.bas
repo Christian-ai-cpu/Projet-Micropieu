@@ -457,7 +457,7 @@ Public Sub CreerDonneesProjet()
         "Classe de la fondation", "Catégorie de la fondation", _
         "Abréviation du type de pieu (NF P94-262, tableau A.1)", "Mode de fonctionnement", _
         "Prise en compte de la résistance de pointe", "Type de mise en oeuvre", _
-        "Diamètre de référence B = B0 (m), tableau des diamètres en F:G", _
+        "Diamètre", _
         "Nombre de fondations / appui du bâtiment", "Nombre total de fondations", _
         "Conditions en tête de la fondation", "Essai de contrôle", _
         "Durée d'utilisation de l'ouvrage (ans)", "Type de sollicitation (courbe de réaction)", _
