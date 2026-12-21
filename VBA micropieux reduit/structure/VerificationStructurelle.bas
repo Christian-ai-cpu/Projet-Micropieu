@@ -53,7 +53,7 @@ Public Sub CreerVerificationStructurelle()
     Dim rSem As Long, rSem2 As Long, rPot As Long, tf As String
     Dim lMat As Long, t As String, pfS As Variant, g0S As Variant, vB1 As String, vB2 As String
     Dim vPl As String, vPf As String, vG0 As String
-    Dim libre As Variant, cTal As Long, fH0 As String, fM0 As String
+    Dim libre As Variant, cTal As Long, fH0 As String, fM0 As String, zh As String, sv As String
     Application.ScreenUpdating = False
     mEnCours = True
     On Error GoTo Erreur
@@ -271,24 +271,22 @@ Public Sub CreerVerificationStructurelle()
     If nbC > MAX_COUCHES Then nbC = MAX_COUCHES
     rA = rF + 3
     With ws.Range("A" & rA)
-        .Value = "BUTÉE DES TERRES SUR L'ANCRAGE (SOUBASSEMENT) - MICROPIEU MP" & iMax
+        .Value = "BUTÉE DES TERRES SUR LA SEMELLE (ANCRAGE) - MICROPIEU MP" & iMax
         .Font.Bold = True
         .Font.Size = 14
         .Font.Color = COUL_TITRE
     End With
-    tf = dn & "$M$1"
+    tf = DONNEES & "$D$" & LIGNE_TN
     ws.Range("E" & rA + 1 & ":E" & rA + 3).Value = Application.Transpose(Array("m", "m", "m"))
-    ws.Range("B" & rA + 1).Formula = "=IF(" & tf & "=""Semelle filante"",""Hauteur h de la semelle " & "(soubassement)"",""Hauteur e du poteau (soubassement)"")"
-    ws.Range("C" & rA + 1).Formula = "=IF(" & tf & "=""Semelle filante"",""hs"",""hp"")"
-    ws.Range("D" & rA + 1).Formula = "=IF(" & tf & "=""Semelle filante""," & IIf(rSem > 0, "N(" & dn & "$F$" & rSem & ")", "0") & "," & IIf(rPot > 0, "N(" & dn & "$G$" & rPot & ")", "0") & ")"
-    ws.Range("B" & rA + 2).Formula = "=IF(" & tf & "=""Semelle filante"",""Hauteur h des agglos béton " & "plein (soubassement)"",""Hauteur h de la semelle (soubassement)"")"
-    ws.Range("C" & rA + 2).Formula = "=IF(" & tf & "=""Semelle filante"",""ha"",""hs"")"
-    ws.Range("D" & rA + 2).Formula = "=IF(" & tf & "=""Semelle filante""," & IIf(rS > 0, "N(" & dn & "$F$" & rS & ")", "0") & "," & IIf(rSem > 0, "N(" & dn & "$F$" & rSem & ")", "0") & ")"
-    ws.Range("B" & rA + 3 & ":C" & rA + 3).Value = Array("Hauteur de l'ancrage", "h")
+    ws.Range("B" & rA + 1 & ":C" & rA + 1).Value = Array("Profondeur du dessus de la semelle (arase) / TN", "zs")
+    ws.Range("D" & rA + 1).Formula = "=IF(AND(ISNUMBER(" & tf & "),ISNUMBER(" & DONNEES & "$D$" & LIGNE_DONNEES_FONDATION + 1 & ")),MAX(" & tf & "-" & DONNEES & "$D$" & LIGNE_DONNEES_FONDATION + 1 & ",0),0)"
+    ws.Range("B" & rA + 2 & ":C" & rA + 2).Value = Array("Hauteur h de la semelle (soubassement)", "hs")
+    ws.Range("D" & rA + 2).Formula = "=" & IIf(rSem > 0, "N(" & dn & "$F$" & rSem & ")", IIf(rSem2 > 0, "N(" & dn & "$F$" & rSem2 & ")", "0"))
+    ws.Range("B" & rA + 3 & ":C" & rA + 3).Value = Array("Profondeur de la base de la semelle / TN", "zb = zs + hs")
     ws.Range("D" & rA + 3).Formula = "=D" & rA + 1 & "+D" & rA + 2
-    Commentaire ws.Range("C" & rA + 1), "Descente de charges, soubassement : semelle filante : hauteur h " & "(colonne F) de la semelle ; semelle isolée ou mixte : hauteur e (colonne G) du poteau"
-    Commentaire ws.Range("C" & rA + 2), "Descente de charges, soubassement : semelle filante : hauteur h " & "(colonne F) des agglos béton plein ; semelle isolée ou mixte : hauteur h (colonne F) de la semelle"
-    Commentaire ws.Range("C" & rA + 3), "h : hauteur de terrain en contact avec l'ancrage, " & "répartie sur les couches de « Données du projet » à partir du TN"
+    Commentaire ws.Range("C" & rA + 1), "« Données du projet » : niveau du terrain naturel - cote de l'arase " & "supérieure de la fondation (0 si l'une des deux cotes n'est pas saisie)"
+    Commentaire ws.Range("C" & rA + 2), "Descente de charges, soubassement : hauteur h (colonne F) de la semelle " & "(semelle BA ou filante)"
+    Commentaire ws.Range("C" & rA + 3), "La butée des terres n'est comptée que sur la hauteur de la semelle, " & "de zs à zb, avec le poids des terres au-dessus (couches de « Données du projet » depuis le TN)"
     With ws.Range("B" & rA + 1 & ":E" & rA + 3)
         .Borders.LineStyle = xlContinuous
         .VerticalAlignment = xlCenter
@@ -300,10 +298,10 @@ Public Sub CreerVerificationStructurelle()
     x = "$D$" & rA + 3
     r = rA + 5
     ws.Range("A" & r & ":O" & r).Value = Array("N° de couche", "Nom de couche", "z haut (m)", "z bas (m)", "Épaisseur dans l'ancrage hi (m)", ChrW(947) & " (kN/m3)", "c' (kPa)", ChrW(966) & "' (°)", "K0 = (1 + sin " & ChrW(966) & "')/(1 - sin " & ChrW(966) & "')", ChrW(963) & "v haut (kPa)", ChrW(963) & "v bas (kPa)", ChrW(963) & "h haut = K0." & ChrW(963) & "v + 2c'" & ChrW(8730) & "K0 (kPa)", ChrW(963) & "h bas = K0." & ChrW(963) & "v + 2c'" & ChrW(8730) & "K0 (kPa)", "Bp,i = (" & ChrW(963) & "h haut + " & ChrW(963) & "h bas)/2 . hi (kN/ml)", "Profondeur d'application (m)")
-    Commentaire ws.Range("C" & r), "z haut = min(profondeur du haut de la couche depuis le TN ; h)"
-    Commentaire ws.Range("D" & r), "z bas = min(profondeur du bas de la couche depuis le TN ; h) ; " & "épaisseurs du tableau des couches de « Données du projet »"
+    Commentaire ws.Range("C" & r), "z haut = profondeur du haut de la couche depuis le TN, limitée à la " & "hauteur de la semelle (entre zs et zb)"
+    Commentaire ws.Range("D" & r), "z bas = profondeur du bas de la couche depuis le TN, limitée à la " & "hauteur de la semelle (entre zs et zb) ; épaisseurs du tableau des couches de « Données du projet »"
     Commentaire ws.Range("I" & r), "K0 = (1 + sin " & ChrW(966) & "') / (1 - sin " & ChrW(966) & "')"
-    Commentaire ws.Range("J" & r), ChrW(963) & "v haut = somme des " & ChrW(947) & "j.hj des couches au-dessus"
+    Commentaire ws.Range("J" & r), ChrW(963) & "v = poids des terres depuis le TN : somme des " & ChrW(947) & "j.hj des couches au-dessus + " & ChrW(947) & " de la couche x profondeur dans la couche"
     Commentaire ws.Range("O" & r), "Centre de gravité du diagramme trapézoïdal de poussée de la couche : " & "z haut + hi (" & ChrW(963) & "h haut + 2 " & ChrW(963) & "h bas) / (3 (" & ChrW(963) & "h haut + " & ChrW(963) & "h bas))"
     For i = 1 To nbC
         r = rA + 5 + i
@@ -311,27 +309,27 @@ Public Sub CreerVerificationStructurelle()
         ws.Range("A" & r).Value = i
         ws.Range("B" & r).Formula = "=" & DONNEES & "$C$" & k & "&"""""
         If i = 1 Then
-            ws.Range("C" & r).Formula = "=0"
-            ws.Range("D" & r).Formula = "=MIN(N(" & DONNEES & "$G$" & k & ")," & x & ")"
-            ws.Range("J" & r).Formula = "=0"
+            zh = "0": sv = "0"
         Else
-            ws.Range("C" & r).Formula = "=MIN(SUM(" & DONNEES & "$G$" & LIGNE_COUCHES & ":$G$" & k - 1 & ")," & x & ")"
-            ws.Range("D" & r).Formula = "=MIN(SUM(" & DONNEES & "$G$" & LIGNE_COUCHES & ":$G$" & k & ")," & x & ")"
-            ws.Range("J" & r).Formula = "=K" & r - 1
+            zh = "SUM(" & DONNEES & "$G$" & LIGNE_COUCHES & ":$G$" & k - 1 & ")"
+            sv = "SUMPRODUCT(" & DONNEES & "$L$" & LIGNE_COUCHES & ":$L$" & k - 1 & "," & DONNEES & "$G$" & LIGNE_COUCHES & ":$G$" & k - 1 & ")"
         End If
+        ws.Range("C" & r).Formula = "=MIN(MAX(" & zh & ",$D$" & rA + 1 & ")," & x & ")"
+        ws.Range("D" & r).Formula = "=MIN(MAX(" & zh & "+N(" & DONNEES & "$G$" & k & "),$D$" & rA + 1 & ")," & x & ")"
+        ws.Range("J" & r).Formula = "=" & sv & "+F" & r & "*(C" & r & "-" & zh & ")"
         ws.Range("E" & r).Formula = "=MAX(D" & r & "-C" & r & ",0)"
         ws.Range("F" & r).Formula = "=N(" & DONNEES & "$L$" & k & ")"
         ws.Range("G" & r).Formula = "=N(" & DONNEES & "$M$" & k & ")"
         ws.Range("H" & r).Formula = "=N(" & DONNEES & "$N$" & k & ")"
         ws.Range("I" & r).Formula = "=(1+SIN(RADIANS(H" & r & ")))/(1-SIN(RADIANS(H" & r & ")))"
-        ws.Range("K" & r).Formula = "=J" & r & "+F" & r & "*E" & r
+        ws.Range("K" & r).Formula = "=" & sv & "+F" & r & "*(D" & r & "-" & zh & ")"
         ws.Range("L" & r).Formula = "=I" & r & "*J" & r & "+2*G" & r & "*SQRT(I" & r & ")"
         ws.Range("M" & r).Formula = "=I" & r & "*K" & r & "+2*G" & r & "*SQRT(I" & r & ")"
         ws.Range("N" & r).Formula = "=IF(E" & r & ">0,(L" & r & "+M" & r & ")/2*E" & r & ",0)"
         ws.Range("O" & r).Formula = "=IF(AND(E" & r & ">0,L" & r & "+M" & r & ">0),C" & r & "+E" & r & "*(L" & r & "+2*M" & r & ")/(3*(L" & r & "+M" & r & ")),0)"
     Next i
     r = rA + 6 + nbC
-    ws.Range("A" & r).Value = "Butée des terres totale sur l'ancrage " & ChrW(931) & "Bp,i et profondeur d'application"
+    ws.Range("A" & r).Value = "Butée des terres totale sur la semelle " & ChrW(931) & "Bp,i et profondeur d'application"
     ws.Range("A" & r & ":M" & r).Merge
     ws.Range("N" & r).Formula = "=SUM(N" & rA + 6 & ":N" & r - 1 & ")"
     vBut = "$N$" & r
@@ -423,7 +421,7 @@ Public Sub CreerVerificationStructurelle()
     End With
     r = rV + 1
     ws.Range("B" & r & ":I" & r).Value = Array("Grandeur", "Symbole", "Formule", "ELS CARA", "ELS QP", "ELU FOND", "ELU ACC", "Unité")
-    ws.Range("B" & r + 1 & ":D" & r + 1).Value = Array("Butée des terres totale sur l'ancrage (par mètre linéaire)", ChrW(931) & "Bp,i", "tableau « Butée des terres sur l'ancrage »")
+    ws.Range("B" & r + 1 & ":D" & r + 1).Value = Array("Butée des terres totale sur l'ancrage (par mètre linéaire)", ChrW(931) & "Bp,i", "tableau « Butée des terres sur la semelle »")
     ws.Range("B" & r + 2 & ":D" & r + 2).Value = Array("Largeur de mur la plus grande reprise par le micropieu", "L", "descente de charges : plus grande des longueurs de murs de la ligne du micropieu (matrice des " & "micropieux)")
     ws.Range("B" & r + 3 & ":D" & r + 3).Value = Array("Butée des terres reprise par le micropieu", "Bp", "Bp = " & ChrW(931) & "Bp,i x L")
     ws.Range("B" & r + 4 & ":D" & r + 4).Value = Array("Effort horizontal en tête", "H0", "tableau des efforts en tête (H0 = Nc x sin " & ChrW(945) & " + H talus)")
