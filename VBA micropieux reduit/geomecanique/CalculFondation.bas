@@ -690,9 +690,9 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     Commentaire ws.Cells(r0 + 2, cR), "D : profondeur retenue, la plus grande des profondeurs requises"
     Commentaire ws.Cells(r0 + 1, cI), "Incliné : Oui si le micropieu est incliné (liste) ; les " & "colonnes de l'angle et de la profondeur réelle s'affichent alors"
     Commentaire ws.Cells(r0 + 1, cA), "Angle d'inclinaison du micropieu sur la verticale (à saisir)"
-    Commentaire ws.Cells(r0 + 2, cRe), "Profondeur réelle : longueur du micropieu " & "incliné = D / cos " & ChrW(945) & " (" & ChrW(945) & " : angle sur la verticale) ; D si " & "le micropieu n'est pas incliné"
+    Commentaire ws.Cells(r0 + 2, cRe), "Profondeur réelle : longueur du micropieu " & "incliné = D / cos " & ChrW(945) & " (" & ChrW(945) & " : angle sur la verticale) ; D si " & "le micropieu n'est pas incliné ; arrondie aux 10 cm supérieurs"
     Commentaire ws.Cells(r0 + 1, cZ), "Ztête : altitude de la tête du micropieu = cote de l'arase " & "supérieure de la fondation (« Données du projet »)"
-    Commentaire ws.Cells(r0 + 1, cZ + 1), "Zpointe : altitude de la pointe du micropieu = Ztête - D " & "(profondeur retenue)"
+    Commentaire ws.Cells(r0 + 1, cZ + 1), "Zpointe : altitude de la pointe du micropieu = Ztête - " & "profondeur réelle (profondeur de la pointe)"
     Commentaire ws.Cells(r0 + 1, cL), "Profondeur de reconnaissance (« Données du projet »)"
     Commentaire ws.Cells(r0 + 1, cL + 2), "3 " & ChrW(934) & " : longueur reconnue minimale sous la " & "base du micropieu (NF P94-262, annexe M, M.1 (2) Note 2 : formations sous la base des pieux " & "reconnues le plus souvent sur 3 à 5 fois leur diamètre, et bien au-delà si une couche de faible " & "résistance peut être rencontrée sous la couche de fondation)"
     ws.Range("D" & L + 4).Formula = "=IFERROR(INDEX(NF_A11_Psi1,MATCH(LEFT($D$" & L + 3 & ",1),NF_A11_Categorie,0))," & Mid(ws.Range("D" & L + 4).Formula, 2) & ")"
@@ -759,9 +759,9 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
                 If IsNumeric(mAngle(i)) And Not IsEmpty(mAngle(i)) Then ws.Cells(r, cA).Value = mAngle(i)
             End If
         End If
-        ws.Cells(r, cRe).Formula = "=IF(ISNUMBER(" & Ad(ws, r, cR) & "),IF(" & Ad(ws, r, cI) & "=""Oui""," & Ad(ws, r, cR) & "/COS(RADIANS(N(" & Ad(ws, r, cA) & ")))," & Ad(ws, r, cR) & "),"""")"
+        ws.Cells(r, cRe).Formula = "=IF(ISNUMBER(" & Ad(ws, r, cR) & "),ROUNDUP(IF(" & Ad(ws, r, cI) & "=""Oui""," & Ad(ws, r, cR) & "/COS(RADIANS(N(" & Ad(ws, r, cA) & ")))," & Ad(ws, r, cR) & "),1),"""")"
         ws.Cells(r, cZ).Formula = "=IF(ISNUMBER(" & DONNEES & "$D$" & LIGNE_DONNEES_FONDATION + 1 & ")," & DONNEES & "$D$" & LIGNE_DONNEES_FONDATION + 1 & ","""")"
-        ws.Cells(r, cZ + 1).Formula = "=IF(AND(ISNUMBER(" & Ad(ws, r, cZ) & "),ISNUMBER(" & Ad(ws, r, cR) & "))," & Ad(ws, r, cZ) & "-" & Ad(ws, r, cR) & ","""")"
+        ws.Cells(r, cZ + 1).Formula = "=IF(AND(ISNUMBER(" & Ad(ws, r, cZ) & "),ISNUMBER(" & Ad(ws, r, cRe) & "))," & Ad(ws, r, cZ) & "-" & Ad(ws, r, cRe) & ","""")"
         ws.Cells(r, cL).Formula = "=IF(ISNUMBER(" & reco & ")," & reco & ","""")"
         ws.Cells(r, cL + 1).Formula = "=IF(AND(ISNUMBER(" & Ad(ws, r, cL) & "),ISNUMBER(" & Ad(ws, r, cRe) & "))," & Ad(ws, r, cL) & "-" & Ad(ws, r, cRe) & ","""")"
         ws.Cells(r, cL + 2).Formula = "=IF(ISNUMBER(" & Ad(ws, r, cD + 6) & "),3*" & Ad(ws, r, cD + 6) & ","""")"
@@ -1173,7 +1173,7 @@ Private Function FormuleQs(produit As String, qsmax As String) As String
 End Function
 Private Sub CoucheLigne(ws As Worksheet, r As Long, i As Long, ld As Long, cat As String, gamma As String, zAlpha As String, zABC As String, zQs As String)
     Dim cond As String, sol As String, pl As String, c As Variant
-    cond = "=IF(OR(" & DONNEES & "$C$" & ld & "=""""," & DONNEES & "$D$" & ld & "=""""),"""","
+    cond = "=IF(OR(" & DONNEES & "$C$" & ld & "=""""," & DONNEES & "$D$" & ld & "=""""," & i & ">N(" & DONNEES & "$" & Replace(CELLULE_NB_COUCHES, "C", "C$") & ")),"""","
     sol = "$D$" & r
     pl = "$G$" & r
     ws.Range("B" & r).Formula = cond & i & ")"

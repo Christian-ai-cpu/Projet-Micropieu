@@ -1046,11 +1046,11 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     Commentaire ws.Cells(r0 + 1, cA), "Angle d'inclinaison du micropieu sur la verticale (à saisir)"
     Commentaire ws.Cells(r0 + 2, cRe), "Profondeur réelle : longueur du micropieu " & _
         "incliné = D / cos " & ChrW(945) & " (" & ChrW(945) & " : angle sur la verticale) ; D si " & _
-        "le micropieu n'est pas incliné"
+        "le micropieu n'est pas incliné ; arrondie aux 10 cm supérieurs"
     Commentaire ws.Cells(r0 + 1, cZ), "Ztête : altitude de la tête du micropieu = cote de l'arase " & _
         "supérieure de la fondation (« Données du projet »)"
-    Commentaire ws.Cells(r0 + 1, cZ + 1), "Zpointe : altitude de la pointe du micropieu = Ztête - D " & _
-        "(profondeur retenue)"
+    Commentaire ws.Cells(r0 + 1, cZ + 1), "Zpointe : altitude de la pointe du micropieu = Ztête - " & _
+        "profondeur réelle (profondeur de la pointe)"
     Commentaire ws.Cells(r0 + 1, cL), "Profondeur de reconnaissance (« Données du projet »)"
     Commentaire ws.Cells(r0 + 1, cL + 2), "3 " & ChrW(934) & " : longueur reconnue minimale sous la " & _
         "base du micropieu (NF P94-262, annexe M, M.1 (2) Note 2 : formations sous la base des pieux " & _
@@ -1178,15 +1178,16 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
                 If IsNumeric(mAngle(i)) And Not IsEmpty(mAngle(i)) Then ws.Cells(r, cA).Value = mAngle(i)
             End If
         End If
-        ' Profondeur réelle : D / cos(angle) si incliné, D sinon
-        ws.Cells(r, cRe).Formula = "=IF(ISNUMBER(" & Ad(ws, r, cR) & "),IF(" & Ad(ws, r, cI) & "=""Oui""," & _
-            Ad(ws, r, cR) & "/COS(RADIANS(N(" & Ad(ws, r, cA) & ")))," & Ad(ws, r, cR) & "),"""")"
+        ' Profondeur réelle : D / cos(angle) si incliné, D sinon, arrondie aux 10 cm
+        ' supérieurs
+        ws.Cells(r, cRe).Formula = "=IF(ISNUMBER(" & Ad(ws, r, cR) & "),ROUNDUP(IF(" & Ad(ws, r, cI) & "=""Oui""," & _
+            Ad(ws, r, cR) & "/COS(RADIANS(N(" & Ad(ws, r, cA) & ")))," & Ad(ws, r, cR) & "),1),"""")"
         ' Altitudes : Ztête = cote de l'arase supérieure (« Données du projet »),
-        ' Zpointe = Ztête - D (profondeur retenue)
+        ' Zpointe = Ztête - profondeur réelle (profondeur de la pointe)
         ws.Cells(r, cZ).Formula = "=IF(ISNUMBER(" & DONNEES & "$D$" & LIGNE_DONNEES_FONDATION + 1 & ")," & DONNEES & "$D$" & _
             LIGNE_DONNEES_FONDATION + 1 & ","""")"
-        ws.Cells(r, cZ + 1).Formula = "=IF(AND(ISNUMBER(" & Ad(ws, r, cZ) & "),ISNUMBER(" & Ad(ws, r, cR) & "))," & _
-            Ad(ws, r, cZ) & "-" & Ad(ws, r, cR) & ","""")"
+        ws.Cells(r, cZ + 1).Formula = "=IF(AND(ISNUMBER(" & Ad(ws, r, cZ) & "),ISNUMBER(" & Ad(ws, r, cRe) & "))," & _
+            Ad(ws, r, cZ) & "-" & Ad(ws, r, cRe) & ","""")"
         ' Vérification de la longueur : profondeur de reconnaissance - D >= 3 Phi retenu
         ws.Cells(r, cL).Formula = "=IF(ISNUMBER(" & reco & ")," & reco & ","""")"
         ' D = profondeur réelle (D / cos alpha) si le micropieu est incliné
@@ -1759,7 +1760,10 @@ End Function
 Private Sub CoucheLigne(ws As Worksheet, r As Long, i As Long, ld As Long, cat As String, _
         gamma As String, zAlpha As String, zABC As String, zQs As String)
     Dim cond As String, sol As String, pl As String, c As Variant
-    cond = "=IF(OR(" & DONNEES & "$C$" & ld & "=""""," & DONNEES & "$D$" & ld & "=""""),"""","
+    ' couche vide, ou au-delà du nombre de couches de « Données du projet » : ligne vide
+    ' (le tableau de la capacité portante ne compte que les couches présentes)
+    cond = "=IF(OR(" & DONNEES & "$C$" & ld & "=""""," & DONNEES & "$D$" & ld & "=""""," & i & ">N(" & _
+        DONNEES & "$" & Replace(CELLULE_NB_COUCHES, "C", "C$") & ")),"""","
     sol = "$D$" & r
     pl = "$G$" & r
     ws.Range("B" & r).Formula = cond & i & ")"
