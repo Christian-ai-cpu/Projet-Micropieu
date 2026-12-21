@@ -526,7 +526,7 @@ Public Sub AfficherTypeFondation(ws As Worksheet)
     ws.Rows(LIGNE_FONDATION).Hidden = (ws.Range(CELLULE_PHASE).Value <> "G5")
 End Sub
 Public Sub InsererLogo(ws As Worksheet)
-    Dim zone As Range, f As String, sh As Shape, ext As Variant, k As Long
+    Dim zone As Range, f As String, sh As Shape, ext As Variant, k As Long, nom As Variant
     Set zone = ws.Range("B1:B2")
     On Error Resume Next
     For k = ws.Shapes.Count To 1 Step -1
@@ -536,11 +536,14 @@ Public Sub InsererLogo(ws As Worksheet)
     zone.ClearContents
     zone.Borders.LineStyle = xlNone
     If ActiveWorkbook.Path <> "" And LCase(Left(ActiveWorkbook.Path, 4)) <> "http" Then
-        For Each ext In Array("png", "jpg", "jpeg")
-            f = ActiveWorkbook.Path & Application.PathSeparator & "logo_geoskills." & ext
-            If Len(Dir(f)) > 0 Then Exit For
-            f = ""
-        Next ext
+        For Each nom In Array("logo_officiel", "logo_officiel_geoskills", "logo_geoskills_officiel", "logo_geoskills")
+            For Each ext In Array("png", "jpg", "jpeg")
+                f = ActiveWorkbook.Path & Application.PathSeparator & nom & "." & ext
+                If Len(Dir(f)) > 0 Then Exit For
+                f = ""
+            Next ext
+            If f <> "" Then Exit For
+        Next nom
     End If
     If f <> "" Then
         Set sh = Nothing
@@ -558,7 +561,7 @@ Public Sub InsererLogo(ws As Worksheet)
     Else
         With zone
             .Merge
-            .Value = "Logo GEOSKILLS" & vbLf & "(logo_geoskills.png dans le dossier du classeur)"
+            .Value = "Logo GEOSKILLS" & vbLf & "(logo_officiel.png dans le dossier du classeur)"
             .Font.Italic = True
             .Font.Size = 8
             .Font.Color = COUL_TITRE

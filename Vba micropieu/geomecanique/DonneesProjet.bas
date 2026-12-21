@@ -954,7 +954,7 @@ End Sub
 ' la hauteur de la zone, proportions conservées, centrée. Sans fichier : cadre
 ' « Emplacement du logo ». Peut être relancée seule (InsererLogoDonnees).
 Public Sub InsererLogo(ws As Worksheet)
-    Dim zone As Range, f As String, sh As Shape, ext As Variant, k As Long
+    Dim zone As Range, f As String, sh As Shape, ext As Variant, k As Long, nom As Variant
     Set zone = ws.Range("B1:B2")
     ' Sans erreur bloquante (chemin OneDrive / SharePoint en https, fichier illisible...) :
     ' à défaut, cadre « Emplacement du logo »
@@ -966,11 +966,17 @@ Public Sub InsererLogo(ws As Worksheet)
     zone.ClearContents
     zone.Borders.LineStyle = xlNone
     If ActiveWorkbook.Path <> "" And LCase(Left(ActiveWorkbook.Path, 4)) <> "http" Then
-        For Each ext In Array("png", "jpg", "jpeg")
-            f = ActiveWorkbook.Path & Application.PathSeparator & "logo_geoskills." & ext
-            If Len(Dir(f)) > 0 Then Exit For
-            f = ""
-        Next ext
+        ' Logo officiel GEOSKILLS en priorité (logo_officiel.png, ...), sinon le sigle
+        ' (logo_geoskills.png)
+        For Each nom In Array("logo_officiel", "logo_officiel_geoskills", "logo_geoskills_officiel", _
+                "logo_geoskills")
+            For Each ext In Array("png", "jpg", "jpeg")
+                f = ActiveWorkbook.Path & Application.PathSeparator & nom & "." & ext
+                If Len(Dir(f)) > 0 Then Exit For
+                f = ""
+            Next ext
+            If f <> "" Then Exit For
+        Next nom
     End If
     If f <> "" Then
         Set sh = Nothing
@@ -988,7 +994,7 @@ Public Sub InsererLogo(ws As Worksheet)
     Else
         With zone
             .Merge
-            .Value = "Logo GEOSKILLS" & vbLf & "(logo_geoskills.png dans le dossier du classeur)"
+            .Value = "Logo GEOSKILLS" & vbLf & "(logo_officiel.png dans le dossier du classeur)"
             .Font.Italic = True
             .Font.Size = 8
             .Font.Color = COUL_TITRE

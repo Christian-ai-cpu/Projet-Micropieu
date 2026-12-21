@@ -362,6 +362,7 @@ Public Sub AfficherEtages(ws As Worksheet)
     Next k
     FormulesSemelleIsolee ws
     AjusterCellules ws
+    MasquerLignePoteaux ws
 End Sub
 Public Sub FormulesSemelleIsolee(ws As Worksheet)
     Dim r As Long, r0 As Long, rFin As Long, rP As Long, i As Long, k As Long, nb As Long

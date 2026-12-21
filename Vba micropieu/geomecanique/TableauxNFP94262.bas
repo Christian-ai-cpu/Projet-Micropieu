@@ -281,6 +281,33 @@ Public Sub CreerTableauxNFP94262()
         "Proposées en listes déroulantes dans « Données du projet » (tableau des couches)."
     NommerColonnes "NF_ParamSol", Array("Type", "Phi", "C", "Gamma")
 
+    NouveauGroupe ws, "7. COMBINAISONS D'ACTIONS (NF EN 1990)", 1
+    ' --- Tableau A1.1 : coefficients psi pour les bâtiments, lus par « Calcul Portance »
+    ' (psi1 et psi2 selon la catégorie du bâtiment) : plages NF_A11_* ---
+    s = "A|Habitation, zones résidentielles|0.7|0.5|0.3;B|Bureaux|0.7|0.5|0.3;" & _
+        "C|Lieux de réunion|0.7|0.7|0.6;D|Commerces|0.7|0.7|0.6;E|Stockage|1|0.9|0.8;" & _
+        "F|Zone de trafic, véhicules <= 30 kN|0.7|0.7|0.6;" & _
+        "G|Zone de trafic, véhicules de 30 à 160 kN|0.7|0.5|0.3;H|Toits|0|0|0"
+    Placer ws, "Tableau A1.1 - Valeurs recommandées des coefficients " & ChrW(968) & _
+        " pour les bâtiments (NF EN 1990)", "Catégorie|Charges d'exploitation|" & ChrW(968) & "0|" & _
+        ChrW(968) & "1|" & ChrW(968) & "2", s, ""
+    NommerColonnes "NF_A11", Array("Categorie", "Charges", "Psi0", "Psi1", "Psi2")
+    ' --- Coefficients des combinaisons d'actions (tableaux A1.2(B), A1.3 et A1.4), lus
+    ' par « Calcul Portance » (Vmax, Vmin) : plages NF_Comb_* ---
+    s = "ELS caractéristique|6.14b (tableau A1.4)|1|1|1|-|0;" & _
+        "ELS quasi permanent|6.16b (tableau A1.4)|1|1|1|" & ChrW(968) & "2|0;" & _
+        "ELU fondamental|6.10 (tableau A1.2(B))|1.35|1|1.5|-|0;" & _
+        "ELU accidentel|6.11b (tableau A1.3)|1|1|1|" & ChrW(968) & "1|1"
+    Placer ws, "Coefficients des combinaisons d'actions (NF EN 1990)", "Combinaison|Expression|" & _
+        ChrW(947) & "G,sup|" & ChrW(947) & "G,inf|" & ChrW(947) & "Q|" & ChrW(968) & " appliqué à Q|" & _
+        ChrW(947) & "A", s, _
+        "Vmax = " & ChrW(947) & "G,sup (Gmax + Geo + Gsn) + " & ChrW(947) & "Q " & ChrW(968) & " Qmax + " & _
+        ChrW(947) & "A Amax ; Vmin = " & ChrW(947) & "G,inf (Gmin + Geo min) + " & ChrW(947) & "Q " & _
+        ChrW(968) & " Qmin + " & ChrW(947) & "A Amin (+ eau). " & ChrW(968) & " selon la catégorie du " & _
+        "bâtiment (tableau A1.1)."
+    NommerColonnes "NF_Comb", Array("Combinaison", "Expression", "GammaGsup", "GammaGinf", "GammaQ", _
+        "Psi", "GammaA")
+
     ' Largeurs : 1re colonne de chaque emplacement large (intitulés), colonnes de
     ' valeurs étroites, colonne vide entre deux tableaux
     ws.Columns("A").ColumnWidth = 3

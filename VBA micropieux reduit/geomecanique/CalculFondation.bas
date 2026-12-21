@@ -508,7 +508,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     Dim reco As String, eMax As String, eMin As String, eAcc As String, phiT As String
     Dim incl As Boolean, cRe As Long, kb As String, capk As String, zk As String, cZ As Long
     Dim cI As Long, cA As Long, angle0 As Variant
-    Dim fx As String, kd As Long, cE As Long, tC As Long, tP As Long, cGd As Long, cEd As Long
+    Dim fx As String, kd As Long, cE As Long, cGd As Long, cEd As Long
     Dim lMat As Long
     L = LigneVerif(ws)
     For Each f In ActiveWorkbook.Worksheets
@@ -695,42 +695,8 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     Commentaire ws.Cells(r0 + 1, cZ + 1), "Zpointe : altitude de la pointe du micropieu = Ztête - D " & "(profondeur retenue)"
     Commentaire ws.Cells(r0 + 1, cL), "Profondeur de reconnaissance (« Données du projet »)"
     Commentaire ws.Cells(r0 + 1, cL + 2), "3 " & ChrW(934) & " : longueur reconnue minimale sous la " & "base du micropieu (NF P94-262, annexe M, M.1 (2) Note 2 : formations sous la base des pieux " & "reconnues le plus souvent sur 3 à 5 fois leur diamètre, et bien au-delà si une couche de faible " & "résistance peut être rencontrée sous la couche de fondation)"
-    tC = r0 + 2 + Application.Max(m, 1) + 3
-    tP = tC + 8
-    With ws.Range("A" & tC)
-        .Value = "COEFFICIENTS DES COMBINAISONS D'ACTIONS (NF EN 1990)"
-        .Font.Bold = True
-        .Font.Size = 14
-        .Font.Color = COUL_TITRE
-    End With
-    ws.Range("B" & tC + 1 & ":I" & tC + 1).Value = Array("Combinaison", "Expression (NF EN 1990)", ChrW(947) & "G,sup (Gstr max, Geo, Gsn)", ChrW(947) & "G,inf (Gstr min, Geo min)", ChrW(947) & "Q", ChrW(968) & " appliqué à Q", "Valeur de " & ChrW(968), ChrW(947) & "A (accidentel)")
-    ws.Range("B" & tC + 2 & ":G" & tC + 2).Value = Array("ELS caractéristique", "6.14b (tableau A1.4)", 1, 1, 1, "- (Q dominante)")
-    ws.Range("B" & tC + 3 & ":G" & tC + 3).Value = Array("ELS quasi permanent", "6.16b (tableau A1.4)", 1, 1, 1, ChrW(968) & "2")
-    ws.Range("B" & tC + 4 & ":G" & tC + 4).Value = Array("ELU fondamental", "6.10 (tableau A1.2(B))", 1.35, 1, 1.5, "- (Q dominante)")
-    ws.Range("B" & tC + 5 & ":G" & tC + 5).Value = Array("ELU accidentel", "6.11b (tableau A1.3)", 1, 1, 1, ChrW(968) & "1")
-    ws.Range("H" & tC + 2).Value = 1
-    ws.Range("H" & tC + 3).Formula = "=IFERROR(VLOOKUP(LEFT($D$" & L + 3 & ",1),$B$" & tP + 2 & ":$F$" & tP + 9 & ",5,FALSE),0.3)"
-    ws.Range("H" & tC + 4).Value = 1
-    ws.Range("H" & tC + 5).Formula = "=IFERROR(VLOOKUP(LEFT($D$" & L + 3 & ",1),$B$" & tP + 2 & ":$F$" & tP + 9 & ",4,FALSE),0.5)"
-    ws.Range("I" & tC + 2 & ":I" & tC + 5).Value = Application.Transpose(Array(0, 0, 0, 1))
-    ws.Range("A" & tP).Value = "Tableau A1.1 - Valeurs recommandées des coefficients " & ChrW(968) & " pour les bâtiments (NF EN 1990)"
-    ws.Range("A" & tP).Font.Bold = True
-    ws.Range("B" & tP + 1 & ":F" & tP + 1).Value = Array("Catégorie", "Charges d'exploitation", ChrW(968) & "0", ChrW(968) & "1", ChrW(968) & "2")
-    ws.Range("B" & tP + 2 & ":F" & tP + 9).Value = Array2D(Array( Array("A", "Habitation, zones résidentielles", 0.7, 0.5, 0.3), Array("B", "Bureaux", 0.7, 0.5, 0.3), Array("C", "Lieux de réunion", 0.7, 0.7, 0.6), Array("D", "Commerces", 0.7, 0.7, 0.6), Array("E", "Stockage", 1, 0.9, 0.8), Array("F", "Zone de trafic, véhicules <= 30 kN", 0.7, 0.7, 0.6), Array("G", "Zone de trafic, véhicules de 30 à 160 kN", 0.7, 0.5, 0.3), Array("H", "Toits", 0, 0, 0)))
-    With ws.Range("B" & tC + 1 & ":I" & tC + 5 & ",B" & tP + 1 & ":F" & tP + 9)
-        .Borders.LineStyle = xlContinuous
-        .HorizontalAlignment = xlCenter
-        .VerticalAlignment = xlCenter
-        .WrapText = True
-    End With
-    With ws.Range("B" & tC + 1 & ":I" & tC + 1 & ",B" & tP + 1 & ":F" & tP + 1)
-        .Font.Bold = True
-        .Interior.Color = COUL_ENTETE
-    End With
-    ws.Range("D" & tC + 2 & ":I" & tC + 5 & ",D" & tP + 2 & ":F" & tP + 9).NumberFormat = "0.00"
-    ws.Range("D" & tC + 2 & ":I" & tC + 5).Interior.Color = COUL_CALCUL
-    ws.Range("D" & L + 4).Formula = "=$H$" & tC + 5
-    ws.Range("D" & L + 5).Formula = "=$H$" & tC + 3
+    ws.Range("D" & L + 4).Formula = "=IFERROR(INDEX(NF_A11_Psi1,MATCH(LEFT($D$" & L + 3 & ",1),NF_A11_Categorie,0))," & Mid(ws.Range("D" & L + 4).Formula, 2) & ")"
+    ws.Range("D" & L + 5).Formula = "=IFERROR(INDEX(NF_A11_Psi2,MATCH(LEFT($D$" & L + 3 & ",1),NF_A11_Categorie,0))," & Mid(ws.Range("D" & L + 5).Formula, 2) & ")"
     z = "$C$" & LIGNE_PROFIL & ":$C$" & LIGNE_PROFIL + NbPas(ws) - 1
     For i = 1 To m
         r = r0 + 2 + i
@@ -752,9 +718,8 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
             End If
         Next k
         For k = 0 To 3
-            c = tC + 2 + k
-            ws.Cells(r, cC + 2 * k).Formula = "=$D$" & c & "*(B" & r & "+F" & r & "+K" & r & ")+$F$" & c & "*$H$" & c & "*D" & r & "+$I$" & c & "*L" & r
-            ws.Cells(r, cC + 2 * k + 1).Formula = "=$E$" & c & "*(C" & r & "+G" & r & ")+$F$" & c & "*$H$" & c & "*E" & r & "+$I$" & c & "*M" & r & "+" & Choose(k + 1, "I", "H", "I", "J") & r
+            ws.Cells(r, cC + 2 * k).Formula = "=" & CoefComb("GammaGsup", k, Choose(k + 1, 1, 1, 1.35, 1)) & "*(B" & r & "+F" & r & "+K" & r & ")+" & CoefComb("GammaQ", k, Choose(k + 1, 1, 1, 1.5, 1)) & "*" & Choose(k + 1, "1", "$D$" & L + 5, "1", "$D$" & L + 4) & "*D" & r & "+" & CoefComb("GammaA", k, Choose(k + 1, 0, 0, 0, 1)) & "*L" & r
+            ws.Cells(r, cC + 2 * k + 1).Formula = "=" & CoefComb("GammaGinf", k, 1) & "*(C" & r & "+G" & r & ")+" & CoefComb("GammaQ", k, Choose(k + 1, 1, 1, 1.5, 1)) & "*" & Choose(k + 1, "1", "$D$" & L + 5, "1", "$D$" & L + 4) & "*E" & r & "+" & CoefComb("GammaA", k, Choose(k + 1, 0, 0, 0, 1)) & "*M" & r & "+" & Choose(k + 1, "I", "H", "I", "J") & r
         Next k
         For k = 0 To 3
             charge = "MAX(" & Ad(ws, r, cC + 2 * k) & "," & Ad(ws, r, cC + 2 * k + 1) & ")"
@@ -1129,6 +1094,9 @@ Public Sub TracerGraphiquesPortance()
 Erreur:
     MsgBox "Erreur pendant le tracé du graphique de la capacité portante : " & Err.Description & " (n° " & Err.Number & ")", vbExclamation
 End Sub
+Private Function CoefComb(nom As String, k As Long, defaut As Variant) As String
+    CoefComb = "IFERROR(INDEX(NF_Comb_" & nom & "," & k + 1 & ")," & Replace(CStr(defaut), ",", ".") & ")"
+End Function
 Private Function Derniere(col As String) As String
     Derniere = "=IFERROR(LOOKUP(2,1/($C$39:$C$53<>""""),$" & col & "$39:$" & col & "$53),"""")"
 End Function

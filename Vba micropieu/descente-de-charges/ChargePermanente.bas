@@ -571,6 +571,7 @@ Public Sub AfficherEtages(ws As Worksheet)
     Next k
     FormulesSemelleIsolee ws                 ' G (kN) = G (kN/ml) x L de la poutre de l'étage
     AjusterCellules ws                       ' colonnes et lignes élargies là où un texte dépasse
+    MasquerLignePoteaux ws                   ' ligne « G poteaux (kN) » masquée en semelle filante
 End Sub
 
 ' Semelle isolée (M1) : charge G (kN, colonne J) de chaque élément d'un étage = G (kN/ml,

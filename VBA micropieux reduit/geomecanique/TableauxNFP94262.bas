@@ -93,6 +93,13 @@ Public Sub CreerTableauxNFP94262()
     s = "Roche altérée / Enrochements|45|0|20;Gravier propre|40|0|19;" & "Gravier limoneux ou argileux|35|0|20;Sable propre|35|0|19;Sable limoneux|30|0|20;" & "Sable argileux|25|5|20;Limon|35|0|19;Limon argileux|30|15|19;Argile limoneuse|25|20|19;" & "Argile|15|25|18"
     Placer ws, "Ordre de grandeur des paramètres de sols pour la vérification de la butée", "Type de sol|" & ChrW(966) & "' (°)|c' (kPa)|" & ChrW(947) & " (kN/m3)", s, "Valeurs indicatives, à remplacer par celles des essais quand elles existent. " & "Proposées en listes déroulantes dans « Données du projet » (tableau des couches)."
     NommerColonnes "NF_ParamSol", Array("Type", "Phi", "C", "Gamma")
+    NouveauGroupe ws, "7. COMBINAISONS D'ACTIONS (NF EN 1990)", 1
+    s = "A|Habitation, zones résidentielles|0.7|0.5|0.3;B|Bureaux|0.7|0.5|0.3;" & "C|Lieux de réunion|0.7|0.7|0.6;D|Commerces|0.7|0.7|0.6;E|Stockage|1|0.9|0.8;" & "F|Zone de trafic, véhicules <= 30 kN|0.7|0.7|0.6;" & "G|Zone de trafic, véhicules de 30 à 160 kN|0.7|0.5|0.3;H|Toits|0|0|0"
+    Placer ws, "Tableau A1.1 - Valeurs recommandées des coefficients " & ChrW(968) & " pour les bâtiments (NF EN 1990)", "Catégorie|Charges d'exploitation|" & ChrW(968) & "0|" & ChrW(968) & "1|" & ChrW(968) & "2", s, ""
+    NommerColonnes "NF_A11", Array("Categorie", "Charges", "Psi0", "Psi1", "Psi2")
+    s = "ELS caractéristique|6.14b (tableau A1.4)|1|1|1|-|0;" & "ELS quasi permanent|6.16b (tableau A1.4)|1|1|1|" & ChrW(968) & "2|0;" & "ELU fondamental|6.10 (tableau A1.2(B))|1.35|1|1.5|-|0;" & "ELU accidentel|6.11b (tableau A1.3)|1|1|1|" & ChrW(968) & "1|1"
+    Placer ws, "Coefficients des combinaisons d'actions (NF EN 1990)", "Combinaison|Expression|" & ChrW(947) & "G,sup|" & ChrW(947) & "G,inf|" & ChrW(947) & "Q|" & ChrW(968) & " appliqué à Q|" & ChrW(947) & "A", s, "Vmax = " & ChrW(947) & "G,sup (Gmax + Geo + Gsn) + " & ChrW(947) & "Q " & ChrW(968) & " Qmax + " & ChrW(947) & "A Amax ; Vmin = " & ChrW(947) & "G,inf (Gmin + Geo min) + " & ChrW(947) & "Q " & ChrW(968) & " Qmin + " & ChrW(947) & "A Amin (+ eau). " & ChrW(968) & " selon la catégorie du " & "bâtiment (tableau A1.1)."
+    NommerColonnes "NF_Comb", Array("Combinaison", "Expression", "GammaGsup", "GammaGinf", "GammaQ", "Psi", "GammaA")
     ws.Columns("A").ColumnWidth = 3
     For c = 0 To NB_PAR_LIGNE - 1
         ws.Columns(2 + c * LARGEUR_EMPL).ColumnWidth = 32

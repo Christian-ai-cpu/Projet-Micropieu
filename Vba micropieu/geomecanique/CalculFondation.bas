@@ -806,7 +806,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     Dim reco As String, eMax As String, eMin As String, eAcc As String, phiT As String
     Dim incl As Boolean, cRe As Long, kb As String, capk As String, zk As String, cZ As Long
     Dim cI As Long, cA As Long, angle0 As Variant
-    Dim fx As String, kd As Long, cE As Long, tC As Long, tP As Long, cGd As Long, cEd As Long
+    Dim fx As String, kd As Long, cE As Long, cGd As Long, cEd As Long
     Dim lMat As Long
 
     L = LigneVerif(ws)                       ' titre du tableau
@@ -1068,68 +1068,16 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     ' pour un micropieu incliné.
     ' Eau ajoutée avec un coefficient 1, seulement aux combinaisons min (Vmin) : EH à l'ELS
     ' caractéristique et à l'ELU fondamental, EB à l'ELS quasi permanent, EE à l'ELU accidentel
-    ' --- Coefficients des combinaisons (NF EN 1990), sous le tableau de vérification ---
-    ' Tableau des combinaisons (lignes tC + 2 à tC + 5 : ELS CARA, ELS QP, ELU FOND, ELU ACC)
+    ' --- Coefficients des combinaisons (NF EN 1990) : lus dans « Tableaux NF P94-262 »
+    ' (groupe 7 : tableau A1.1 et coefficients des combinaisons, plages NF_A11_* et
+    ' NF_Comb_*), valeurs de ces tableaux à défaut ---
     '   Vmax = gamma G,sup x (Gmax + Geo + Gsn) + gamma Q x psi x Qmax + gamma A x A max
     '   Vmin = gamma G,inf x (Gmin + Geo min) + gamma Q x psi x Qmin + gamma A x A min
-    ' coefficients gamma des tableaux A1.2(B) (6.10), A1.3 (6.11b) et A1.4 (6.14b, 6.16b) ;
-    ' psi du tableau A1.1 (valeurs recommandées) selon la catégorie du bâtiment
-    tC = r0 + 2 + Application.Max(m, 1) + 3
-    tP = tC + 8
-    With ws.Range("A" & tC)
-        .Value = "COEFFICIENTS DES COMBINAISONS D'ACTIONS (NF EN 1990)"
-        .Font.Bold = True
-        .Font.Size = 14
-        .Font.Color = COUL_TITRE
-    End With
-    ws.Range("B" & tC + 1 & ":I" & tC + 1).Value = Array("Combinaison", "Expression (NF EN 1990)", _
-        ChrW(947) & "G,sup (Gstr max, Geo, Gsn)", ChrW(947) & "G,inf (Gstr min, Geo min)", ChrW(947) & "Q", _
-        ChrW(968) & " appliqué à Q", "Valeur de " & ChrW(968), ChrW(947) & "A (accidentel)")
-    ws.Range("B" & tC + 2 & ":G" & tC + 2).Value = Array("ELS caractéristique", "6.14b (tableau A1.4)", _
-        1, 1, 1, "- (Q dominante)")
-    ws.Range("B" & tC + 3 & ":G" & tC + 3).Value = Array("ELS quasi permanent", "6.16b (tableau A1.4)", _
-        1, 1, 1, ChrW(968) & "2")
-    ws.Range("B" & tC + 4 & ":G" & tC + 4).Value = Array("ELU fondamental", "6.10 (tableau A1.2(B))", _
-        1.35, 1, 1.5, "- (Q dominante)")
-    ws.Range("B" & tC + 5 & ":G" & tC + 5).Value = Array("ELU accidentel", "6.11b (tableau A1.3)", _
-        1, 1, 1, ChrW(968) & "1")
-    ws.Range("H" & tC + 2).Value = 1
-    ws.Range("H" & tC + 3).Formula = "=IFERROR(VLOOKUP(LEFT($D$" & L + 3 & ",1),$B$" & tP + 2 & ":$F$" & _
-        tP + 9 & ",5,FALSE),0.3)"
-    ws.Range("H" & tC + 4).Value = 1
-    ws.Range("H" & tC + 5).Formula = "=IFERROR(VLOOKUP(LEFT($D$" & L + 3 & ",1),$B$" & tP + 2 & ":$F$" & _
-        tP + 9 & ",4,FALSE),0.5)"
-    ws.Range("I" & tC + 2 & ":I" & tC + 5).Value = Application.Transpose(Array(0, 0, 0, 1))
-    ' Tableau A1.1 : coefficients psi pour les bâtiments (charges d'exploitation)
-    ws.Range("A" & tP).Value = "Tableau A1.1 - Valeurs recommandées des coefficients " & ChrW(968) & _
-        " pour les bâtiments (NF EN 1990)"
-    ws.Range("A" & tP).Font.Bold = True
-    ws.Range("B" & tP + 1 & ":F" & tP + 1).Value = Array("Catégorie", "Charges d'exploitation", _
-        ChrW(968) & "0", ChrW(968) & "1", ChrW(968) & "2")
-    ws.Range("B" & tP + 2 & ":F" & tP + 9).Value = Array2D(Array( _
-        Array("A", "Habitation, zones résidentielles", 0.7, 0.5, 0.3), _
-        Array("B", "Bureaux", 0.7, 0.5, 0.3), _
-        Array("C", "Lieux de réunion", 0.7, 0.7, 0.6), _
-        Array("D", "Commerces", 0.7, 0.7, 0.6), _
-        Array("E", "Stockage", 1, 0.9, 0.8), _
-        Array("F", "Zone de trafic, véhicules <= 30 kN", 0.7, 0.7, 0.6), _
-        Array("G", "Zone de trafic, véhicules de 30 à 160 kN", 0.7, 0.5, 0.3), _
-        Array("H", "Toits", 0, 0, 0)))
-    With ws.Range("B" & tC + 1 & ":I" & tC + 5 & ",B" & tP + 1 & ":F" & tP + 9)
-        .Borders.LineStyle = xlContinuous
-        .HorizontalAlignment = xlCenter
-        .VerticalAlignment = xlCenter
-        .WrapText = True
-    End With
-    With ws.Range("B" & tC + 1 & ":I" & tC + 1 & ",B" & tP + 1 & ":F" & tP + 1)
-        .Font.Bold = True
-        .Interior.Color = COUL_ENTETE
-    End With
-    ws.Range("D" & tC + 2 & ":I" & tC + 5 & ",D" & tP + 2 & ":F" & tP + 9).NumberFormat = "0.00"
-    ws.Range("D" & tC + 2 & ":I" & tC + 5).Interior.Color = COUL_CALCUL
-    ' psi en tête de la vérification : repris du tableau des combinaisons
-    ws.Range("D" & L + 4).Formula = "=$H$" & tC + 5
-    ws.Range("D" & L + 5).Formula = "=$H$" & tC + 3
+    ' psi1 et psi2 en tête de la vérification, selon la catégorie du bâtiment (A1.1)
+    ws.Range("D" & L + 4).Formula = "=IFERROR(INDEX(NF_A11_Psi1,MATCH(LEFT($D$" & L + 3 & _
+        ",1),NF_A11_Categorie,0))," & Mid(ws.Range("D" & L + 4).Formula, 2) & ")"
+    ws.Range("D" & L + 5).Formula = "=IFERROR(INDEX(NF_A11_Psi2,MATCH(LEFT($D$" & L + 3 & _
+        ",1),NF_A11_Categorie,0))," & Mid(ws.Range("D" & L + 5).Formula, 2) & ")"
 
     z = "$C$" & LIGNE_PROFIL & ":$C$" & LIGNE_PROFIL + NbPas(ws) - 1
     For i = 1 To m
@@ -1162,12 +1110,16 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
         '   ELU accidentel      : G + Geo + Gsn + A + psi1 Q (A max au max, A min au min)
         ' Eau ajoutée seulement aux combinaisons min (Vmin) : EH (I) à l'ELS caractéristique
         ' et à l'ELU fondamental, EB (H) à l'ELS quasi permanent, EE (J) à l'ELU accidentel
-        For k = 0 To 3                       ' coefficients : ligne tC + 2 + k
-            c = tC + 2 + k
-            ws.Cells(r, cC + 2 * k).Formula = "=$D$" & c & "*(B" & r & "+F" & r & "+K" & r & ")+$F$" & c & _
-                "*$H$" & c & "*D" & r & "+$I$" & c & "*L" & r
-            ws.Cells(r, cC + 2 * k + 1).Formula = "=$E$" & c & "*(C" & r & "+G" & r & ")+$F$" & c & _
-                "*$H$" & c & "*E" & r & "+$I$" & c & "*M" & r & "+" & Choose(k + 1, "I", "H", "I", "J") & r
+        For k = 0 To 3                       ' coefficients de la combinaison k + 1 (NF_Comb_*)
+            ws.Cells(r, cC + 2 * k).Formula = "=" & CoefComb("GammaGsup", k, Choose(k + 1, 1, 1, 1.35, 1)) & _
+                "*(B" & r & "+F" & r & "+K" & r & ")+" & CoefComb("GammaQ", k, Choose(k + 1, 1, 1, 1.5, 1)) & _
+                "*" & Choose(k + 1, "1", "$D$" & L + 5, "1", "$D$" & L + 4) & "*D" & r & "+" & _
+                CoefComb("GammaA", k, Choose(k + 1, 0, 0, 0, 1)) & "*L" & r
+            ws.Cells(r, cC + 2 * k + 1).Formula = "=" & CoefComb("GammaGinf", k, 1) & "*(C" & r & "+G" & r & _
+                ")+" & CoefComb("GammaQ", k, Choose(k + 1, 1, 1, 1.5, 1)) & "*" & _
+                Choose(k + 1, "1", "$D$" & L + 5, "1", "$D$" & L + 4) & "*E" & r & "+" & _
+                CoefComb("GammaA", k, Choose(k + 1, 0, 0, 0, 1)) & "*M" & r & "+" & _
+                Choose(k + 1, "I", "H", "I", "J") & r
         Next k
         For k = 0 To 3
             ' Phi de la combinaison : charge verticale (plus grande de Vmax et Vmin) comparée
@@ -1684,6 +1636,13 @@ End Sub
 
 ' Valeur de la colonne col pour la dernière couche renseignée (nom en colonne C) du
 ' tableau du frottement axial (lignes 39 à 53)
+' Coefficient nom (GammaGsup, GammaGinf, GammaQ, GammaA) de la combinaison k (0 : ELS
+' CARA, 1 : ELS QP, 2 : ELU FOND, 3 : ELU ACC) lu dans « Tableaux NF P94-262 »
+' (plage NF_Comb_nom), valeur par défaut sinon
+Private Function CoefComb(nom As String, k As Long, defaut As Variant) As String
+    CoefComb = "IFERROR(INDEX(NF_Comb_" & nom & "," & k + 1 & ")," & Replace(CStr(defaut), ",", ".") & ")"
+End Function
+
 Private Function Derniere(col As String) As String
     Derniere = "=IFERROR(LOOKUP(2,1/($C$39:$C$53<>""""),$" & col & "$39:$" & col & "$53),"""")"
 End Function
