@@ -28,72 +28,76 @@ Private Const CALCUL As String = "'Calcul Portance'!"
 Private Const VERIF As String = "'Vérification structurelle'!"
 
 Public Sub CreerNoteDeCalcul()
-    Dim ws As Worksheet, wc As Worksheet, wv As Worksheet, v As Variant, etape As String
-    Dim r As Long, r0 As Long, m As Long, i As Long, k As Long, c As Long, lgC As Long
-    Dim cC As Long, cD As Long, cR As Long, cRe As Long, cZ As Long, cF As Long, cI As Long, cA As Long
-    Dim hP As Long, rT As Long, a As Long, lp As Long, rTab As Long, t As String
+    Dim wsNote As Worksheet, wsCalc As Worksheet, wsVerif As Worksheet, res As Variant, etape As String
+    Dim lig As Long, ligEnt As Long, nbMP As Long, iMP As Long, kk As Long, col As Long, ligCalc As Long
+    Dim colComb As Long, colDiam As Long, colRet As Long, colReel As Long, colAlt As Long, colVerif As Long, colIncl As Long, colAng As Long
+    Dim ligPlat As Long, ligTitreP As Long, ligAcier As Long, ligPieu As Long, ligTab As Long, txt As String
 
     On Error GoTo Erreur
     etape = "feuilles du projet"
     Application.ScreenUpdating = False
-    Set wc = ActiveWorkbook.Worksheets("Calcul Portance")
+    Set wsCalc = ActiveWorkbook.Worksheets("Calcul Portance")
     On Error Resume Next
-    Set wv = ActiveWorkbook.Worksheets("Vérification structurelle")
-    Set ws = ActiveWorkbook.Worksheets(NOM_FEUILLE)
+    Set wsVerif = ActiveWorkbook.Worksheets("Vérification structurelle")
+    Set wsNote = ActiveWorkbook.Worksheets(NOM_FEUILLE)
     On Error GoTo Erreur
-    If ws Is Nothing Then
-        Set ws = ActiveWorkbook.Worksheets.Add(After:=ActiveWorkbook.Worksheets(ActiveWorkbook.Worksheets.Count))
-        ws.Name = NOM_FEUILLE
+    If wsNote Is Nothing Then
+        Set wsNote = ActiveWorkbook.Worksheets.Add(After:=ActiveWorkbook.Worksheets(ActiveWorkbook.Worksheets.Count))
+        wsNote.Name = NOM_FEUILLE
     End If
-    ws.Cells.Clear
-    For k = ws.Shapes.Count To 1 Step -1
-        ws.Shapes(k).Delete
-    Next k
-    a = LIGNE_ACIER
-    lp = LIGNE_PIEU
+    wsNote.Cells.Clear
+    For kk = wsNote.Shapes.Count To 1 Step -1
+        wsNote.Shapes(kk).Delete
+    Next kk
+    ligAcier = LIGNE_ACIER
+    ligPieu = LIGNE_PIEU
 
     ' --- Micropieux de « Calcul Portance » (vérification de la profondeur) et colonnes
     ' repérées par leur en-tête ---
     etape = "micropieux de « Calcul Portance »"
-    v = Application.Match("N° MICROPIEU", wc.Range("A1:A5000"), 0)
-    If IsError(v) Then
+    res = Application.Match("N° MICROPIEU", wsCalc.Range("A1:A5000"), 0)
+    If IsError(res) Then
         MsgBox "Tableau des micropieux introuvable dans « Calcul Portance » : créez d'abord la " & _
             "descente de charges, sa matrice des micropieux et « Calcul Portance ».", vbExclamation
         GoTo Fin
     End If
-    r0 = CLng(v)
-    Do While Left(CStr(wc.Range("A" & r0 + 3 + m).Value), 2) = "MP"
-        m = m + 1
-        If m > 500 Then Exit Do
+    ligEnt = CLng(res)
+    Do While Left(CStr(wsCalc.Range("A" & ligEnt + 3 + nbMP).Value), 2) = "MP"
+        nbMP = nbMP + 1
+        If nbMP > 500 Then Exit Do
     Loop
-    For c = 1 To 80
-        t = CStr(wc.Cells(r0, c).Value)
-        If t = "COMBINAISONS DE CHARGES VERTICALES (kN)" Then cC = c
-        If t = "DIAMÈTRE DU MICROPIEU (m)" And cD = 0 Then cD = c
-        If t = "PROFONDEUR RETENUE (m)" Then cR = c
-        If t = "PROFONDEUR RÉELLE (m)" Then cRe = c
-        If Left(t, 9) = "ALTITUDES" Then cZ = c
-        If Left(t, 26) = "VÉRIFICATION DE LA LONGUEU" Then cF = c + 3
-        If t = "INCLINAISON" Then           ' colonnes « Incliné » puis « Angle (°) »
-            If cI = 0 Then cI = c Else If cA = 0 Then cA = c
+    For col = 1 To 80
+        txt = CStr(wsCalc.Cells(ligEnt, col).Value)
+        If txt = "COMBINAISONS DE CHARGES VERTICALES (kN)" Then colComb = col
+        If txt = "DIAMÈTRE DU MICROPIEU (m)" And colDiam = 0 Then colDiam = col
+        If txt = "PROFONDEUR RETENUE (m)" Then colRet = col
+        If txt = "PROFONDEUR RÉELLE (m)" Then colReel = col
+        If Left(txt, 9) = "ALTITUDES" Then colAlt = col
+        If Left(txt, 26) = "VÉRIFICATION DE LA LONGUEU" Then colVerif = col + 3
+        If txt = "INCLINAISON" Then           ' colonnes « Incliné » puis « Angle (°) »
+            If colIncl = 0 Then
+                colIncl = col
+            ElseIf colAng = 0 Then
+                colAng = col
+            End If
         End If
-    Next c
+    Next col
 
     ' --- Tableau des platines de « Vérification structurelle » (en-tête « N° micropieu »
     ' sous son titre) ---
-    If Not wv Is Nothing Then
-        v = Application.Match(TITRE_PLATINE, wv.Range("A1:A5000"), 0)
-        If Not IsError(v) Then
-            rT = CLng(v)
-            For r = rT + 1 To rT + 60
-                If CStr(wv.Range("A" & r).Value) = "N° micropieu" Then hP = r: Exit For
-            Next r
+    If Not wsVerif Is Nothing Then
+        res = Application.Match(TITRE_PLATINE, wsVerif.Range("A1:A5000"), 0)
+        If Not IsError(res) Then
+            ligTitreP = CLng(res)
+            For lig = ligTitreP + 1 To ligTitreP + 60
+                If CStr(wsVerif.Range("A" & lig).Value) = "N° micropieu" Then ligPlat = lig: Exit For
+            Next lig
         End If
     End If
 
     ' --- Titre ---
     etape = "titre"
-    With ws.Range("B3:M3")
+    With wsNote.Range("B3:M3")
         .Merge
         .Value = "NOTE DE CALCUL - MICROPIEUX DE REPRISE EN SOUS-ŒUVRE"
         .Font.Bold = True
@@ -103,154 +107,154 @@ Public Sub CreerNoteDeCalcul()
         .HorizontalAlignment = xlCenter
         .VerticalAlignment = xlCenter
     End With
-    ws.Rows(3).RowHeight = 24
-    ws.Rows("1:2").RowHeight = 30
+    wsNote.Rows(3).RowHeight = 24
+    wsNote.Rows("1:2").RowHeight = 30
 
     ' --- Projet ---
     etape = "projet"
-    r = 6
-    SousTitre ws, r, "Projet"
-    r = r + 1
-    For k = 0 To 3
-        Ligne ws, r + k, CStr(Array("Nom du projet", "Lieu", "Maître d'ouvrage", "Phase du projet")(k)), _
-            "=" & DONNEES & "$C$" & 8 + k & "&""""", ""
-    Next k
-    Ligne ws, r + 4, "Date", "=" & DONNEES & "$H$4", ""
-    ws.Range("D" & r + 4).NumberFormat = "dd/mm/yyyy"
-    Cadre ws, r, r + 4
+    lig = 6
+    SousTitre wsNote, lig, "Projet"
+    lig = lig + 1
+    For kk = 0 To 3
+        Ligne wsNote, lig + kk, CStr(Array("Nom du projet", "Lieu", "Maître d'ouvrage", "Phase du projet")(kk)), _
+            "=" & DONNEES & "$C$" & 8 + kk & "&""""", ""
+    Next kk
+    Ligne wsNote, lig + 4, "Date", "=" & DONNEES & "$H$4", ""
+    wsNote.Range("D" & lig + 4).NumberFormat = "dd/mm/yyyy"
+    Cadre wsNote, lig, lig + 4
 
     ' --- Micropieu ---
     etape = "micropieu"
-    r = r + 7
-    SousTitre ws, r, "Micropieu"
-    r = r + 1
-    Ligne ws, r, "Type de micropieu (NF P94-262, tableau A.1)", "=" & DONNEES & "$D$" & lp, ""
-    Ligne ws, r + 1, "Abréviation / catégorie", "=" & DONNEES & "$D$" & lp + 11 & "&"" - catégorie ""&" & _
-        DONNEES & "$D$" & lp + 10, ""
-    Ligne ws, r + 2, "Mode de fonctionnement", "=" & DONNEES & "$D$" & lp + 12, ""
-    Ligne ws, r + 3, "Méthode de calcul de la portance", "=" & DONNEES & CELLULE_METHODE, ""
-    Ligne ws, r + 4, "Nombre de micropieux", "=" & m, ""
-    Cadre ws, r, r + 4
+    lig = lig + 7
+    SousTitre wsNote, lig, "Micropieu"
+    lig = lig + 1
+    Ligne wsNote, lig, "Type de micropieu (NF P94-262, tableau A.1)", "=" & DONNEES & "$D$" & ligPieu, ""
+    Ligne wsNote, lig + 1, "Abréviation / catégorie", "=" & DONNEES & "$D$" & ligPieu + 11 & "&"" - catégorie ""&" & _
+        DONNEES & "$D$" & ligPieu + 10, ""
+    Ligne wsNote, lig + 2, "Mode de fonctionnement", "=" & DONNEES & "$D$" & ligPieu + 12, ""
+    Ligne wsNote, lig + 3, "Méthode de calcul de la portance", "=" & DONNEES & CELLULE_METHODE, ""
+    Ligne wsNote, lig + 4, "Nombre de micropieux", "=" & nbMP, ""
+    Cadre wsNote, lig, lig + 4
 
     ' --- Armature (tube) ---
     etape = "armature"
-    r = r + 7
-    SousTitre ws, r, "Armature du micropieu"
-    r = r + 1
-    Ligne ws, r, "Type d'armature", "=" & DONNEES & "$D$" & a, ""
-    Ligne ws, r + 1, "Désignation", "=" & DONNEES & "$D$" & a + 1, ""
-    Ligne ws, r + 2, "Diamètre extérieur", "=N(" & DONNEES & "$D$" & a + 2 & ")", "mm"
-    Ligne ws, r + 3, "Épaisseur e", "=N(" & DONNEES & "$D$" & a + 3 & ")", "mm"
-    Ligne ws, r + 4, "Diamètre intérieur", "=N(" & DONNEES & "$D$" & a + 4 & ")", "mm"
-    Ligne ws, r + 5, "Section d'acier As", "=N(" & DONNEES & "$D$" & a + 5 & ")", "mm²"
-    Ligne ws, r + 6, "Limite d'élasticité fyk", "=N(" & DONNEES & "$D$" & a + 7 & ")", "MPa"
-    Ligne ws, r + 7, "Rayon de corrosion (perte d'épaisseur)", "=N(" & DONNEES & "$D$" & a + 13 & ")", "mm"
-    ws.Range("D" & r + 2 & ":D" & r + 4 & ",D" & r + 7).NumberFormat = "0.0"
-    ws.Range("D" & r + 5 & ":D" & r + 6).NumberFormat = "0"
-    If Not wv Is Nothing Then
-        v = Application.Match("Section du tube", wv.Range("B1:B5000"), 0)
-        If Not IsError(v) Then
-            Ligne ws, r + 8, "Vérification de la section (NF EN 1993-1-1)", "=" & VERIF & "$D$" & CLng(v), ""
-            Cadre ws, r, r + 8
-            r = r + 1
+    lig = lig + 7
+    SousTitre wsNote, lig, "Armature du micropieu"
+    lig = lig + 1
+    Ligne wsNote, lig, "Type d'armature", "=" & DONNEES & "$D$" & ligAcier, ""
+    Ligne wsNote, lig + 1, "Désignation", "=" & DONNEES & "$D$" & ligAcier + 1, ""
+    Ligne wsNote, lig + 2, "Diamètre extérieur", "=N(" & DONNEES & "$D$" & ligAcier + 2 & ")", "mm"
+    Ligne wsNote, lig + 3, "Épaisseur e", "=N(" & DONNEES & "$D$" & ligAcier + 3 & ")", "mm"
+    Ligne wsNote, lig + 4, "Diamètre intérieur", "=N(" & DONNEES & "$D$" & ligAcier + 4 & ")", "mm"
+    Ligne wsNote, lig + 5, "Section d'acier As", "=N(" & DONNEES & "$D$" & ligAcier + 5 & ")", "mm²"
+    Ligne wsNote, lig + 6, "Limite d'élasticité fyk", "=N(" & DONNEES & "$D$" & ligAcier + 7 & ")", "MPa"
+    Ligne wsNote, lig + 7, "Rayon de corrosion (perte d'épaisseur)", "=N(" & DONNEES & "$D$" & ligAcier + 13 & ")", "mm"
+    wsNote.Range("D" & lig + 2 & ":D" & lig + 4 & ",D" & lig + 7).NumberFormat = "0.0"
+    wsNote.Range("D" & lig + 5 & ":D" & lig + 6).NumberFormat = "0"
+    If Not wsVerif Is Nothing Then
+        res = Application.Match("Section du tube", wsVerif.Range("B1:B5000"), 0)
+        If Not IsError(res) Then
+            Ligne wsNote, lig + 8, "Vérification de la section (NF EN 1993-1-1)", "=" & VERIF & "$D$" & CLng(res), ""
+            Cadre wsNote, lig, lig + 8
+            lig = lig + 1
         Else
-            Cadre ws, r, r + 7
+            Cadre wsNote, lig, lig + 7
         End If
     Else
-        Cadre ws, r, r + 7
+        Cadre wsNote, lig, lig + 7
     End If
 
     ' --- Platine ---
     etape = "platine"
-    r = r + 10
-    SousTitre ws, r, "Platine d'appui"
-    r = r + 1
-    Ligne ws, r, "Platine (catalogue)", "=" & DONNEES & "$D$" & a + 15, ""
-    Ligne ws, r + 1, "Épaisseur t", "=N(" & DONNEES & "$D$" & a + 16 & ")", "mm"
-    Ligne ws, r + 2, "Nuance de l'acier", "=" & DONNEES & "$D$" & a + 17, ""
-    Ligne ws, r + 3, "Limite d'élasticité fy", "=N(" & DONNEES & "$D$" & a + 18 & ")", "MPa"
-    ws.Range("D" & r + 1 & ",D" & r + 3).NumberFormat = "0"
-    Cadre ws, r, r + 3
+    lig = lig + 10
+    SousTitre wsNote, lig, "Platine d'appui"
+    lig = lig + 1
+    Ligne wsNote, lig, "Platine (catalogue)", "=" & DONNEES & "$D$" & ligAcier + 15, ""
+    Ligne wsNote, lig + 1, "Épaisseur t", "=N(" & DONNEES & "$D$" & ligAcier + 16 & ")", "mm"
+    Ligne wsNote, lig + 2, "Nuance de l'acier", "=" & DONNEES & "$D$" & ligAcier + 17, ""
+    Ligne wsNote, lig + 3, "Limite d'élasticité fy", "=N(" & DONNEES & "$D$" & ligAcier + 18 & ")", "MPa"
+    wsNote.Range("D" & lig + 1 & ",D" & lig + 3).NumberFormat = "0"
+    Cadre wsNote, lig, lig + 3
 
     ' --- Tableau par micropieu ---
     etape = "tableau des micropieux"
-    r = r + 6
-    SousTitre ws, r, "Micropieux : charges, diamètre, longueur, tube et platine"
-    rTab = r + 1
-    ws.Range("B" & rTab & ":Q" & rTab).Value = Array("N° micropieu", "Charge ELS CARA (kN)", _
+    lig = lig + 6
+    SousTitre wsNote, lig, "Micropieux : charges, diamètre, longueur, tube et platine"
+    ligTab = lig + 1
+    wsNote.Range("B" & ligTab & ":Q" & ligTab).Value = Array("N° micropieu", "Charge ELS CARA (kN)", _
         "Charge ELS QP (kN)", "Charge ELU FOND (kN)", "Charge ELU ACC (kN)", "Incliné / angle (°)", _
         "Diamètre retenu " & ChrW(934) & " (m)", "Profondeur retenue D (m)", "Profondeur réelle (m)", _
         "Ztête", "Zpointe", "Vérification de la longueur (3 " & ChrW(934) & ")", "Tube (désignation)", _
         "Platine retenue", "Vérification de la platine", "Armature : d x e (mm)")
-    For i = 1 To m
-        r = rTab + i
-        lgC = r0 + 2 + i                       ' ligne du micropieu dans « Calcul Portance »
-        ws.Range("B" & r).Formula = "=" & CALCUL & "$A$" & lgC
+    For iMP = 1 To nbMP
+        lig = ligTab + iMP
+        ligCalc = ligEnt + 2 + iMP                       ' ligne du micropieu dans « Calcul Portance »
+        wsNote.Range("B" & lig).Formula = "=" & CALCUL & "$A$" & ligCalc
         ' charge verticale de calcul de chaque combinaison : plus grande de Vmax et Vmin
-        For k = 0 To 3
-            If cC > 0 Then ws.Cells(r, 3 + k).Formula = "=MAX(N(" & CALCUL & wc.Cells(lgC, cC + 2 * k).Address & _
-                "),N(" & CALCUL & wc.Cells(lgC, cC + 2 * k + 1).Address & "))"
-        Next k
-        If cI > 0 And cA > 0 Then ws.Range("G" & r).Formula = "=IF(" & CALCUL & wc.Cells(lgC, cI).Address & "=""Oui"",""Oui - ""&" & _
-            "TEXT(N(" & CALCUL & wc.Cells(lgC, cA).Address & "),""0.0""),""Non"")"
-        If cD > 0 Then ws.Range("H" & r).Formula = "=" & CALCUL & wc.Cells(lgC, cD + 6).Address
-        If cR > 0 Then ws.Range("I" & r).Formula = "=" & CALCUL & wc.Cells(lgC, cR).Address
-        If cRe > 0 Then ws.Range("J" & r).Formula = "=" & CALCUL & wc.Cells(lgC, cRe).Address
-        If cZ > 0 Then
-            ws.Range("K" & r).Formula = "=" & CALCUL & wc.Cells(lgC, cZ).Address
-            ws.Range("L" & r).Formula = "=" & CALCUL & wc.Cells(lgC, cZ + 1).Address
+        For kk = 0 To 3
+            If colComb > 0 Then wsNote.Cells(lig, 3 + kk).Formula = "=MAX(N(" & CALCUL & wsCalc.Cells(ligCalc, colComb + 2 * kk).Address & _
+                "),N(" & CALCUL & wsCalc.Cells(ligCalc, colComb + 2 * kk + 1).Address & "))"
+        Next kk
+        If colIncl > 0 And colAng > 0 Then wsNote.Range("G" & lig).Formula = "=IF(" & CALCUL & wsCalc.Cells(ligCalc, colIncl).Address & "=""Oui"",""Oui - ""&" & _
+            "TEXT(N(" & CALCUL & wsCalc.Cells(ligCalc, colAng).Address & "),""0.0""),""Non"")"
+        If colDiam > 0 Then wsNote.Range("H" & lig).Formula = "=" & CALCUL & wsCalc.Cells(ligCalc, colDiam + 6).Address
+        If colRet > 0 Then wsNote.Range("I" & lig).Formula = "=" & CALCUL & wsCalc.Cells(ligCalc, colRet).Address
+        If colReel > 0 Then wsNote.Range("J" & lig).Formula = "=" & CALCUL & wsCalc.Cells(ligCalc, colReel).Address
+        If colAlt > 0 Then
+            wsNote.Range("K" & lig).Formula = "=" & CALCUL & wsCalc.Cells(ligCalc, colAlt).Address
+            wsNote.Range("L" & lig).Formula = "=" & CALCUL & wsCalc.Cells(ligCalc, colAlt + 1).Address
         End If
-        If cF > 0 Then ws.Range("M" & r).Formula = "=" & CALCUL & wc.Cells(lgC, cF).Address
-        ws.Range("N" & r).Formula = "=" & DONNEES & "$D$" & a + 1
-        If hP > 0 Then
-            ws.Range("O" & r).Formula = "=" & VERIF & "$R$" & hP + 2 + i
-            ws.Range("P" & r).Formula = "=" & VERIF & "$X$" & hP + 2 + i
+        If colVerif > 0 Then wsNote.Range("M" & lig).Formula = "=" & CALCUL & wsCalc.Cells(ligCalc, colVerif).Address
+        wsNote.Range("N" & lig).Formula = "=" & DONNEES & "$D$" & ligAcier + 1
+        If ligPlat > 0 Then
+            wsNote.Range("O" & lig).Formula = "=" & VERIF & "$R$" & ligPlat + 2 + iMP
+            wsNote.Range("P" & lig).Formula = "=" & VERIF & "$X$" & ligPlat + 2 + iMP
         Else
-            ws.Range("O" & r).Formula = "=" & DONNEES & "$D$" & a + 15
-            ws.Range("P" & r).Value = "-"
+            wsNote.Range("O" & lig).Formula = "=" & DONNEES & "$D$" & ligAcier + 15
+            wsNote.Range("P" & lig).Value = "-"
         End If
-        ws.Range("Q" & r).Formula = "=TEXT(N(" & DONNEES & "$D$" & a + 2 & "),""0.0"")&"" x ""&TEXT(N(" & _
-            DONNEES & "$D$" & a + 3 & "),""0.0"")"
-    Next i
-    r = rTab + Application.Max(m, 1)
-    With ws.Range("B" & rTab & ":Q" & r)
+        wsNote.Range("Q" & lig).Formula = "=TEXT(N(" & DONNEES & "$D$" & ligAcier + 2 & "),""0.0"")&"" x ""&TEXT(N(" & _
+            DONNEES & "$D$" & ligAcier + 3 & "),""0.0"")"
+    Next iMP
+    lig = ligTab + Application.Max(nbMP, 1)
+    With wsNote.Range("B" & ligTab & ":Q" & lig)
         .Borders.LineStyle = xlContinuous
         .HorizontalAlignment = xlCenter
         .VerticalAlignment = xlCenter
         .WrapText = True
     End With
-    With ws.Range("B" & rTab & ":Q" & rTab)
+    With wsNote.Range("B" & ligTab & ":Q" & ligTab)
         .Font.Bold = True
         .Interior.Color = COUL_ENTETE
     End With
-    If m > 0 Then
-        ws.Range("C" & rTab + 1 & ":Q" & r).Interior.Color = COUL_CALCUL
-        ws.Range("B" & rTab + 1 & ":B" & r).Font.Bold = True
-        ws.Range("C" & rTab + 1 & ":F" & r).NumberFormat = "0.0"
-        ws.Range("H" & rTab + 1 & ":H" & r).NumberFormat = "0.000"
-        ws.Range("I" & rTab + 1 & ":L" & r).NumberFormat = "0.00"
-        With ws.Range("M" & rTab + 1 & ":M" & r & ",P" & rTab + 1 & ":P" & r).FormatConditions
+    If nbMP > 0 Then
+        wsNote.Range("C" & ligTab + 1 & ":Q" & lig).Interior.Color = COUL_CALCUL
+        wsNote.Range("B" & ligTab + 1 & ":B" & lig).Font.Bold = True
+        wsNote.Range("C" & ligTab + 1 & ":F" & lig).NumberFormat = "0.0"
+        wsNote.Range("H" & ligTab + 1 & ":H" & lig).NumberFormat = "0.000"
+        wsNote.Range("I" & ligTab + 1 & ":L" & lig).NumberFormat = "0.00"
+        With wsNote.Range("M" & ligTab + 1 & ":M" & lig & ",P" & ligTab + 1 & ":P" & lig).FormatConditions
             .Delete
             .Add(xlTextString, String:="Non", TextOperator:=xlBeginsWith).Font.Color = RGB(192, 0, 0)
         End With
     End If
-    ws.Rows(rTab).RowHeight = 45
-    ws.Range("B" & r + 2).Value = "Charges : charges verticales de calcul en tête (plus grande de Vmax et Vmin), " & _
+    wsNote.Rows(ligTab).RowHeight = 45
+    wsNote.Range("B" & lig + 2).Value = "Charges : charges verticales de calcul en tête (plus grande de Vmax et Vmin), " & _
         "« Calcul Portance » ; profondeur réelle arrondie aux 10 cm supérieurs ; platine : « Vérification structurelle »."
-    ws.Range("B" & r + 2).Font.Italic = True
-    ws.Range("B" & r + 2).Font.Size = 9
+    wsNote.Range("B" & lig + 2).Font.Italic = True
+    wsNote.Range("B" & lig + 2).Font.Size = 9
 
     ' --- Mise en forme et impression ---
     etape = "mise en forme"
-    ws.Columns("A").ColumnWidth = 3
-    ws.Columns("B").ColumnWidth = 34
-    ws.Columns("C").ColumnWidth = 14
-    ws.Columns("D").ColumnWidth = 30
-    ws.Columns("E:Q").ColumnWidth = 14
-    ws.Cells.Font.Name = "CheGuevara Text Sans"   ' police principale de la charte graphique GEOSKILLS
+    wsNote.Columns("A").ColumnWidth = 3
+    wsNote.Columns("B").ColumnWidth = 34
+    wsNote.Columns("C").ColumnWidth = 14
+    wsNote.Columns("D").ColumnWidth = 30
+    wsNote.Columns("E:Q").ColumnWidth = 14
+    wsNote.Cells.Font.Name = "CheGuevara Text Sans"   ' police principale de la charte graphique GEOSKILLS
     On Error Resume Next
-    Application.Run "InsererLogo", ws          ' logo GEOSKILLS en haut à gauche (module DonneesProjet)
-    With ws.PageSetup
+    Application.Run "InsererLogo", wsNote          ' logo GEOSKILLS en haut à gauche (module DonneesProjet)
+    With wsNote.PageSetup
         .Orientation = xlLandscape
         .Zoom = False
         .FitToPagesWide = 1
@@ -258,7 +262,7 @@ Public Sub CreerNoteDeCalcul()
         .CenterFooter = "Note de calcul - micropieux - page &P / &N"
     End With
     On Error GoTo Erreur
-    ws.Activate
+    wsNote.Activate
 Fin:
     Application.ScreenUpdating = True
     Exit Sub
