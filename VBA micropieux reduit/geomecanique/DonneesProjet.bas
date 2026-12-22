@@ -342,6 +342,9 @@ Public Sub CreerDonneesProjet()
     InsererLogo ws
     DessinerSchemas ws
     EtendreEntete ws
+    On Error Resume Next
+    Application.Run "BorduresVidesBlanches", ws, ws.Range("B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES + MAX_COUCHES - 1)
+    On Error GoTo 0
     AfficherTypeFondation ws
     AfficherCouches ws
     AfficherMethode ws

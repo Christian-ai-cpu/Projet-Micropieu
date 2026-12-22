@@ -682,6 +682,10 @@ Public Sub CreerDonneesProjet()
     InsererLogo ws                           ' logo GEOSKILLS (synthèse du projet), colonnes à leur largeur
     DessinerSchemas ws                       ' profil en long, vue en plan, schéma de la platine
     EtendreEntete ws                         ' en-tête et titres prolongés jusqu'au bord de la platine
+    On Error Resume Next                     ' bordures des cellules non renseignées en blanc
+    Application.Run "BorduresVidesBlanches", ws, ws.Range("B" & LIGNE_COUCHES - 1 & ":P" & _
+        LIGNE_COUCHES + MAX_COUCHES - 1)          ' (tableau des couches à remplir : bordures gardées)
+    On Error GoTo 0
 
     AfficherTypeFondation ws
     AfficherCouches ws

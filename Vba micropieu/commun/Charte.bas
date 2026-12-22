@@ -146,3 +146,38 @@ Public Sub MasquerQuadrillage(ws As Worksheet)
     End If
     On Error GoTo 0
 End Sub
+
+' Bordures des cellules non renseignées (vides, sans formule, sans fond) en blanc :
+' chaque bord est blanchi seulement si la cellule voisine de ce côté est aussi non
+' renseignée (les bordures des cellules renseignées restent visibles) ; la plage sauf
+' (tableau à remplir sans fond, ex. données géotechniques) n'est pas touchée
+Public Sub BorduresVidesBlanches(ws As Worksheet, Optional sauf As Range)
+    Dim c As Range, r As Long, k As Long, voisins As Variant, bords As Variant, i As Long
+    Dim dr As Long, dc As Long
+    On Error Resume Next
+    Application.ScreenUpdating = False
+    bords = Array(xlEdgeTop, xlEdgeBottom, xlEdgeLeft, xlEdgeRight)
+    For Each c In ws.UsedRange.Cells
+        If Not sauf Is Nothing Then
+            If Not Intersect(c, sauf) Is Nothing Then GoTo Suivante
+        End If
+        If NonRenseignee(c) Then
+            For i = 0 To 3
+                dr = Choose(i + 1, -1, 1, 0, 0): dc = Choose(i + 1, 0, 0, -1, 1)
+                If c.Row + dr >= 1 And c.Column + dc >= 1 Then
+                    If NonRenseignee(c.Offset(dr, dc)) Then
+                        If c.Borders(bords(i)).LineStyle <> xlNone Then c.Borders(bords(i)).Color = CH_BLANC
+                    End If
+                End If
+            Next i
+        End If
+Suivante:
+    Next c
+    On Error GoTo 0
+End Sub
+
+Private Function NonRenseignee(c As Range) As Boolean
+    Dim m As Range
+    Set m = c.MergeArea.Cells(1, 1)
+    NonRenseignee = (IsEmpty(m.Value) And Not m.HasFormula And m.Interior.Pattern = xlNone)
+End Function
