@@ -674,6 +674,7 @@ Public Sub CreerDonneesProjet()
     On Error Resume Next                     ' charte graphique : titres remplis, couleurs, police 10
     ' unités reportées dans le format des valeurs (cellules personnalisées)
     Application.Run "UnitesDansValeurs", ws, LIGNE_DONNEES_FONDATION + 1, LIGNE_ACIER + 21
+    FormatsCotes ws                          ' unité des cotes (m + référentiel) dans les valeurs
     Application.Run "AppliquerCharte", ws, 16
     On Error GoTo 0
     AjusterTextes ws                      ' colonnes élargies pour la police de la charte
@@ -727,6 +728,7 @@ Public Sub ChangementDonnees(ws As Worksheet, Target As Range)
     Application.EnableEvents = False
     If Not Intersect(Target, ws.Range(CELLULE_PHASE)) Is Nothing Then AfficherTypeFondation ws
     If Not Intersect(Target, ws.Range("D" & LIGNE_DONNEES_FONDATION + 3)) Is Nothing Then AfficherNappe ws
+    If Not Intersect(Target, ws.Range("D" & LIGNE_TN - 1)) Is Nothing Then FormatsCotes ws   ' référentiel
     If Not Intersect(Target, ws.Range(CELLULE_NB_COUCHES)) Is Nothing Then AfficherCouches ws
     ' Tableau des couches : nom de couche avec majuscule initiale ; catégorie
     ' « Neutralisé » : terrain neutralisé = Oui
@@ -793,7 +795,7 @@ Public Sub ChangementDonnees(ws As Worksheet, Target As Range)
     If Not Intersect(Target, Union(ws.Range("D" & LIGNE_TN), ws.Range("D" & LIGNE_DONNEES_FONDATION + 1 & ":D" & _
             LIGNE_DONNEES_FONDATION + 5), ws.Range(CELLULE_NB_COUCHES), ws.Range("C" & LIGNE_COUCHES & _
             ":P" & LIGNE_COUCHES + MAX_COUCHES - 1), ws.Range("D" & LIGNE_PIEU & ":D" & LIGNE_PIEU + 25), _
-            ws.Range("D" & LIGNE_ACIER & ":D" & LIGNE_ACIER + 16))) Is Nothing Then DessinerSchemas ws
+            ws.Range("D" & LIGNE_ACIER & ":D" & LIGNE_ACIER + 17))) Is Nothing Then DessinerSchemas ws
 Fin:
     Application.EnableEvents = True
 End Sub
@@ -1436,6 +1438,34 @@ End Sub
 ' En-tête (titre « HYPOTHÈSES GÉNÉRALES », « SYNTHÈSE DU PROJET ») et bandeaux des
 ' titres prolongés jusqu'à la colonne du bord droit du schéma de la platine (colonne F +
 ' 350 points), au moins jusqu'à la colonne P
+' Niveau du TN, cote de l'arase et base du micropieu : unité (m + référentiel
+' altimétrique, calculée en E du niveau du TN) mise dans le format des valeurs, comme les
+' autres données ; colonne E de ces lignes vidée et sans bordure (l'unité calculée du TN
+' reste en E, en blanc : les autres feuilles la lisent)
+Public Sub FormatsCotes(ws As Worksheet)
+    Dim u As String, r As Variant, lm As Long
+    On Error Resume Next
+    lm = LIGNE_DONNEES_FONDATION
+    u = Replace(Trim(CStr(ws.Range("E" & LIGNE_TN).Value)), """", "")
+    If u = "" Then u = "m"
+    For Each r In Array(LIGNE_TN, lm + 1, lm + 2)
+        ws.Range("D" & r).NumberFormat = "0.00"" " & u & """"
+    Next r
+    ws.Range("E" & lm + 1 & ":E" & lm + 2).ClearContents
+    ws.Range("E" & LIGNE_TN).Font.Color = RGB(255, 255, 255)
+    For Each r In Array(LIGNE_TN - 1, LIGNE_TN, lm + 1, lm + 2, lm + 3, lm + 4, lm + 5)
+        With ws.Range("E" & r)
+            .Interior.Pattern = xlNone
+            .Borders(xlEdgeTop).LineStyle = xlNone
+            .Borders(xlEdgeBottom).LineStyle = xlNone
+            .Borders(xlEdgeRight).LineStyle = xlNone
+            .Borders(xlInsideHorizontal).LineStyle = xlNone
+        End With
+        ws.Range("D" & r).Borders(xlEdgeRight).LineStyle = xlContinuous
+    Next r
+    On Error GoTo 0
+End Sub
+
 Private Sub EtendreEntete(ws As Worksheet)
     Dim x As Double, cf As Long, r As Long, coul As Long, rv As Variant
     On Error Resume Next
@@ -1464,33 +1494,70 @@ Private Sub EtendreEntete(ws As Worksheet)
     On Error GoTo 0
 End Sub
 
+' Vue longitudinale de la platine d'appui (dessinée, comme la vue en plan) : dans la
+' hauteur des lignes de la platine (LIGNE_ACIER + 15 à + 21), colonne F ; platine carrée
+' a x a d'épaisseur e (catalogue de « Données du projet »), micropieu de diamètre d sous
+' la platine, débord c = (a - d) / 2, cotes aux dimensions réelles
 Private Sub SchemaPlatine(ws As Worksheet)
-    Dim f As String, sh As Shape, ext As Variant, x0 As Double, y0 As Double, h As Double
+    Dim x0 As Double, y0 As Double, w As Double, h As Double, nom As String, k As Long
+    Dim a As Double, t As Double, d As Double, c As Double, ech As Double
+    Dim pa As Double, pt As Double, pd As Double, xc As Double, yP As Double, yBas As Double
     x0 = ws.Columns("F").Left + 10
     y0 = ws.Rows(LIGNE_ACIER + 15).Top + 4
-    h = Application.WorksheetFunction.Max(SchHaut(ws, LIGNE_ACIER + 15, LIGNE_ACIER + 21) - 8, 120)
-    If ActiveWorkbook.Path <> "" And LCase(Left(ActiveWorkbook.Path, 4)) <> "http" Then
-        For Each ext In Array("png", "jpg", "jpeg")
-            f = ActiveWorkbook.Path & Application.PathSeparator & "schema_platine." & ext
-            If Len(Dir(f)) > 0 Then Exit For
-            f = ""
-        Next ext
+    w = 340
+    h = Application.WorksheetFunction.Max(SchHaut(ws, LIGNE_ACIER + 15, LIGNE_ACIER + 21) - 8, 190)
+    SchRect ws, "PlatineCadre", x0, y0, w, h, RGB(255, 255, 255), COUL_TITRE
+    SchTexte ws, "PlatineTitre", x0, y0 + 12, w, "VUE LONGITUDINALE DE LA PLATINE D'APPUI", 10, True, COUL_TITRE, 2
+    ' Dimensions : côté a lu dans la désignation (« Platine carrée 200 x 200 mm - ép. 20
+    ' mm »), épaisseur e, diamètre extérieur d de l'armature
+    nom = CStr(ws.Range("D" & LIGNE_ACIER + 15).Value)
+    k = InStr(1, nom, "carrée", vbTextCompare)
+    If k > 0 Then a = Val(Mid(nom, k + 6))
+    t = SchNum(ws.Range("D" & LIGNE_ACIER + 16).Value)
+    d = SchNum(ws.Range("D" & LIGNE_ACIER + 2).Value)
+    If a <= 0 Then a = 200
+    If t <= 0 Then t = 20
+    c = (a - d) / 2
+    ' Échelle : la platine occupe 180 points de large ; épaisseur dessinée lisible
+    ech = 180 / a
+    pa = a * ech
+    pt = Application.WorksheetFunction.Max(6, Application.WorksheetFunction.Min(t * ech, 22))
+    pd = Application.WorksheetFunction.Max(d * ech, 4)
+    xc = x0 + 30 + pa / 2
+    yP = y0 + 62                              ' dessus de la platine
+    yBas = y0 + h - 40                        ' bas du micropieu dessiné
+    ' Platine (hachurée) et micropieu sous la platine
+    With SchRect(ws, "Platine", xc - pa / 2, yP, pa, pt, RGB(150, 150, 150), RGB(40, 40, 40))
+        .Fill.Patterned msoPatternWideUpwardDiagonal
+        .Fill.ForeColor.RGB = RGB(60, 60, 60)
+        .Fill.BackColor.RGB = RGB(200, 200, 200)
+    End With
+    SchRect ws, "PlatineTube", xc - pd / 2, yP + pt, pd, yBas - (yP + pt), RGB(120, 120, 120), RGB(40, 40, 40)
+    ' Cote a au-dessus de la platine
+    SchLigne ws, "PlatRappelA1", xc - pa / 2, yP - 2, xc - pa / 2, yP - 20, RGB(110, 110, 110), 0.5
+    SchLigne ws, "PlatRappelA2", xc + pa / 2, yP - 2, xc + pa / 2, yP - 20, RGB(110, 110, 110), 0.5
+    SchCote ws, "PlatCoteA", xc - pa / 2, yP - 16, xc + pa / 2, yP - 16, "a = " & Format(a, "0") & " mm"
+    ' Cote e (épaisseur) à gauche de la platine
+    SchLigne ws, "PlatRappelE1", xc - pa / 2 - 2, yP, xc - pa / 2 - 18, yP, RGB(110, 110, 110), 0.5
+    SchLigne ws, "PlatRappelE2", xc - pa / 2 - 2, yP + pt, xc - pa / 2 - 18, yP + pt, RGB(110, 110, 110), 0.5
+    SchCote ws, "PlatCoteE", xc - pa / 2 - 12, yP, xc - pa / 2 - 12, yP + pt, ""
+    SchTexte ws, "PlatCoteET", x0 + 2, yP + pt / 2, xc - pa / 2 - 16 - x0, "e = " & Format(t, "0") & " mm", 7, False, 0, 3
+    ' Cote c (débord) sous la platine, du bord de la platine au micropieu
+    If c > 0 Then
+        SchLigne ws, "PlatRappelC", xc - pa / 2, yP + pt, xc - pa / 2, yP + pt + 22, RGB(110, 110, 110), 0.5
+        SchCote ws, "PlatCoteC", xc - pa / 2, yP + pt + 16, xc - pd / 2, yP + pt + 16, ""
+        SchTexte ws, "PlatCoteCT", xc - pa / 2, yP + pt + 26, (pa - pd) / 2, "c = " & Format(c, "0") & " mm", 7, False, 0, 2
     End If
-    SchRect ws, "PlatineCadre", x0, y0, 340, h, RGB(255, 255, 255), COUL_TITRE
-    SchTexte ws, "PlatineTitre", x0, y0 + 12, 340, "SCHÉMA DE LA PLATINE D'APPUI", 10, True, COUL_TITRE, 2
-    If f <> "" Then
-        Set sh = Nothing
-        Set sh = ws.Shapes.AddPicture(f, msoFalse, msoTrue, x0 + 10, y0 + 26, -1, -1)
-    End If
-    If Not sh Is Nothing Then
-        sh.Name = "Schema_Platine"
-        sh.LockAspectRatio = msoTrue
-        sh.Height = h - 34
-        If sh.Width > 320 Then sh.Width = 320
-        sh.Left = x0 + (340 - sh.Width) / 2
-        sh.Placement = xlMove
-    Else
-        SchTexte ws, "PlatineTexte", x0 + 4, y0 + h / 2, 332, "Placer schema_platine.png dans le dossier " & _
-            "du classeur, puis lancer DessinerSchemasDonnees", 8, False, COUL_TITRE, 2
-    End If
+    ' Cote d (diamètre du micropieu) près du bas
+    SchCote ws, "PlatCoteD", xc - pd / 2, yBas - 12, xc + pd / 2, yBas - 12, ""
+    SchTexte ws, "PlatCoteDT", xc + pd / 2 + 4, yBas - 12, 120, "micropieu d = " & Format(d, "0.0") & " mm", 7, False, 0, 1
+    ' Légende à droite : platine carrée a x a, épaisseur, nuance de l'acier
+    SchTexte ws, "PlatLeg1", xc + pa / 2 + 12, yP - 4, x0 + w - (xc + pa / 2 + 14), "Platine carrée", 8, True, RGB(70, 70, 70), 1
+    SchTexte ws, "PlatLeg2", xc + pa / 2 + 12, yP + 10, x0 + w - (xc + pa / 2 + 14), Format(a, "0") & " x " & _
+        Format(a, "0") & " mm", 8, False, 0, 1
+    SchTexte ws, "PlatLeg3", xc + pa / 2 + 12, yP + 24, x0 + w - (xc + pa / 2 + 14), "e = " & Format(t, "0") & " mm", 8, False, 0, 1
+    SchTexte ws, "PlatLeg4", xc + pa / 2 + 12, yP + 38, x0 + w - (xc + pa / 2 + 14), _
+        CStr(ws.Range("D" & LIGNE_ACIER + 17).Value), 8, False, 0, 1
+    SchTexte ws, "PlatLeg5", xc + pa / 2 + 12, yP + 52, x0 + w - (xc + pa / 2 + 14), "c = (a - d) / 2", 8, False, _
+        RGB(110, 110, 110), 1
 End Sub
