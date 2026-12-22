@@ -39,7 +39,7 @@ Private Const COUL_CALCUL As Long = 16777215       ' RGB(255, 255, 255) : Blanc 
 ' met ensuite à jour la vérification de la profondeur des micropieux de « Calcul et
 ' vérification » (ActualiserVerificationProfondeur, module CalculFondation).
 
-Public Const LIGNE_MATRICE As Long = 81             ' titre du tableau (sans ligne insérée)
+Public Const LIGNE_MATRICE As Long = 82             ' titre du tableau (sans ligne insérée)
 Public Const TITRE_MATRICE As String = "RÉPARTITION DES CHARGES DES MURS SUR LES MICROPIEUX"
 Public Const CELLULE_NB_MICROPIEUX As String = "K1"
 
@@ -355,7 +355,7 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
     ' (module VerificationStructurelle ; pas pendant une création de « Calcul Portance »)
     If Not CBool(Application.Run("ReconstructionMatriceEnCours")) Then Application.Run "ActualiserVerificationStructurelle"
     On Error Resume Next                     ' charte graphique : texte blanc des en-têtes, police 10
-    Application.Run "AppliquerCharte", ws, 16
+    Application.Run "AppliquerCharte", ws, 17
 
 Fin:
     Application.EnableEvents = evenements

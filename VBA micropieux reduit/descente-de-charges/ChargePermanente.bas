@@ -90,9 +90,9 @@ Public Sub RemplirChargePermanente()
             .Range("B" & r).Value = "Sous-total " & nomBloc
             .Range("I" & r).Formula = "=SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1))"
             .Range("J" & r).ClearContents
-            .Range("B" & r & ":P" & r).Font.Bold = True
+            .Range("B" & r & ":Q" & r).Font.Bold = True
             .Range("B" & r).Font.Italic = True
-            .Range("I" & r & ":P" & r).Interior.Color = COUL_CALCUL
+            .Range("I" & r & ":Q" & r).Interior.Color = COUL_CALCUL
         End With
         sousTotaux = sousTotaux & ",I" & r
         r = r + 1
@@ -101,8 +101,8 @@ Public Sub RemplirChargePermanente()
         .Range("B" & r).Value = "TOTAL (somme des sous-totaux)"
         .Range("I" & r).Formula = "=SUM(" & Mid(sousTotaux, 2) & ")"
         .Range("J" & r).Formula = "=SUBTOTAL(109,J5:INDEX(J:J,ROW()-1))"
-        .Range("B" & r & ":P" & r).Font.Bold = True
-        .Range("I" & r & ":P" & r).Interior.Color = COUL_CALCUL
+        .Range("B" & r & ":Q" & r).Font.Bold = True
+        .Range("I" & r & ":Q" & r).Interior.Color = COUL_CALCUL
     End With
     AfficherEtages ActiveSheet
     With ActiveSheet.Columns("I:J")
@@ -409,6 +409,7 @@ Public Sub AfficherEtages(ws As Worksheet)
         ws.Columns(11 + k * PAS_MUR).Hidden = False
         ws.Columns(10 + k * PAS_MUR).Hidden = (typeF = "Semelle filante")
         ws.Columns(13 + k * PAS_MUR).Hidden = (typeF = "Semelle filante")
+        ws.Columns(17 + k * PAS_MUR).Hidden = (typeF = "Semelle filante")
     Next k
     FormulesSemelleIsolee ws
     AjusterCellules ws
@@ -497,8 +498,8 @@ Public Sub InsererElement()
 End Sub
 Public Sub EntetesCharges(ws As Worksheet)
     Dim t As Variant, c As Long
-    t = Array("Charges permanentes G (kN/ml)", "Charge permanente G (kN)", "Charge d'exploitation q (kN/m²)", "Charge d'exploitation Q (kN/ml)", "Charge d'exploitation Q (kN)", ChrW(931) & "Q (kN/ml)", ChrW(945) & "n", ChrW(945) & "n × " & ChrW(931) & "Q (kN/ml)")
-    For c = 0 To 7
+    t = Array("Charges permanentes G (kN/ml)", "Charge permanente G (kN)", "Charge d'exploitation q (kN/m²)", "Charge d'exploitation Q (kN/ml)", "Charge d'exploitation Q (kN)", ChrW(931) & "Q (kN/ml)", ChrW(945) & "n", ChrW(945) & "n × " & ChrW(931) & "Q (kN/ml)", ChrW(931) & "Q (kN)")
+    For c = 0 To 8
         With ws.Cells(3, 9 + c)
             If Not .MergeCells Then ws.Range(ws.Cells(3, 9 + c), ws.Cells(4, 9 + c)).Merge
             .MergeArea.Cells(1, 1).Value = t(c)

@@ -4,7 +4,7 @@ Option Explicit
 Private Const COUL_SAISIE As Long = 8964355        ' RGB(3, 201, 136) : Vert Émeraude (cellules à saisir)
 Private Const COUL_CALCUL As Long = 16777215       ' RGB(255, 255, 255) : Blanc (valeurs calculées)
 
-' Crée l'en-tête du tableau de descente de charges (colonnes B à P) :
+' Crée l'en-tête du tableau de descente de charges (colonnes B à Q) :
 '   B : Désignation de l'ouvrage
 '   C : Poids volumique (kN/m3)
 '   D : Poids Surfacique (kN/m²)
@@ -39,7 +39,7 @@ Public Sub CreerTableauChargesPermanentesComplet()
     Dim ws As Worksheet
     Dim derniereLigne As Long
     Dim r As Long, c As Long
-    Dim Entete(1 To 2, 1 To 15) As String
+    Dim Entete(1 To 2, 1 To 16) As String
     Dim titres As Variant, sousTitres As Variant
 
     Set ws = ActiveSheet
@@ -59,18 +59,18 @@ Public Sub CreerTableauChargesPermanentesComplet()
         "Poids Surfacique (kN/m²)", "Dimensions", "", "", "", "Charges permanentes G (kN/ml)", _
         "Charge permanente G (kN)", "Charge d'exploitation q (kN/m²)", "Charge d'exploitation Q (kN/ml)", _
         "Charge d'exploitation Q (kN)", ChrW(931) & "Q (kN/ml)", ChrW(945) & "n", _
-        ChrW(945) & "n × " & ChrW(931) & "Q (kN/ml)")
+        ChrW(945) & "n × " & ChrW(931) & "Q (kN/ml)", ChrW(931) & "Q (kN)")
     sousTitres = Array("", "", "", "Largeur b (m)", "Hauteur h (m)", "Linéaire l (m)", _
-        "Nombre de poutres / poteaux", "", "", "", "", "", "", "", "")
+        "Nombre de poutres / poteaux", "", "", "", "", "", "", "", "", "")
     For r = 1 To 2
-        For c = 1 To 15
+        For c = 1 To 16
             Entete(r, c) = IIf(r = 1, titres(c - 1), sousTitres(c - 1))
         Next c
     Next r
-    ws.Range("B" & LIGNE_TITRE).Resize(2, 15).Value = Entete
+    ws.Range("B" & LIGNE_TITRE).Resize(2, 16).Value = Entete
 
     ' --- Fusions : verticale si pas de sous-titre, sinon « Dimensions » sur E:F ---
-    For c = 1 To 15
+    For c = 1 To 16
         If Entete(2, c) = "" Then ws.Cells(LIGNE_TITRE, c + 1).Resize(2, 1).Merge
     Next c
     ' Dimensions : b, h, profondeur e et nombre n (poteaux : G = gamma x b x h x e x n en
@@ -79,7 +79,7 @@ Public Sub CreerTableauChargesPermanentesComplet()
     ws.Range("E" & LIGNE_TITRE & ":H" & LIGNE_TITRE).Merge
 
     ' --- Mise en forme de l'en-tête ---
-    With ws.Range("B" & LIGNE_TITRE & ":P" & LIGNE_SOUS_TITRE)
+    With ws.Range("B" & LIGNE_TITRE & ":Q" & LIGNE_SOUS_TITRE)
         .Font.Bold = True
         .HorizontalAlignment = xlCenter
         .VerticalAlignment = xlCenter
@@ -98,33 +98,33 @@ Public Sub CreerTableauChargesPermanentesComplet()
     ws.Range("B" & derniereLigne + 1).Value = "TOTAL G"
     ws.Range("I" & derniereLigne + 1).Formula = _
         "=SUBTOTAL(109,I" & PREMIERE_LIGNE & ":I" & derniereLigne & ")"  ' ignore les lignes masquées
-    With ws.Range("B" & derniereLigne + 1 & ":P" & derniereLigne + 1)
+    With ws.Range("B" & derniereLigne + 1 & ":Q" & derniereLigne + 1)
         .Font.Bold = True
     End With
 
     ' --- Bordures ---
-    With ws.Range("B" & LIGNE_TITRE & ":P" & derniereLigne + 1).Borders
+    With ws.Range("B" & LIGNE_TITRE & ":Q" & derniereLigne + 1).Borders
         .LineStyle = xlContinuous
         .Weight = xlThin
         .Color = RGB(0, 0, 0)
     End With
-    ws.Range("B" & LIGNE_TITRE & ":P" & derniereLigne + 1).BorderAround _
+    ws.Range("B" & LIGNE_TITRE & ":Q" & derniereLigne + 1).BorderAround _
         LineStyle:=xlContinuous, Weight:=xlMedium
 
     ' --- Renvoi à la ligne automatique (hauteur des lignes ajustée au texte) ---
     ws.Range("G" & PREMIERE_LIGNE & ":G" & derniereLigne).NumberFormat = "0.00"
     ws.Range("H" & PREMIERE_LIGNE & ":H" & derniereLigne).NumberFormat = "0"
     ws.Range("I" & PREMIERE_LIGNE & ":J" & derniereLigne + 1).NumberFormat = "0.00"
-    ws.Range("C" & LIGNE_TITRE & ":P" & derniereLigne + 1).HorizontalAlignment = xlCenter
-    ws.Columns("C:P").ColumnWidth = 13
-    With ws.Range("B" & LIGNE_TITRE & ":P" & derniereLigne + 1)
+    ws.Range("C" & LIGNE_TITRE & ":Q" & derniereLigne + 1).HorizontalAlignment = xlCenter
+    ws.Columns("C:Q").ColumnWidth = 13
+    With ws.Range("B" & LIGNE_TITRE & ":Q" & derniereLigne + 1)
         .WrapText = True
         .Rows.AutoFit
     End With
     ' Colonnes I et J (charges G) sans renvoi à la ligne, puis hauteurs réajustées
     ws.Range("I" & PREMIERE_LIGNE & ":J" & derniereLigne + 1).WrapText = False
     ws.Columns("B").ColumnWidth = 48           ' désignation de l'ouvrage (intitulés longs)
-    ws.Range("B" & LIGNE_TITRE & ":P" & derniereLigne + 1).Rows.AutoFit
+    ws.Range("B" & LIGNE_TITRE & ":Q" & derniereLigne + 1).Rows.AutoFit
     ' Ligne 1 : niveau d'étage, catégorie du bâtiment, nombre de murs et % d'ouvertures
     ' Code couleur de la ligne 1 : niveau, nombre de murs, % d'ouvertures et nombre de
     ' micropieux à saisir en vert ; catégorie en bleu clair si reprise de « Données du projet »
@@ -136,12 +136,12 @@ Public Sub CreerTableauChargesPermanentesComplet()
         .Rows.AutoFit
     End With
     ' En-tête du tableau rempli de la 1re couleur de la charte (Bleu Nuit, texte blanc)
-    With ws.Range("B" & LIGNE_TITRE & ":P" & LIGNE_SOUS_TITRE)
+    With ws.Range("B" & LIGNE_TITRE & ":Q" & LIGNE_SOUS_TITRE)
         .Interior.Color = 5898259
         .Font.Color = RGB(255, 255, 255)
     End With
     On Error Resume Next                     ' charte graphique : police 10
-    Application.Run "AppliquerCharte", ws, 16
+    Application.Run "AppliquerCharte", ws, 17
     On Error GoTo 0
     ws.Cells.Font.Name = "CheGuevara Text Sans"   ' police principale de la charte graphique GEOSKILLS
     AjusterTextes ws                      ' colonnes élargies pour la police de la charte

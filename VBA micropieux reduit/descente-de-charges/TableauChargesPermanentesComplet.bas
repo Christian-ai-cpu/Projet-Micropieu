@@ -12,7 +12,7 @@ Public Sub CreerTableauChargesPermanentesComplet()
     Dim ws As Worksheet
     Dim derniereLigne As Long
     Dim r As Long, c As Long
-    Dim Entete(1 To 2, 1 To 15) As String
+    Dim Entete(1 To 2, 1 To 16) As String
     Dim titres As Variant, sousTitres As Variant
     Set ws = ActiveSheet
     derniereLigne = PREMIERE_LIGNE + NB_LIGNES - 1
@@ -21,19 +21,19 @@ Public Sub CreerTableauChargesPermanentesComplet()
     ws.Cells.Clear
     ws.Columns.ColumnWidth = ws.StandardWidth
     CreerLigneNiveau ws
-    titres = Array("Désignation de l'ouvrage", "Poids volumique (kN/m3)", "Poids Surfacique (kN/m²)", "Dimensions", "", "", "", "Charges permanentes G (kN/ml)", "Charge permanente G (kN)", "Charge d'exploitation q (kN/m²)", "Charge d'exploitation Q (kN/ml)", "Charge d'exploitation Q (kN)", ChrW(931) & "Q (kN/ml)", ChrW(945) & "n", ChrW(945) & "n × " & ChrW(931) & "Q (kN/ml)")
-    sousTitres = Array("", "", "", "Largeur b (m)", "Hauteur h (m)", "Linéaire l (m)", "Nombre de poutres / poteaux", "", "", "", "", "", "", "", "")
+    titres = Array("Désignation de l'ouvrage", "Poids volumique (kN/m3)", "Poids Surfacique (kN/m²)", "Dimensions", "", "", "", "Charges permanentes G (kN/ml)", "Charge permanente G (kN)", "Charge d'exploitation q (kN/m²)", "Charge d'exploitation Q (kN/ml)", "Charge d'exploitation Q (kN)", ChrW(931) & "Q (kN/ml)", ChrW(945) & "n", ChrW(945) & "n × " & ChrW(931) & "Q (kN/ml)", ChrW(931) & "Q (kN)")
+    sousTitres = Array("", "", "", "Largeur b (m)", "Hauteur h (m)", "Linéaire l (m)", "Nombre de poutres / poteaux", "", "", "", "", "", "", "", "", "")
     For r = 1 To 2
-        For c = 1 To 15
+        For c = 1 To 16
             Entete(r, c) = IIf(r = 1, titres(c - 1), sousTitres(c - 1))
         Next c
     Next r
-    ws.Range("B" & LIGNE_TITRE).Resize(2, 15).Value = Entete
-    For c = 1 To 15
+    ws.Range("B" & LIGNE_TITRE).Resize(2, 16).Value = Entete
+    For c = 1 To 16
         If Entete(2, c) = "" Then ws.Cells(LIGNE_TITRE, c + 1).Resize(2, 1).Merge
     Next c
     ws.Range("E" & LIGNE_TITRE & ":H" & LIGNE_TITRE).Merge
-    With ws.Range("B" & LIGNE_TITRE & ":P" & LIGNE_SOUS_TITRE)
+    With ws.Range("B" & LIGNE_TITRE & ":Q" & LIGNE_SOUS_TITRE)
         .Font.Bold = True
         .HorizontalAlignment = xlCenter
         .VerticalAlignment = xlCenter
@@ -44,27 +44,27 @@ Public Sub CreerTableauChargesPermanentesComplet()
     Next r
     ws.Range("B" & derniereLigne + 1).Value = "TOTAL G"
     ws.Range("I" & derniereLigne + 1).Formula = "=SUBTOTAL(109,I" & PREMIERE_LIGNE & ":I" & derniereLigne & ")"
-    With ws.Range("B" & derniereLigne + 1 & ":P" & derniereLigne + 1)
+    With ws.Range("B" & derniereLigne + 1 & ":Q" & derniereLigne + 1)
         .Font.Bold = True
     End With
-    With ws.Range("B" & LIGNE_TITRE & ":P" & derniereLigne + 1).Borders
+    With ws.Range("B" & LIGNE_TITRE & ":Q" & derniereLigne + 1).Borders
         .LineStyle = xlContinuous
         .Weight = xlThin
         .Color = RGB(0, 0, 0)
     End With
-    ws.Range("B" & LIGNE_TITRE & ":P" & derniereLigne + 1).BorderAround LineStyle:=xlContinuous, Weight:=xlMedium
+    ws.Range("B" & LIGNE_TITRE & ":Q" & derniereLigne + 1).BorderAround LineStyle:=xlContinuous, Weight:=xlMedium
     ws.Range("G" & PREMIERE_LIGNE & ":G" & derniereLigne).NumberFormat = "0.00"
     ws.Range("H" & PREMIERE_LIGNE & ":H" & derniereLigne).NumberFormat = "0"
     ws.Range("I" & PREMIERE_LIGNE & ":J" & derniereLigne + 1).NumberFormat = "0.00"
-    ws.Range("C" & LIGNE_TITRE & ":P" & derniereLigne + 1).HorizontalAlignment = xlCenter
-    ws.Columns("C:P").ColumnWidth = 13
-    With ws.Range("B" & LIGNE_TITRE & ":P" & derniereLigne + 1)
+    ws.Range("C" & LIGNE_TITRE & ":Q" & derniereLigne + 1).HorizontalAlignment = xlCenter
+    ws.Columns("C:Q").ColumnWidth = 13
+    With ws.Range("B" & LIGNE_TITRE & ":Q" & derniereLigne + 1)
         .WrapText = True
         .Rows.AutoFit
     End With
     ws.Range("I" & PREMIERE_LIGNE & ":J" & derniereLigne + 1).WrapText = False
     ws.Columns("B").ColumnWidth = 48
-    ws.Range("B" & LIGNE_TITRE & ":P" & derniereLigne + 1).Rows.AutoFit
+    ws.Range("B" & LIGNE_TITRE & ":Q" & derniereLigne + 1).Rows.AutoFit
     ws.Range("C1,G1,I1,K1,M1").Interior.Color = COUL_SAISIE
     ws.Range("E1").Interior.Color = IIf(ws.Range("E1").HasFormula, COUL_CALCUL, COUL_SAISIE)
     With ws.Range("B" & LIGNE_NIVEAU & ":K" & LIGNE_NIVEAU)
@@ -72,12 +72,12 @@ Public Sub CreerTableauChargesPermanentesComplet()
         .VerticalAlignment = xlCenter
         .Rows.AutoFit
     End With
-    With ws.Range("B" & LIGNE_TITRE & ":P" & LIGNE_SOUS_TITRE)
+    With ws.Range("B" & LIGNE_TITRE & ":Q" & LIGNE_SOUS_TITRE)
         .Interior.Color = 5898259
         .Font.Color = RGB(255, 255, 255)
     End With
     On Error Resume Next
-    Application.Run "AppliquerCharte", ws, 16
+    Application.Run "AppliquerCharte", ws, 17
     On Error GoTo 0
     ws.Cells.Font.Name = "CheGuevara Text Sans"
     AjusterTextes ws

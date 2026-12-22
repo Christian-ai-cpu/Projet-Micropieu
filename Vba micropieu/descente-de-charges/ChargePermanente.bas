@@ -204,9 +204,9 @@ Public Sub RemplirChargePermanente()
             ' bloc, voir InsererElement, sont comptées)
             .Range("I" & r).Formula = "=SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1))"
             .Range("J" & r).ClearContents       ' pas de sous-total des G (kN) par étage
-            .Range("B" & r & ":P" & r).Font.Bold = True
+            .Range("B" & r & ":Q" & r).Font.Bold = True
             .Range("B" & r).Font.Italic = True
-            .Range("I" & r & ":P" & r).Interior.Color = COUL_CALCUL   ' G, G (kN), q, Q, Q (kN), ΣQ, αn, αn × ΣQ
+            .Range("I" & r & ":Q" & r).Interior.Color = COUL_CALCUL   ' G, G (kN), q, Q, Q (kN), ΣQ, αn, αn × ΣQ, ΣQ (kN)
         End With
         sousTotaux = sousTotaux & ",I" & r
         r = r + 1
@@ -219,8 +219,8 @@ Public Sub RemplirChargePermanente()
         ' G (kN) : somme directe des lignes affichées (poteaux en fondation mixte, tous les
         ' éléments en semelle isolée)
         .Range("J" & r).Formula = "=SUBTOTAL(109,J5:INDEX(J:J,ROW()-1))"
-        .Range("B" & r & ":P" & r).Font.Bold = True
-        .Range("I" & r & ":P" & r).Interior.Color = COUL_CALCUL
+        .Range("B" & r & ":Q" & r).Font.Bold = True
+        .Range("I" & r & ":Q" & r).Interior.Color = COUL_CALCUL
     End With
 
     AfficherEtages ActiveSheet
@@ -658,6 +658,7 @@ Public Sub AfficherEtages(ws As Worksheet)
         ws.Columns(11 + k * PAS_MUR).Hidden = False
         ws.Columns(10 + k * PAS_MUR).Hidden = (typeF = "Semelle filante")   ' G (kN)
         ws.Columns(13 + k * PAS_MUR).Hidden = (typeF = "Semelle filante")   ' Q (kN)
+        ws.Columns(17 + k * PAS_MUR).Hidden = (typeF = "Semelle filante")   ' ΣQ (kN)
     Next k
     FormulesSemelleIsolee ws                 ' G (kN) des éléments (semelle isolée) et des poteaux
     AjusterCellules ws                       ' colonnes et lignes élargies là où un texte dépasse
@@ -784,8 +785,8 @@ Public Sub EntetesCharges(ws As Worksheet)
     t = Array("Charges permanentes G (kN/ml)", "Charge permanente G (kN)", _
         "Charge d'exploitation q (kN/m²)", "Charge d'exploitation Q (kN/ml)", _
         "Charge d'exploitation Q (kN)", ChrW(931) & "Q (kN/ml)", ChrW(945) & "n", _
-        ChrW(945) & "n × " & ChrW(931) & "Q (kN/ml)")
-    For c = 0 To 7
+        ChrW(945) & "n × " & ChrW(931) & "Q (kN/ml)", ChrW(931) & "Q (kN)")
+    For c = 0 To 8
         With ws.Cells(3, 9 + c)
             If Not .MergeCells Then ws.Range(ws.Cells(3, 9 + c), ws.Cells(4, 9 + c)).Merge
             .MergeArea.Cells(1, 1).Value = t(c)

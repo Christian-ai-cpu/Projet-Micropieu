@@ -7,14 +7,14 @@ Option Explicit
 ' est une copie du mur juste avant lui (tableau de la ligne 2 jusqu'au récapitulatif
 ' G / Q, et pourcentage des ouvertures H1:I1 de ce mur), placée à droite avec une
 ' colonne vide entre deux tableaux (pas de PAS_MUR colonnes) :
-'   mur 1 : B à N (tableau d'origine), mur 2 : P à AB, mur 3 : AD à AP, ...
+'   mur 1 : B à Q (tableau d'origine), mur 2 : S à AH, mur 3 : AJ à AY, ...
 ' Nombre diminué : les derniers murs sont supprimés. Le titre « Mur k » (ou « Pot k »
 ' en semelle isolée) est écrit en ligne 2 au-dessus de chaque tableau.
 ' Niveau d'étage (C1) et catégorie (E1) restent communs à tous les murs.
 ' Appelé automatiquement quand G1 change (voir CodeFeuille.txt), ou à la main.
 ' À lancer après RemplirChargePermanente et RemplirChargeExploitation.
 
-Public Const PAS_MUR As Long = 16          ' 15 colonnes (B à P) + 1 colonne vide
+Public Const PAS_MUR As Long = 17          ' 16 colonnes (B à Q) + 1 colonne vide
 
 Public Sub DupliquerMurs(Optional ws As Worksheet)
     Dim nbMurs As Long, nbAvant As Long, k As Long, derniere As Long, c As Long
@@ -52,8 +52,8 @@ Public Sub DupliquerMurs(Optional ws As Worksheet)
     ' Murs ajoutés : chacun recopié du mur juste avant lui (toutes ses
     ' caractéristiques et saisies), les murs existants sont conservés tels quels
     For k = nbAvant To nbMurs - 1
-        Set source = ws.Range(ws.Cells(2, 2 + (k - 1) * PAS_MUR), ws.Cells(derniere, 16 + (k - 1) * PAS_MUR))
-        ws.Range(ws.Cells(1, 2 + k * PAS_MUR - 1), ws.Cells(derniere, 16 + k * PAS_MUR)).Clear
+        Set source = ws.Range(ws.Cells(2, 2 + (k - 1) * PAS_MUR), ws.Cells(derniere, 17 + (k - 1) * PAS_MUR))
+        ws.Range(ws.Cells(1, 2 + k * PAS_MUR - 1), ws.Cells(derniere, 17 + k * PAS_MUR)).Clear
         source.Copy Destination:=ws.Cells(2, 2 + k * PAS_MUR)
         ' Pourcentage des ouvertures du mur précédent (H1:I1 de son tableau)
         ws.Range(ws.Cells(1, 8 + (k - 1) * PAS_MUR), ws.Cells(1, 9 + (k - 1) * PAS_MUR)).Copy _
@@ -65,7 +65,7 @@ Public Sub DupliquerMurs(Optional ws As Worksheet)
         source.Offset(0, PAS_MUR).Replace What:="$" & colP & "$5", Replacement:="$" & colB & "$5", _
             LookAt:=xlPart, MatchCase:=False
         ' Mêmes largeurs de colonnes que le mur précédent
-        For c = 2 To 16
+        For c = 2 To 17
             ws.Columns(c + k * PAS_MUR).ColumnWidth = ws.Columns(c + (k - 1) * PAS_MUR).ColumnWidth
         Next c
     Next k
