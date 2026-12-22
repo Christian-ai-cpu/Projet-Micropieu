@@ -414,6 +414,7 @@ Public Sub AfficherEtages(ws As Worksheet)
                     End If
                 End If
                 If EstMur(t) Then ws.Cells(r, 5 + k * PAS_MUR).Interior.Pattern = xlNone
+                If bloc = "B" And EstMur(CStr(ws.Cells(r, 2 + k * PAS_MUR).Value)) Then ws.Cells(r, 7 + k * PAS_MUR).Interior.Pattern = xlNone
                 If Left(t, 8) = "Plancher" Then ws.Cells(r, 6 + k * PAS_MUR).Interior.Pattern = xlNone
                 If Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or t = "Semelle isolée" Then
                     ws.Cells(r, 8 + k * PAS_MUR).Interior.Color = COUL_SAISIE
