@@ -126,6 +126,7 @@ Public Sub RemplirChargePermanente()
     Else
         CreerLigneNiveau ActiveSheet
     End If
+    EntetesCharges ActiveSheet               ' en-têtes I à P dans l'ordre actuel
     ' Lignes insérées (InsererElement) supprimées : le tableau est recréé à sa
     ' disposition standard (matrice des micropieux en ligne LIGNE_MATRICE)
     k = TrouverLigneMatrice(ActiveSheet)
@@ -773,4 +774,22 @@ Public Sub InsererElement()
     AfficherEtages ws
     Application.ScreenUpdating = True
     ws.Range("B" & r).Select
+End Sub
+
+' En-têtes des colonnes de charges (lignes 3-4, I à P), dans l'ordre actuel : G (kN/ml),
+' G (kN), q, Q (kN/ml), Q (kN), ΣQ, αn, αn x ΣQ (réécrits même si le tableau a été créé
+' par une ancienne version du module TableauChargesPermanentesComplet)
+Public Sub EntetesCharges(ws As Worksheet)
+    Dim t As Variant, c As Long
+    t = Array("Charges permanentes G (kN/ml)", "Charge permanente G (kN)", _
+        "Charge d'exploitation q (kN/m²)", "Charge d'exploitation Q (kN/ml)", _
+        "Charge d'exploitation Q (kN)", ChrW(931) & "Q (kN/ml)", ChrW(945) & "n", _
+        ChrW(945) & "n × " & ChrW(931) & "Q (kN/ml)")
+    For c = 0 To 7
+        With ws.Cells(3, 9 + c)
+            If Not .MergeCells Then ws.Range(ws.Cells(3, 9 + c), ws.Cells(4, 9 + c)).Merge
+            .MergeArea.Cells(1, 1).Value = t(c)
+        End With
+    Next c
+    ws.Range("H4").Value = "Nombre de poutres / poteaux"
 End Sub

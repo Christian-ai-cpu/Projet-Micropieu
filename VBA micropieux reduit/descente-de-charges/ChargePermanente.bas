@@ -30,6 +30,7 @@ Public Sub RemplirChargePermanente()
     Else
         CreerLigneNiveau ActiveSheet
     End If
+    EntetesCharges ActiveSheet
     k = TrouverLigneMatrice(ActiveSheet)
     If k > LIGNE_MATRICE Then ActiveSheet.Range(ActiveSheet.Rows(5), ActiveSheet.Rows(4 + k - LIGNE_MATRICE)).Delete
     Application.ScreenUpdating = False
@@ -493,4 +494,15 @@ Public Sub InsererElement()
     AfficherEtages ws
     Application.ScreenUpdating = True
     ws.Range("B" & r).Select
+End Sub
+Public Sub EntetesCharges(ws As Worksheet)
+    Dim t As Variant, c As Long
+    t = Array("Charges permanentes G (kN/ml)", "Charge permanente G (kN)", "Charge d'exploitation q (kN/m²)", "Charge d'exploitation Q (kN/ml)", "Charge d'exploitation Q (kN)", ChrW(931) & "Q (kN/ml)", ChrW(945) & "n", ChrW(945) & "n × " & ChrW(931) & "Q (kN/ml)")
+    For c = 0 To 7
+        With ws.Cells(3, 9 + c)
+            If Not .MergeCells Then ws.Range(ws.Cells(3, 9 + c), ws.Cells(4, 9 + c)).Merge
+            .MergeArea.Cells(1, 1).Value = t(c)
+        End With
+    Next c
+    ws.Range("H4").Value = "Nombre de poutres / poteaux"
 End Sub
