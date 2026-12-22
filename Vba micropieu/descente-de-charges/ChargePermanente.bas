@@ -116,7 +116,7 @@ End Function
 
 Public Sub RemplirChargePermanente()
     Dim listes As Variant, i As Long, e As Long, r As Long, debut As Long
-    Dim nomBloc As String, sousTotaux As String, k As Long, rPout As Long
+    Dim nomBloc As String, sousTotaux As String, k As Long, rPout As Long, rPot As Long
 
     ' Tableau à la disposition actuelle (colonnes B à N, en-tête « Charge des poteaux
     ' G (kN) » en J) : sinon recréé d'abord ; ligne 1 (niveau d'étage, nombre de murs,
@@ -163,7 +163,7 @@ Public Sub RemplirChargePermanente()
         End If
 
         debut = r                            ' ligne de titre du bloc
-        rPout = 0                            ' ligne Poutre du bloc
+        rPout = 0: rPot = 0                  ' lignes Poutre et Poteau du bloc
         For i = 0 To UBound(listes)
             With ActiveSheet.Range("B" & r)
                 .Validation.Delete
@@ -192,6 +192,7 @@ Public Sub RemplirChargePermanente()
                 End If
             End With
             If listes(i) = POUTRES Then rPout = r
+            If listes(i) = POTEAUX Then rPot = r
             r = r + 1
         Next i
         ' pas de charge sur le titre (toiture : charge sur la ligne « Poids surfacique de
@@ -206,11 +207,11 @@ Public Sub RemplirChargePermanente()
             ' poteaux du bloc (gamma x b x h x e x n)
             ' (plage jusqu'à la ligne au-dessus du sous-total : les lignes insérées dans le
             ' bloc, voir InsererElement, sont comptées)
-            ' fondation mixte, poutre présente sur ce mur : niveau compté en kN seulement
+            ' fondation mixte, poutre ou poteau présent sur ce mur : niveau compté en kN seulement
             ' (G (kN) colonne J), sous-total en kN/ml à 0
-            If rPout > 0 Then
-                .Range("I" & r).Formula = "=IF(AND($M$1=""Mixte"",B" & rPout & "<>""Non"",B" & rPout & _
-                    "<>""""),0,SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1)))"
+            If rPout > 0 Or rPot > 0 Then
+                .Range("I" & r).Formula = "=IF(AND($M$1=""Mixte""," & ExprPorteur(rPout, rPot, False) & _
+                    "),0,SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1)))"
             Else
                 .Range("I" & r).Formula = "=SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1))"
             End If
@@ -738,7 +739,7 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
     ' autres éléments (semelle isolée) = G (kN/ml) x l de la 1re poutre du bloc ; vide
     ' en semelle filante (R1C13 : type de fondation en M1, absolu pour les copies)
     Dim r As Long, r0 As Long, rFin As Long, rP As Long, i As Long, k As Long, nb As Long
-    Dim t As String, titre As Boolean, rPo As Long, porteur As Boolean, typeF As String
+    Dim t As String, titre As Boolean, rPo As Long, porteur As Boolean, typeF As String, rM As Long
     rFin = LigneMatrice(ws) - 1
     typeF = CStr(ws.Range("M1").Value)
     nb = Val(ws.Range("G1").Value)
@@ -758,6 +759,10 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
             rPo = 0                          ' 1er poteau du bloc
             For i = r0 + 1 To r - 1
                 If Left(TypeLigne(ws, i), 6) = "Poteau" Then rPo = i: Exit For
+            Next i
+            rM = 0                           ' 1er mur du bloc
+            For i = r0 + 1 To r - 1
+                If EstMur(CStr(ws.Range("B" & i).Value)) Then rM = i: Exit For
             Next i
             ' Linéaire l des murs : vert si la poutre ou le poteau du niveau existe sur ce
             ' mur (pas « Non » pour les deux), blanc sinon ; toujours blanc en semelle filante
@@ -788,15 +793,13 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
                     ElseIf t <> "" Then
                         ' autres éléments : G (kN) = G (kN/ml) x l de la 1re poutre du niveau, en
                         ' semelle isolée, et en mixte sur les murs dont la poutre existe (pas « Non »)
-                        If rP > 0 And EstMur(t) Then
-                            ' murs : x leur propre linéaire l (à défaut, celui de la poutre)
+                        If rP > 0 Or rPo > 0 Then
+                            ' semelle isolée, ou mixte avec poutre ou poteau sur ce mur : G (kN/ml) x
+                            ' linéaire (murs : leur propre l, à défaut celui de la poutre ou du 1er mur)
                             ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(OR(R1C13=""Semelle " & _
-                                "isolée"",AND(R1C13=""Mixte"",R" & rP & "C[-8]<>""Non"",R" & rP & "C[-8]<>""""))," & _
-                                "N(RC[-1])*IF(N(RC[-3])>0,N(RC[-3]),N(R" & rP & "C[-3])),""""))"
-                        ElseIf rP > 0 Then
-                            ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(OR(R1C13=""Semelle " & _
-                                "isolée"",AND(R1C13=""Mixte"",R" & rP & "C[-8]<>""Non"",R" & rP & "C[-8]<>""""))," & _
-                                "N(RC[-1])*N(R" & rP & "C[-3]),""""))"
+                                "isolée"",AND(R1C13=""Mixte""," & ExprPorteur(rP, rPo, True) & "))," & _
+                                "N(RC[-1])*" & IIf(EstMur(t), "IF(N(RC[-3])>0,N(RC[-3])," & ExprLongueur(rP, rM, True) & ")", _
+                                ExprLongueur(rP, rM, True)) & ",""""))"
                         Else
                             ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(R1C13=""Semelle " & _
                                 "isolée"",0,""""))"
@@ -902,4 +905,32 @@ Public Function TypeLigne(ws As Worksheet, r As Long) As String
     f = ws.Range("B" & r).Validation.Formula1
     On Error GoTo 0
     If f <> "" And Left(f, 1) <> "=" Then TypeLigne = Split(f, ",")(0)   ' liste écrite en clair
+End Function
+
+' Formule « poutre ou poteau présent sur ce mur » (désignation ni vide ni « Non ») pour
+' les lignes rP (poutre) et rPo (poteau) ; enR1C1 : références R1C1 depuis la colonne J
+' (G (kN)), sinon A1 (colonne B)
+Public Function ExprPorteur(rP As Long, rPo As Long, enR1C1 As Boolean) As String
+    Dim s As String, r As Variant, b As String
+    For Each r In Array(rP, rPo)
+        If CLng(r) > 0 Then
+            b = IIf(enR1C1, "R" & r & "C[-8]", "B" & r)
+            s = s & ",AND(" & b & "<>""Non""," & b & "<>"""")"
+        End If
+    Next r
+    If s = "" Then ExprPorteur = "FALSE" Else ExprPorteur = "OR(" & Mid(s, 2) & ")"
+End Function
+
+' Formule du linéaire de référence d'un niveau : l de la poutre (rP) si elle existe sur ce
+' mur, sinon l du 1er mur (rM) ; enR1C1 : depuis la colonne J, sinon A1
+Public Function ExprLongueur(rP As Long, rM As Long, enR1C1 As Boolean) As String
+    Dim lP As String, lM As String
+    lM = "0"
+    If rM > 0 Then lM = IIf(enR1C1, "N(R" & rM & "C[-3])", "N(G" & rM & ")")
+    If rP > 0 Then
+        lP = IIf(enR1C1, "N(R" & rP & "C[-3])", "N(G" & rP & ")")
+        ExprLongueur = "IF(" & ExprPorteur(rP, 0, enR1C1) & "," & lP & "," & lM & ")"
+    Else
+        ExprLongueur = lM
+    End If
 End Function
