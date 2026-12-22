@@ -88,10 +88,10 @@ Public Sub RemplirChargePermanente()
             .Range("B" & r).Validation.Delete
             .Range("B" & r).Value = "Sous-total " & nomBloc
             .Range("I" & r).Formula = "=SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1))"
-            .Range("J" & r).ClearContents
-            .Range("B" & r & ":N" & r).Font.Bold = True
+            .Range("O" & r).ClearContents
+            .Range("B" & r & ":P" & r).Font.Bold = True
             .Range("B" & r).Font.Italic = True
-            .Range("I" & r & ":N" & r).Interior.Color = COUL_CALCUL
+            .Range("I" & r & ":P" & r).Interior.Color = COUL_CALCUL
         End With
         sousTotaux = sousTotaux & ",I" & r
         r = r + 1
@@ -99,8 +99,9 @@ Public Sub RemplirChargePermanente()
     With ActiveSheet
         .Range("B" & r).Value = "TOTAL (somme des sous-totaux)"
         .Range("I" & r).Formula = "=SUM(" & Mid(sousTotaux, 2) & ")"
-        .Range("B" & r & ":N" & r).Font.Bold = True
-        .Range("I" & r & ":N" & r).Interior.Color = COUL_CALCUL
+        .Range("O" & r).Formula = "=SUBTOTAL(109,O5:INDEX(O:O,ROW()-1))"
+        .Range("B" & r & ":P" & r).Font.Bold = True
+        .Range("I" & r & ":P" & r).Interior.Color = COUL_CALCUL
     End With
     AfficherEtages ActiveSheet
     With ActiveSheet.Columns("I:J")
@@ -245,7 +246,7 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
     ElseIf PoidsVolumique(typeElement) > 0 Then
         ws.Cells(ligne, 3 + dc).Value = PoidsVolumique(typeElement)
         ws.Cells(ligne, 4 + dc).ClearContents
-        If Left(typeElement, 6) = "Poteau" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4])"
+        If Left(typeElement, 6) = "Poteau" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(R1C13=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4]))"
         If Left(typeElement, 6) = "Poutre" Then
             texteNote = "Hauteur h de la poutre : si une dalle est présente, prendre " & "h = hauteur totale de la poutre - épaisseur de la dalle " & "(retombée seule), pour ne pas compter deux fois le béton de la dalle."
             On Error Resume Next
@@ -391,7 +392,9 @@ Public Sub AfficherEtages(ws As Worksheet)
     For k = 0 To nb - 1
         ws.Columns(9 + k * PAS_MUR).Hidden = False
         ws.Columns(10 + k * PAS_MUR).Hidden = False
+        ws.Columns(15 + k * PAS_MUR).Resize(, 2).Hidden = (typeF = "Semelle filante")
     Next k
+    FormulesSemelleIsolee ws
     AjusterCellules ws
     MasquerLignePoteaux ws
 End Sub
@@ -413,11 +416,13 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
             Next i
             For i = r0 + 1 To r - 1
                 t = CStr(ws.Range("B" & i).Value)
-                If t <> "" And Left(t, 6) <> "Poteau" Then
-                    For k = 0 To nb - 1
-                        ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(R1C13=""Semelle " & "isolée""," & IIf(rP > 0, "N(RC[-1])*N(R" & rP & "C[-3])", "0") & ",""""))"
-                    Next k
-                End If
+                For k = 0 To nb - 1
+                    If Left(t, 6) = "Poteau" Then
+                        ws.Cells(i, 15 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-13]="""","""",IF(R1C13=""Semelle " & "filante"","""",N(RC[-12])*N(RC[-10])*N(RC[-9])*N(RC[-8])*IF(RC[-7]="""",1,N(RC[-7]))))"
+                    ElseIf t <> "" Then
+                        ws.Cells(i, 15 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-13]="""","""",IF(R1C13=""Semelle " & "isolée""," & IIf(rP > 0, "N(RC[-6])*N(R" & rP & "C[-8])", "0") & ",""""))"
+                    End If
+                Next k
             Next i
             r0 = 0
         End If

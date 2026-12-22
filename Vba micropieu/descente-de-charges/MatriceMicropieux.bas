@@ -355,7 +355,7 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
     ' (module VerificationStructurelle ; pas pendant une création de « Calcul Portance »)
     If Not CBool(Application.Run("ReconstructionMatriceEnCours")) Then Application.Run "ActualiserVerificationStructurelle"
     On Error Resume Next                     ' charte graphique : texte blanc des en-têtes, police 10
-    Application.Run "AppliquerCharte", ws, 14
+    Application.Run "AppliquerCharte", ws, 16
 
 Fin:
     Application.EnableEvents = evenements

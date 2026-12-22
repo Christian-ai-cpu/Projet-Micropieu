@@ -200,10 +200,10 @@ Public Sub RemplirChargePermanente()
             ' (plage jusqu'à la ligne au-dessus du sous-total : les lignes insérées dans le
             ' bloc, voir InsererElement, sont comptées)
             .Range("I" & r).Formula = "=SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1))"
-            .Range("J" & r).ClearContents       ' pas de sous-total des G (kN) par étage
-            .Range("B" & r & ":N" & r).Font.Bold = True
+            .Range("O" & r).ClearContents       ' pas de sous-total des G (kN) par étage
+            .Range("B" & r & ":P" & r).Font.Bold = True
             .Range("B" & r).Font.Italic = True
-            .Range("I" & r & ":N" & r).Interior.Color = COUL_CALCUL   ' G, G poteaux, Q, ΣQ, αn, αn × ΣQ
+            .Range("I" & r & ":P" & r).Interior.Color = COUL_CALCUL   ' G, q, Q, ΣQ, αn, αn × ΣQ, G (kN), Q (kN)
         End With
         sousTotaux = sousTotaux & ",I" & r
         r = r + 1
@@ -213,8 +213,11 @@ Public Sub RemplirChargePermanente()
     With ActiveSheet
         .Range("B" & r).Value = "TOTAL (somme des sous-totaux)"
         .Range("I" & r).Formula = "=SUM(" & Mid(sousTotaux, 2) & ")"
-        .Range("B" & r & ":N" & r).Font.Bold = True
-        .Range("I" & r & ":N" & r).Interior.Color = COUL_CALCUL
+        ' G (kN) : somme directe des lignes affichées (poteaux en fondation mixte, tous les
+        ' éléments en semelle isolée)
+        .Range("O" & r).Formula = "=SUBTOTAL(109,O5:INDEX(O:O,ROW()-1))"
+        .Range("B" & r & ":P" & r).Font.Bold = True
+        .Range("I" & r & ":P" & r).Interior.Color = COUL_CALCUL
     End With
 
     AfficherEtages ActiveSheet
@@ -419,9 +422,11 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
     ElseIf PoidsVolumique(typeElement) > 0 Then
         ws.Cells(ligne, 3 + dc).Value = PoidsVolumique(typeElement)
         ws.Cells(ligne, 4 + dc).ClearContents
-        ' Poteau : G calculé comme les autres éléments de l'étage (I = gamma x b x h)
+        ' Poteau : fondation mixte : pas de G en kN/ml (I vide), G (kN) en O = gamma x b x h
+        ' x l x n ; semelle filante ou isolée : G calculé comme les autres éléments
+        ' (I = gamma x b x h) ; type de fondation en M1 (R1C13, absolu : vaut pour les copies)
         If Left(typeElement, 6) = "Poteau" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = _
-            "=IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4])"
+            "=IF(R1C13=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4]))"
         ' Rappel sur l'épaisseur h d'une poutre (commentaire sur la cellule F)
         If Left(typeElement, 6) = "Poutre" Then
             ' Commentaire Excel (module CommentaireImage), pas de note
@@ -621,14 +626,16 @@ Public Sub AfficherEtages(ws As Worksheet)
         End If
         If Left(t, 10) = "Sous-total" Then bloc = ""
     Next r
-    ' Colonnes G (kN/ml) et G (kN) toujours affichées, quel que soit le type de fondation :
-    ' la ligne 1 (% d'ouvertures en I1, libellé « Nombre de micropieux » en J1) ne change pas
+    ' Colonnes G (kN/ml) et q toujours affichées ; G (kN) et Q (kN) (O et P) affichées en
+    ' semelle isolée et en fondation mixte, masquées en semelle filante
     For k = 0 To nb - 1
         ws.Columns(9 + k * PAS_MUR).Hidden = False
         ws.Columns(10 + k * PAS_MUR).Hidden = False
+        ws.Columns(15 + k * PAS_MUR).Resize(, 2).Hidden = (typeF = "Semelle filante")
     Next k
+    FormulesSemelleIsolee ws                 ' G (kN) des éléments (semelle isolée) et des poteaux
     AjusterCellules ws                       ' colonnes et lignes élargies là où un texte dépasse
-    MasquerLignePoteaux ws                   ' ligne « G poteaux (kN) » masquée en semelle filante
+    MasquerLignePoteaux ws                   ' ligne « G poteaux (kN) » affichée en fondation mixte
 End Sub
 
 ' Semelle isolée (M1) : charge G (kN, colonne J) de chaque élément d'un étage = G (kN/ml,
@@ -637,6 +644,9 @@ End Sub
 ' inchangée ; autres types de fondation : J vide (sauf poteaux). Formules en R1C1 :
 ' justes dans le tableau d'origine et dans ses copies (même ligne de poutre).
 Public Sub FormulesSemelleIsolee(ws As Worksheet)
+    ' Colonne O, G (kN) : poteaux (semelle isolée et mixte) = gamma x b x h x l x n ;
+    ' autres éléments (semelle isolée) = G (kN/ml) x l de la 1re poutre du bloc ; vide
+    ' en semelle filante (R1C13 : type de fondation en M1, absolu pour les copies)
     Dim r As Long, r0 As Long, rFin As Long, rP As Long, i As Long, k As Long, nb As Long
     Dim t As String, titre As Boolean
     rFin = LigneMatrice(ws) - 1
@@ -656,12 +666,15 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
             Next i
             For i = r0 + 1 To r - 1
                 t = CStr(ws.Range("B" & i).Value)
-                If t <> "" And Left(t, 6) <> "Poteau" Then
-                    For k = 0 To nb - 1
-                        ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(R1C13=""Semelle " & _
-                            "isolée""," & IIf(rP > 0, "N(RC[-1])*N(R" & rP & "C[-3])", "0") & ",""""))"
-                    Next k
-                End If
+                For k = 0 To nb - 1
+                    If Left(t, 6) = "Poteau" Then
+                        ws.Cells(i, 15 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-13]="""","""",IF(R1C13=""Semelle " & _
+                            "filante"","""",N(RC[-12])*N(RC[-10])*N(RC[-9])*N(RC[-8])*IF(RC[-7]="""",1,N(RC[-7]))))"
+                    ElseIf t <> "" Then
+                        ws.Cells(i, 15 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-13]="""","""",IF(R1C13=""Semelle " & _
+                            "isolée""," & IIf(rP > 0, "N(RC[-6])*N(R" & rP & "C[-8])", "0") & ",""""))"
+                    End If
+                Next k
             Next i
             r0 = 0
         End If

@@ -253,7 +253,7 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
     Application.Run "ActualiserVerificationProfondeur"
     If Not CBool(Application.Run("ReconstructionMatriceEnCours")) Then Application.Run "ActualiserVerificationStructurelle"
     On Error Resume Next
-    Application.Run "AppliquerCharte", ws, 14
+    Application.Run "AppliquerCharte", ws, 16
 Fin:
     Application.EnableEvents = evenements
     Application.ScreenUpdating = True
