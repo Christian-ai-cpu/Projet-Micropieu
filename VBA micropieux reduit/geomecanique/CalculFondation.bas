@@ -807,6 +807,9 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     ws.Range(ws.Columns(cD), ws.Columns(cF)).ColumnWidth = 12
     ws.Rows(r0).RowHeight = 30
     AfficherInclinaison ws
+    On Error Resume Next
+    Application.Run "AppliquerCharte", ws, cF
+    On Error GoTo 0
 End Sub
 Public Sub AfficherInclinaison(Optional ws As Worksheet)
     Dim r0 As Long, c As Long, cI As Long, r As Long, n As Long

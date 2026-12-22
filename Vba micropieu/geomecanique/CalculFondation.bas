@@ -1244,6 +1244,9 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     ws.Range(ws.Columns(cD), ws.Columns(cF)).ColumnWidth = 12
     ws.Rows(r0).RowHeight = 30
     AfficherInclinaison ws
+    On Error Resume Next                     ' charte graphique (titres remplis, police 10)
+    Application.Run "AppliquerCharte", ws, cF
+    On Error GoTo 0
 End Sub
 
 ' Colonnes de l'angle et de la profondeur réelle de la vérification de la profondeur
