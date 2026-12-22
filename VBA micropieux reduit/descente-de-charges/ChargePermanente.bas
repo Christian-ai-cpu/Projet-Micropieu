@@ -1,5 +1,6 @@
 Attribute VB_Name = "ChargePermanente"
 Option Explicit
+Private enRemplissage As Boolean
 Private Const COUL_SAISIE As Long = 8964355
 Private Const COUL_CALCUL As Long = 16777215
 Private Const TYPES_TOITURE As String = "Toiture fermettes industrielles + tuiles," & "Toiture fermettes industrielles + ardoises,Toiture charpente traditionnelle bois massif"
@@ -34,6 +35,7 @@ Public Sub RemplirChargePermanente()
     k = TrouverLigneMatrice(ActiveSheet)
     If k > LIGNE_MATRICE Then ActiveSheet.Range(ActiveSheet.Rows(5), ActiveSheet.Rows(4 + k - LIGNE_MATRICE)).Delete
     Application.ScreenUpdating = False
+    enRemplissage = True
     Application.EnableEvents = False
     r = 5
     For e = 6 To -4 Step -1
@@ -110,6 +112,7 @@ Public Sub RemplirChargePermanente()
         .Range("B" & r & ":Q" & r).Font.Bold = True
         .Range("I" & r & ":Q" & r).Interior.Color = COUL_CALCUL
     End With
+    enRemplissage = False
     AfficherEtages ActiveSheet
     With ActiveSheet.Columns("I:J")
         .AutoFit
@@ -232,6 +235,7 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
         ws.Range(ws.Cells(ligne, 3 + dc), ws.Cells(ligne, 4 + dc)).ClearContents
         ws.Cells(ligne, 9 + dc).ClearContents
         ws.Range(ws.Cells(ligne, 5 + dc), ws.Cells(ligne, 8 + dc)).Interior.Pattern = xlNone
+        If Not enRemplissage Then FormulesSemelleIsolee ws
         Exit Sub
     End If
     If Left(typeElement, 7) = "Toiture" Then
@@ -276,6 +280,7 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
         If Left(typeElement, 6) = "Poutre" Or Left(typeElement, 6) = "Poteau" Then
             ws.Range(ws.Cells(ligne, 5 + dc), ws.Cells(ligne, 6 + dc)).Interior.Color = COUL_SAISIE
             ws.Range(ws.Cells(ligne, 7 + dc), ws.Cells(ligne, 8 + dc)).Interior.Color = COUL_SAISIE
+            If Not enRemplissage Then FormulesSemelleIsolee ws
         End If
         If typeElement = "Semelle isolée" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(R1C13=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]))"
         If Left(typeElement, 6) = "Poutre" Then
@@ -457,8 +462,9 @@ Public Sub AfficherEtages(ws As Worksheet)
 End Sub
 Public Sub FormulesSemelleIsolee(ws As Worksheet)
     Dim r As Long, r0 As Long, rFin As Long, rP As Long, i As Long, k As Long, nb As Long
-    Dim t As String, titre As Boolean
+    Dim t As String, titre As Boolean, rPo As Long, porteur As Boolean, typeF As String
     rFin = LigneMatrice(ws) - 1
+    typeF = CStr(ws.Range("M1").Value)
     nb = Val(ws.Range("G1").Value)
     If nb < 1 Then nb = 1
     For r = 5 To rFin
@@ -471,13 +477,34 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
             For i = r0 + 1 To r - 1
                 If Left(TypeLigne(ws, i), 6) = "Poutre" Then rP = i: Exit For
             Next i
+            rPo = 0
+            For i = r0 + 1 To r - 1
+                If Left(TypeLigne(ws, i), 6) = "Poteau" Then rPo = i: Exit For
+            Next i
+            For k = 0 To nb - 1
+                porteur = False
+                If rP > 0 Then porteur = (CStr(ws.Cells(rP, 2 + k * PAS_MUR).Value) <> "Non")
+                If rPo > 0 And Not porteur Then porteur = (CStr(ws.Cells(rPo, 2 + k * PAS_MUR).Value) <> "Non")
+                If typeF = "Semelle filante" Or CStr(ws.Range("B" & r0).Value) = "Soubassement" Then porteur = False
+                For i = r0 + 1 To r - 1
+                    If EstMur(CStr(ws.Cells(i, 2 + k * PAS_MUR).Value)) Then
+                        If porteur Then
+                            ws.Cells(i, 7 + k * PAS_MUR).Interior.Color = COUL_SAISIE
+                        Else
+                            ws.Cells(i, 7 + k * PAS_MUR).Interior.Pattern = xlNone
+                        End If
+                    End If
+                Next i
+            Next k
             For i = r0 + 1 To r - 1
                 t = TypeLigne(ws, i)
                 For k = 0 To nb - 1
                     If Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or t = "Semelle isolée" Then
                         ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(OR(RC[-8]="""",RC[-8]=""Non""),""""," & "N(RC[-7])*N(RC[-5])*N(RC[-4])*N(RC[-3])*IF(RC[-2]="""",1,N(RC[-2])))"
                     ElseIf t <> "" Then
-                        If rP > 0 Then
+                        If rP > 0 And EstMur(t) Then
+                            ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(OR(R1C13=""Semelle " & "isolée"",AND(R1C13=""Mixte"",R" & rP & "C[-8]<>""Non"",R" & rP & "C[-8]<>""""))," & "N(RC[-1])*IF(N(RC[-3])>0,N(RC[-3]),N(R" & rP & "C[-3])),""""))"
+                        ElseIf rP > 0 Then
                             ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(OR(R1C13=""Semelle " & "isolée"",AND(R1C13=""Mixte"",R" & rP & "C[-8]<>""Non"",R" & rP & "C[-8]<>""""))," & "N(RC[-1])*N(R" & rP & "C[-3]),""""))"
                         Else
                             ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(R1C13=""Semelle " & "isolée"",0,""""))"
