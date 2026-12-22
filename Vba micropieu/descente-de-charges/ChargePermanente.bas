@@ -73,7 +73,7 @@ Private Const PLANCHERS As String = "Plancher dalle pleine 10 cm,Plancher dalle 
 Private Const POUTRES As String = "Poutre BA,Poutre bois,Poutre métallique,Non"   ' Non : pas de poutre sur ce mur
 Private Const POTEAUX As String = "Poteau BA,Poteau bois,Poteau métallique,Non"   ' Non : pas de poteau sur ce mur
 Private Const SEMELLES As String = "Semelle BA,Semelle filante,Semelle isolée,Semelle béton non armé,Semelle gros béton," & _
-    "Semelle maçonnerie de moellons"
+    "Semelle maçonnerie de moellons,Non"      ' Non : pas de semelle sur ce mur
 Private Const REVETEMENTS As String = "Carrelage grès cérame,Dalles épaisses (marbre),Parquet traditionnel,Sols minces"
 Private Const ENDUIT_ISOLANT As Double = 0.2   ' kN/m², enduits + isolant (ajouté aux murs)
 ' Murs : désignation = type + « end+isol » (enduits et isolant, 0,2 kN/m² ajoutés au
@@ -153,7 +153,7 @@ Public Sub RemplirChargePermanente()
             listes = Array("Vide sanitaire", POTEAUX, MURS)
             nomBloc = "vide sanitaire"
         ElseIf e = -4 Then
-            listes = Array("Soubassement", POTEAUX, SEMELLES, "Semelle isolée," & Replace(SEMELLES, ",Semelle isolée", ""), MURS_SOUB)
+            listes = Array("Soubassement", POTEAUX, SEMELLES, "Semelle isolée," & Replace(Replace(SEMELLES, ",Semelle isolée", ""), ",Non", ""), MURS_SOUB)
             nomBloc = "soubassement"
         Else
             listes = Array("Étage " & e, REVETEMENTS, PLANCHERS, POUTRES, POTEAUX, MURS)
@@ -437,9 +437,20 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
         ' (I = gamma x b x h) ; type de fondation en M1 (R1C13, absolu : vaut pour les copies)
         If Left(typeElement, 6) = "Poteau" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = _
             "=IF(R1C13=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4]))"
-        ' Poutre / poteau (de nouveau choisi après « Non ») : G (kN/ml) et couleurs des saisies
-        If Left(typeElement, 6) = "Poutre" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = _
-            "=IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4])"
+        ' Poutre / poteau / semelle (de nouveau choisi après « Non ») : G (kN/ml) et
+        ' couleurs des saisies
+        If Left(typeElement, 6) = "Poutre" Or Left(typeElement, 7) = "Semelle" Then _
+            ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4])"
+        If Left(typeElement, 7) = "Semelle" Then
+            ' b et h à saisir ; l (profondeur, vérification) seulement hors filante et mixte
+            ws.Range(ws.Cells(ligne, 5 + dc), ws.Cells(ligne, 6 + dc)).Interior.Color = COUL_SAISIE
+            ws.Cells(ligne, 8 + dc).Interior.Pattern = xlNone
+            If CStr(ws.Range("M1").Value) = "Semelle isolée" Then
+                ws.Cells(ligne, 7 + dc).Interior.Color = COUL_SAISIE
+            Else
+                ws.Cells(ligne, 7 + dc).Interior.Pattern = xlNone
+            End If
+        End If
         If Left(typeElement, 6) = "Poutre" Or Left(typeElement, 6) = "Poteau" Then
             ws.Range(ws.Cells(ligne, 5 + dc), ws.Cells(ligne, 6 + dc)).Interior.Color = COUL_SAISIE
             ws.Cells(ligne, 8 + dc).Interior.Color = COUL_SAISIE
@@ -602,7 +613,7 @@ Public Sub AfficherEtages(ws As Worksheet)
                     If Left(CStr(ws.Cells(r, 2 + k * PAS_MUR).Value), 7) = "Semelle" Then _
                         ws.Cells(r, 2 + k * PAS_MUR).Value = IIf(typeF = "Semelle isolée", "Semelle BA", "Semelle filante")
                 Next k
-                t = CStr(ws.Range("B" & r).Value)
+                t = TypeLigne(ws, r)
             End If
             If nSem = 2 And typeF <> "Mixte" Then cache = True
         ElseIf (typeF = "Semelle filante" And t = "Semelle BA") Or _
@@ -818,9 +829,9 @@ Public Sub EntetesCharges(ws As Worksheet)
     ws.Range("H4").Value = "Nombre de poutres / poteaux"
 End Sub
 
-' Désignation de la ligne r (colonne B) ; « Non » (pas de poutre / poteau sur le 1er
-' mur) : 1er choix de la liste déroulante (Poutre BA, Poteau BA), pour garder le type de
-' la ligne (affichage, formules des autres murs)
+' Désignation de la ligne r (colonne B) ; « Non » (pas de poutre / poteau / semelle sur
+' le 1er mur) : 1er choix de la liste déroulante (Poutre BA, Poteau BA, Semelle BA,
+' Semelle isolée), pour garder le type de la ligne (affichage, formules des autres murs)
 Public Function TypeLigne(ws As Worksheet, r As Long) As String
     Dim f As String
     TypeLigne = CStr(ws.Range("B" & r).Value)
@@ -828,9 +839,5 @@ Public Function TypeLigne(ws As Worksheet, r As Long) As String
     On Error Resume Next
     f = ws.Range("B" & r).Validation.Formula1
     On Error GoTo 0
-    If InStr(f, "Poutre") > 0 Then
-        TypeLigne = "Poutre BA"
-    ElseIf InStr(f, "Poteau") > 0 Then
-        TypeLigne = "Poteau BA"
-    End If
+    If f <> "" And Left(f, 1) <> "=" Then TypeLigne = Split(f, ",")(0)   ' liste écrite en clair
 End Function
