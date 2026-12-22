@@ -3,7 +3,7 @@ Option Explicit
 Private Const COUL_ENTETE As Long = 5898259
 Private Const COUL_SAISIE As Long = 8964355
 Private Const COUL_CALCUL As Long = 16777215
-Public Const LIGNE_MATRICE As Long = 80
+Public Const LIGNE_MATRICE As Long = 81
 Public Const TITRE_MATRICE As String = "RÉPARTITION DES CHARGES DES MURS SUR LES MICROPIEUX"
 Public Const CELLULE_NB_MICROPIEUX As String = "K1"
 Public Sub ConstruireMatrice(Optional ws As Worksheet)

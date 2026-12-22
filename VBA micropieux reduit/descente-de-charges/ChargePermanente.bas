@@ -8,7 +8,7 @@ Private Const PENTES As String = "18,20,25,30,45"
 Private Const PLANCHERS As String = "Plancher dalle pleine 10 cm,Plancher dalle pleine 12 cm,Plancher dalle pleine 13 cm,Plancher dalle pleine 15 cm,Plancher dalle pleine 16 cm,Plancher dalle pleine 18 cm,Plancher dalle pleine 20 cm,Plancher dalle pleine 22 cm,Plancher dalle pleine 24 cm,Plancher dalle pleine 25 cm,Plancher dalle pleine 30 cm," & "Plancher poutrelles hourdis 12+5,Plancher poutrelles hourdis 13+4,Plancher poutrelles hourdis 16+4,Plancher poutrelles hourdis 20+5,Plancher bois traditionnel"
 Private Const POUTRES As String = "Poutre BA,Poutre bois,Poutre métallique"
 Private Const POTEAUX As String = "Poteau BA,Poteau bois,Poteau métallique"
-Private Const SEMELLES As String = "Semelle BA,Semelle filante,Semelle béton non armé,Semelle gros béton," & "Semelle maçonnerie de moellons"
+Private Const SEMELLES As String = "Semelle BA,Semelle filante,Semelle isolée,Semelle béton non armé,Semelle gros béton," & "Semelle maçonnerie de moellons"
 Private Const REVETEMENTS As String = "Carrelage grès cérame,Dalles épaisses (marbre),Parquet traditionnel,Sols minces"
 Private Const ENDUIT_ISOLANT As Double = 0.2
 Private Const SUFFIXE_MUR As String = " end+isol"
@@ -52,7 +52,7 @@ Public Sub RemplirChargePermanente()
             listes = Array("Vide sanitaire", POTEAUX, MURS)
             nomBloc = "vide sanitaire"
         ElseIf e = -4 Then
-            listes = Array("Soubassement", POTEAUX, SEMELLES, MURS_SOUB)
+            listes = Array("Soubassement", POTEAUX, SEMELLES, "Semelle isolée," & Replace(SEMELLES, ",Semelle isolée", ""), MURS_SOUB)
             nomBloc = "soubassement"
         Else
             listes = Array("Étage " & e, REVETEMENTS, PLANCHERS, POUTRES, POTEAUX, MURS)
@@ -198,7 +198,7 @@ Public Function PoidsVolumique(typeElement As String) As Double
     Select Case typeElement
         Case "Poutre BA", "Poteau BA":                 PoidsVolumique = 25
         Case "Plancher dalle pleine", "Plancher à poutrelles": PoidsVolumique = 25
-        Case "Semelle BA", "Semelle filante":          PoidsVolumique = 25
+        Case "Semelle BA", "Semelle filante", "Semelle isolée":       PoidsVolumique = 25
         Case "Semelle béton non armé":                 PoidsVolumique = 24
         Case "Semelle gros béton":                     PoidsVolumique = 22
         Case "Semelle maçonnerie de moellons":         PoidsVolumique = 23
@@ -247,6 +247,7 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
         ws.Cells(ligne, 3 + dc).Value = PoidsVolumique(typeElement)
         ws.Cells(ligne, 4 + dc).ClearContents
         If Left(typeElement, 6) = "Poteau" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(R1C13=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4]))"
+        If typeElement = "Semelle isolée" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(R1C13=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]))"
         If Left(typeElement, 6) = "Poutre" Then
             texteNote = "Hauteur h de la poutre : si une dalle est présente, prendre " & "h = hauteur totale de la poutre - épaisseur de la dalle " & "(retombée seule), pour ne pas compter deux fois le béton de la dalle."
             On Error Resume Next
@@ -298,7 +299,7 @@ End Sub
 Public Sub AfficherEtages(ws As Worksheet)
     Dim niveau As Long, rdc As String, terrasse As Boolean, nSS As Long, bloc As String
     Dim typeF As String, r As Long, k As Long, nb As Long, t As String, rFin As Long
-    Dim cache As Boolean, numE As Long, revPl As Boolean
+    Dim cache As Boolean, numE As Long, revPl As Boolean, nSem As Long, sem As Boolean
     rFin = LigneMatrice(ws) - 1
     ws.Range(ws.Rows(5), ws.Rows(rFin)).Hidden = False
     terrasse = (CStr(ws.Range("B5").Value) = "Toiture terrasse")
@@ -327,7 +328,7 @@ Public Sub AfficherEtages(ws As Worksheet)
         ElseIf t = "Vide sanitaire" Then
             bloc = "V"
         ElseIf t = "Soubassement" Then
-            bloc = "B"
+            bloc = "B": nSem = 0
         End If
         Select Case bloc
             Case "E": cache = (numE > niveau)
@@ -343,7 +344,17 @@ Public Sub AfficherEtages(ws As Worksheet)
             If bloc = "S1" And nSS < 2 Then cache = True
         End If
         If t = LIGNE_POIDS_TOITURE And terrasse Then cache = True
-        If (typeF = "Semelle filante" And t = "Semelle BA") Or (typeF <> "Semelle filante" And t = "Semelle filante") Then
+        sem = (bloc = "B" And Left(t, 7) = "Semelle")
+        If sem Then
+            nSem = nSem + 1
+            If nSem = 1 And (t = "Semelle BA" Or t = "Semelle filante" Or t = "Semelle isolée") Then
+                For k = 0 To nb - 1
+                    If Left(CStr(ws.Cells(r, 2 + k * PAS_MUR).Value), 7) = "Semelle" Then ws.Cells(r, 2 + k * PAS_MUR).Value = IIf(typeF = "Semelle isolée", "Semelle BA", "Semelle filante")
+                Next k
+                t = CStr(ws.Range("B" & r).Value)
+            End If
+            If nSem = 2 And typeF <> "Mixte" Then cache = True
+        ElseIf (typeF = "Semelle filante" And t = "Semelle BA") Or (typeF <> "Semelle filante" And t = "Semelle filante") Then
             For k = 0 To nb - 1
                 If CStr(ws.Cells(r, 2 + k * PAS_MUR).Value) = t Then ws.Cells(r, 2 + k * PAS_MUR).Value = IIf(t = "Semelle BA", "Semelle filante", "Semelle BA")
             Next k
@@ -354,7 +365,10 @@ Public Sub AfficherEtages(ws As Worksheet)
         If ws.Range("C" & r).Interior.Pattern <> xlNone Then
             For k = 0 To nb - 1
                 With ws.Range(ws.Cells(r, 7 + k * PAS_MUR), ws.Cells(r, 8 + k * PAS_MUR))
-                    If typeF = "Semelle isolée" Or (typeF = "Mixte" And Left(t, 6) = "Poteau") Then
+                    If sem And typeF = "Mixte" Then
+                        .Interior.Pattern = xlNone
+                        ws.Range(ws.Cells(r, 5 + k * PAS_MUR), ws.Cells(r, 6 + k * PAS_MUR)).Interior.Color = COUL_SAISIE
+                    ElseIf typeF = "Semelle isolée" Or (typeF = "Mixte" And Left(t, 6) = "Poteau") Then
                         .Interior.Color = COUL_SAISIE
                     ElseIf bloc = "B" And typeF = "Semelle filante" Then
                         .Interior.Pattern = xlNone
@@ -417,7 +431,9 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
             For i = r0 + 1 To r - 1
                 t = CStr(ws.Range("B" & i).Value)
                 For k = 0 To nb - 1
-                    If Left(t, 6) = "Poteau" Then
+                    If t = "Semelle isolée" Then
+                        ws.Cells(i, 15 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-13]="""","""",IF(R1C13=""Mixte""," & "N(RC[-12])*N(RC[-10])^2*N(RC[-9]),IF(R1C13=""Semelle isolée""," & IIf(rP > 0, "N(RC[-6])*N(R" & rP & "C[-8])", "0") & ","""")))"
+                    ElseIf Left(t, 6) = "Poteau" Then
                         ws.Cells(i, 15 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-13]="""","""",IF(R1C13=""Semelle " & "filante"","""",N(RC[-12])*N(RC[-10])*N(RC[-9])*N(RC[-8])*IF(RC[-7]="""",1,N(RC[-7]))))"
                     ElseIf t <> "" Then
                         ws.Cells(i, 15 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-13]="""","""",IF(R1C13=""Semelle " & "isolée""," & IIf(rP > 0, "N(RC[-6])*N(R" & rP & "C[-8])", "0") & ",""""))"

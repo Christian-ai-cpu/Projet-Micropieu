@@ -39,7 +39,7 @@ Private Const COUL_CALCUL As Long = 16777215       ' RGB(255, 255, 255) : Blanc 
 ' met ensuite à jour la vérification de la profondeur des micropieux de « Calcul et
 ' vérification » (ActualiserVerificationProfondeur, module CalculFondation).
 
-Public Const LIGNE_MATRICE As Long = 80             ' titre du tableau (sans ligne insérée)
+Public Const LIGNE_MATRICE As Long = 81             ' titre du tableau (sans ligne insérée)
 Public Const TITRE_MATRICE As String = "RÉPARTITION DES CHARGES DES MURS SUR LES MICROPIEUX"
 Public Const CELLULE_NB_MICROPIEUX As String = "K1"
 

@@ -35,7 +35,8 @@ Private Const COUL_CALCUL As Long = 16777215       ' RGB(255, 255, 255) : Blanc 
 '   B65 à B68 : ancien bloc Vide sanitaire (toujours masqué)
 '   Poteaux : G = gamma x b x h x e (hauteur e en colonne L), charge ponctuelle en kN
 '   non comptée dans les sous-totaux (kN/ml)
-'   B69 à B73 : Soubassement, Poteau, Semelle (liste par matériau), Mur, Sous-total
+'   B69 à B74 : Soubassement, Poteau, Semelle (liste par matériau), Semelle isolée
+'               (fondation mixte seulement), Mur, Sous-total
 '               (toujours affiché)
 ' Une liste de plus de 255 caractères (limite d'Excel, ex. toitures) est écrite sur
 ' la feuille masquée « Listes » et la liste déroulante y renvoie (voir AjouterListe).
@@ -45,7 +46,7 @@ Private Const COUL_CALCUL As Long = 16777215       ' RGB(255, 255, 255) : Blanc 
 ' Plancher : poids surfacique D écrit directement selon le type choisi (épaisseur dans
 ' la désignation) : dalle pleine 10 à 30 cm : 25 x e ; poutrelles + hourdis 12+5, 13+4,
 ' 16+4, 20+5 : valeurs usuelles ; bois traditionnel : 1,5 kN/m² ; G = D x l
-' Ligne 74 : TOTAL G = somme des sous-totaux (G10 + G17 + ... + G73). Le sous-total
+' Ligne 75 : TOTAL G = somme des sous-totaux (G10 + G17 + ... + G73). Le sous-total
 ' d'un étage masqué vaut 0 (SOUS.TOTAL ignore les lignes masquées).
 ' Pour un mur : le type et l'épaisseur se choisissent en B (« Agglos creux end+isol
 ' 20 cm »), la hauteur h du mur se saisit en F, et :
@@ -71,7 +72,7 @@ Private Const PLANCHERS As String = "Plancher dalle pleine 10 cm,Plancher dalle 
     "Plancher poutrelles hourdis 12+5,Plancher poutrelles hourdis 13+4,Plancher poutrelles hourdis 16+4,Plancher poutrelles hourdis 20+5,Plancher bois traditionnel"
 Private Const POUTRES As String = "Poutre BA,Poutre bois,Poutre métallique"
 Private Const POTEAUX As String = "Poteau BA,Poteau bois,Poteau métallique"
-Private Const SEMELLES As String = "Semelle BA,Semelle filante,Semelle béton non armé,Semelle gros béton," & _
+Private Const SEMELLES As String = "Semelle BA,Semelle filante,Semelle isolée,Semelle béton non armé,Semelle gros béton," & _
     "Semelle maçonnerie de moellons"
 Private Const REVETEMENTS As String = "Carrelage grès cérame,Dalles épaisses (marbre),Parquet traditionnel,Sols minces"
 Private Const ENDUIT_ISOLANT As Double = 0.2   ' kN/m², enduits + isolant (ajouté aux murs)
@@ -150,7 +151,7 @@ Public Sub RemplirChargePermanente()
             listes = Array("Vide sanitaire", POTEAUX, MURS)
             nomBloc = "vide sanitaire"
         ElseIf e = -4 Then
-            listes = Array("Soubassement", POTEAUX, SEMELLES, MURS_SOUB)
+            listes = Array("Soubassement", POTEAUX, SEMELLES, "Semelle isolée," & Replace(SEMELLES, ",Semelle isolée", ""), MURS_SOUB)
             nomBloc = "soubassement"
         Else
             listes = Array("Étage " & e, REVETEMENTS, PLANCHERS, POUTRES, POTEAUX, MURS)
@@ -351,7 +352,7 @@ Public Function PoidsVolumique(typeElement As String) As Double
     Select Case typeElement
         Case "Poutre BA", "Poteau BA":                 PoidsVolumique = 25
         Case "Plancher dalle pleine", "Plancher à poutrelles": PoidsVolumique = 25
-        Case "Semelle BA", "Semelle filante":          PoidsVolumique = 25
+        Case "Semelle BA", "Semelle filante", "Semelle isolée":       PoidsVolumique = 25
         Case "Semelle béton non armé":                 PoidsVolumique = 24
         Case "Semelle gros béton":                     PoidsVolumique = 22
         Case "Semelle maçonnerie de moellons":         PoidsVolumique = 23
@@ -427,6 +428,10 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
         ' (I = gamma x b x h) ; type de fondation en M1 (R1C13, absolu : vaut pour les copies)
         If Left(typeElement, 6) = "Poteau" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = _
             "=IF(R1C13=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4]))"
+        ' Semelle isolée en fondation mixte : charge ponctuelle G (kN) en O (gamma x b² x h,
+        ' semelle carrée), pas de G en kN/ml
+        If typeElement = "Semelle isolée" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = _
+            "=IF(R1C13=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]))"
         ' Rappel sur l'épaisseur h d'une poutre (commentaire sur la cellule F)
         If Left(typeElement, 6) = "Poutre" Then
             ' Commentaire Excel (module CommentaireImage), pas de note
@@ -508,7 +513,7 @@ End Sub
 Public Sub AfficherEtages(ws As Worksheet)
     Dim niveau As Long, rdc As String, terrasse As Boolean, nSS As Long, bloc As String
     Dim typeF As String, r As Long, k As Long, nb As Long, t As String, rFin As Long
-    Dim cache As Boolean, numE As Long, revPl As Boolean
+    Dim cache As Boolean, numE As Long, revPl As Boolean, nSem As Long, sem As Boolean
 
     ' Blocs repérés par leur titre (lignes insérées admises, voir InsererElement) :
     ' toiture, Étage n, RDC, Sous-sol / Vide sanitaire 1 et 2, ancien vide sanitaire,
@@ -544,7 +549,7 @@ Public Sub AfficherEtages(ws As Worksheet)
         ElseIf t = "Vide sanitaire" Then
             bloc = "V"
         ElseIf t = "Soubassement" Then
-            bloc = "B"
+            bloc = "B": nSem = 0
         End If
         ' Bloc entier masqué (sous-total compris)
         Select Case bloc
@@ -565,7 +570,20 @@ Public Sub AfficherEtages(ws As Worksheet)
         If t = LIGNE_POIDS_TOITURE And terrasse Then cache = True
         ' Semelle filante : la semelle BA est nommée « Semelle filante » (et inversement
         ' pour les autres types de fondation), dans le tableau d'origine et ses copies
-        If (typeF = "Semelle filante" And t = "Semelle BA") Or _
+        ' Fondation mixte : 1re semelle du soubassement nommée « Semelle filante », 2e ligne
+        ' « Semelle isolée » (masquée pour les autres types de fondation)
+        sem = (bloc = "B" And Left(t, 7) = "Semelle")
+        If sem Then
+            nSem = nSem + 1
+            If nSem = 1 And (t = "Semelle BA" Or t = "Semelle filante" Or t = "Semelle isolée") Then
+                For k = 0 To nb - 1
+                    If Left(CStr(ws.Cells(r, 2 + k * PAS_MUR).Value), 7) = "Semelle" Then _
+                        ws.Cells(r, 2 + k * PAS_MUR).Value = IIf(typeF = "Semelle isolée", "Semelle BA", "Semelle filante")
+                Next k
+                t = CStr(ws.Range("B" & r).Value)
+            End If
+            If nSem = 2 And typeF <> "Mixte" Then cache = True
+        ElseIf (typeF = "Semelle filante" And t = "Semelle BA") Or _
             (typeF <> "Semelle filante" And t = "Semelle filante") Then
             For k = 0 To nb - 1
                 If CStr(ws.Cells(r, 2 + k * PAS_MUR).Value) = t Then _
@@ -581,7 +599,12 @@ Public Sub AfficherEtages(ws As Worksheet)
         If ws.Range("C" & r).Interior.Pattern <> xlNone Then   ' C rempli (valeur calculée)
             For k = 0 To nb - 1
                 With ws.Range(ws.Cells(r, 7 + k * PAS_MUR), ws.Cells(r, 8 + k * PAS_MUR))
-                    If typeF = "Semelle isolée" Or (typeF = "Mixte" And Left(t, 6) = "Poteau") Then
+                    If sem And typeF = "Mixte" Then
+                        ' fondation mixte : semelles filante et isolée, seules la largeur b et
+                        ' la hauteur h sont saisies (l et n blancs)
+                        .Interior.Pattern = xlNone
+                        ws.Range(ws.Cells(r, 5 + k * PAS_MUR), ws.Cells(r, 6 + k * PAS_MUR)).Interior.Color = COUL_SAISIE
+                    ElseIf typeF = "Semelle isolée" Or (typeF = "Mixte" And Left(t, 6) = "Poteau") Then
                         .Interior.Color = COUL_SAISIE
                     ElseIf bloc = "B" And typeF = "Semelle filante" Then
                         ' semelle filante : profondeur e non utilisée pour la semelle filante et
@@ -667,7 +690,12 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
             For i = r0 + 1 To r - 1
                 t = CStr(ws.Range("B" & i).Value)
                 For k = 0 To nb - 1
-                    If Left(t, 6) = "Poteau" Then
+                    If t = "Semelle isolée" Then
+                        ' mixte : gamma x b² x h (semelle carrée) ; semelle isolée : comme les autres
+                        ws.Cells(i, 15 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-13]="""","""",IF(R1C13=""Mixte""," & _
+                            "N(RC[-12])*N(RC[-10])^2*N(RC[-9]),IF(R1C13=""Semelle isolée""," & _
+                            IIf(rP > 0, "N(RC[-6])*N(R" & rP & "C[-8])", "0") & ","""")))"
+                    ElseIf Left(t, 6) = "Poteau" Then
                         ws.Cells(i, 15 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-13]="""","""",IF(R1C13=""Semelle " & _
                             "filante"","""",N(RC[-12])*N(RC[-10])*N(RC[-9])*N(RC[-8])*IF(RC[-7]="""",1,N(RC[-7]))))"
                     ElseIf t <> "" Then
