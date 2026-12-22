@@ -151,7 +151,7 @@ Public Sub CreerDonneesProjet()
     ws.Range("B" & lm + 1 & ":B" & lm + 5).Value = Application.Transpose(Array( "Cote de l'arase supérieure de la fondation", "Base du micropieu", "Présence de nappe phréatique", "Méthode de sondage", "Niveau de l'eau (affiché si nappe phréatique)"))
     ws.Range("E" & lm + 1 & ":E" & lm + 2).Formula = "=$E$" & LIGNE_TN
     ws.Range("E" & lm + 5).Value = "m"
-    Plages(ws, "D" & lm + 1 & ":D" & lm + 2 & ",D" & lm + 5).NumberFormat = "0.00"
+    ws.Range("D" & lm + 1 & ":D" & lm + 2 & ",D" & lm + 5).NumberFormat = "0.00"
     ws.Range("D" & lm + 1 & ":E" & lm + 5).HorizontalAlignment = xlCenter
     ws.Range("D" & lm + 1 & ":D" & lm + 2).Interior.Color = COUL_SAISIE
     Liste ws.Range("D" & lm + 3), "Non,Oui"
@@ -179,9 +179,9 @@ Public Sub CreerDonneesProjet()
     ws.Range("D" & r + 8).Formula = "=IF(D" & r + 7 & "=""Tourbe"",2,IFERROR(IF(D" & r + 4 & ">CHOOSE(MATCH(D" & r + 7 & ",{""Argile"",""Limon"",""Sable"",""Grave""},0),16,14,12,10),1," & "IF(D" & r + 4 & ">=CHOOSE(MATCH(D" & r + 7 & ",{""Argile"",""Limon"",""Sable"",""Grave""},0),9,8,7,6),2," & "IF(D" & r + 7 & "=""Grave"",2,3))),2))"
     ws.Range("D" & r + 9).Formula = "=IF(OR(D" & r + 6 & "=""Oui"",LEFT(D" & r + 7 & ",6)=""Rocher""),""-""," & "INDEX({""" & Replace(CATEGORIES_RHEO, ",", """,""") & """},D" & r + 8 & "))"
     ws.Range("D" & r + 10).Formula = "=IFERROR(IF(OR(D" & r + 6 & "=""Oui"",LEFT(D" & r + 7 & ",6)=""Rocher"")," & "INDEX(NF_RheoRoc_Alpha,MATCH(D" & r + 7 & ",NF_RheoRoc_Nature,0)),INDEX(CHOOSE(D" & r + 8 & ",NF_Rheo_Alpha1,NF_Rheo_Alpha2,NF_Rheo_Alpha3),MATCH(D" & r + 7 & ",NF_Rheo_Nature,0)))," & "IFERROR(IF(OR(D" & r + 6 & "=""Oui"",LEFT(D" & r + 7 & ",6)=""Rocher""),CHOOSE(MATCH(D" & r + 7 & ",{""Rocher très peu fracturé"",""Rocher normal""," & """Rocher très fracturé"",""Rocher très altéré""},0),2/3,1/2,1/3,2/3)," & "INDEX({1,1,1;1,0.6667,0.6667;0.6667,0.5,0.5;0.5,0.3333,0.3333;0.3333,0.25,0.25},MATCH(D" & r + 7 & ",{""Tourbe"",""Argile"",""Limon"",""Sable"",""Grave""},0),D" & r + 8 & ")),""""))"
-    Plages(ws, "D" & r + 1 & ":D" & r + 5 & ",D" & r + 10).NumberFormat = "0.00"
+    ws.Range("D" & r + 1 & ":D" & r + 5 & ",D" & r + 10).NumberFormat = "0.00"
     ws.Range("D" & r & ":E" & r + 10).HorizontalAlignment = xlCenter
-    Plages(ws, "D" & r & ":D" & r + 5 & ",D" & r + 8 & ":D" & r + 10).Interior.Color = COUL_CALCUL
+    ws.Range("D" & r & ":D" & r + 5 & ",D" & r + 8 & ":D" & r + 10).Interior.Color = COUL_CALCUL
     ws.Range("D" & r + 6 & ":D" & r + 7).Interior.Color = COUL_SAISIE
     For r = LIGNE_COUCHE_MOLLE To LIGNE_COUCHE_MOLLE + 10
         ws.Range("B" & r & ":C" & r).Merge
@@ -314,18 +314,18 @@ Public Sub CreerDonneesProjet()
     For r = la + 6 To LIGNE_ACIER + 21
         If r <= la + 9 Or r >= LIGNE_ACIER Then ws.Range("B" & r & ":C" & r).Merge
     Next r
-    With Plages(ws, "B16:C20,B25:I34,B36:E37,B" & LIGNE_COUCHES - 2 & ":C" & LIGNE_COUCHES - 2 & ",B" & LIGNE_COUCHES - 1 & ":P" & lc & ",B" & lm + 1 & ":E" & lm + 5 & ",B" & LIGNE_COUCHE_MOLLE & ":E" & LIGNE_COUCHE_MOLLE + 10 & ",B" & lp & ":D" & lp + 25 & ",B" & la + 6 & ":E" & la + 9 & ",B" & LIGNE_ACIER & ":E" & LIGNE_ACIER + 21)
+    With ws.Range("B16:C20,B25:I34,B36:E37,B" & LIGNE_COUCHES - 2 & ":C" & LIGNE_COUCHES - 2 & ",B" & LIGNE_COUCHES - 1 & ":P" & lc & ",B" & lm + 1 & ":E" & lm + 5 & ",B" & LIGNE_COUCHE_MOLLE & ":E" & LIGNE_COUCHE_MOLLE + 10 & ",B" & lp & ":D" & lp + 25 & ",B" & la + 6 & ":E" & la + 9 & ",B" & LIGNE_ACIER & ":E" & LIGNE_ACIER + 21)
         .Borders.LineStyle = xlContinuous
         .VerticalAlignment = xlCenter
         .WrapText = True
     End With
-    Plages(ws, "B25:I25,B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES - 1).Font.Bold = True
-    Plages(ws, "B25:I25,B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES - 1).Interior.Color = COUL_ENTETE
+    ws.Range("B25:I25,B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES - 1).Font.Bold = True
+    ws.Range("B25:I25,B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES - 1).Interior.Color = COUL_ENTETE
     ws.Range("B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES - 1).HorizontalAlignment = xlCenter
-    Plages(ws, "D" & lp & ":D" & lp + 4 & ",D" & lp + 6 & ":D" & lp + 7 & ",D" & lp + 12 & ",D" & lp + 15 & ":D" & lp + 18 & ",D" & lp + 20 & ":D" & lp + 25).Interior.Color = COUL_SAISIE
-    Plages(ws, "D" & lp + 5 & ",D" & lp + 8 & ":D" & lp + 11 & ",D" & lp + 13 & ":D" & lp + 14 & ",D" & LIGNE_CE).Interior.Color = COUL_CALCUL
-    Plages(ws, "C16:C20,D36:D37," & CELLULE_NB_COUCHES & ",D" & la + 6 & ":D" & la + 7 & ",D" & la + 9 & ",D" & LIGNE_ACIER & ":D" & LIGNE_ACIER + 1 & ",D" & LIGNE_ACIER + 8 & ":D" & LIGNE_ACIER + 10 & ",D" & LIGNE_ACIER + 12 & ",D" & LIGNE_ACIER + 15 & ",D" & LIGNE_ACIER + 17 & ",D" & LIGNE_ACIER + 20 & ":D" & LIGNE_ACIER + 21).Interior.Color = COUL_SAISIE
-    Plages(ws, "D" & la + 8 & ",D" & LIGNE_ACIER + 2 & ":D" & LIGNE_ACIER + 7 & ",D" & LIGNE_ACIER + 11 & ":D" & LIGNE_ACIER + 14 & ",D" & LIGNE_ACIER + 16 & ",D" & LIGNE_ACIER + 18 & ":D" & LIGNE_ACIER + 19).Interior.Color = COUL_CALCUL
+    ws.Range("D" & lp & ":D" & lp + 4 & ",D" & lp + 6 & ":D" & lp + 7 & ",D" & lp + 12 & ",D" & lp + 15 & ":D" & lp + 18 & ",D" & lp + 20 & ":D" & lp + 25).Interior.Color = COUL_SAISIE
+    ws.Range("D" & lp + 5 & ",D" & lp + 8 & ":D" & lp + 11 & ",D" & lp + 13 & ":D" & lp + 14 & ",D" & LIGNE_CE).Interior.Color = COUL_CALCUL
+    ws.Range("C16:C20,D36:D37," & CELLULE_NB_COUCHES & ",D" & la + 6 & ":D" & la + 7 & ",D" & la + 9 & ",D" & LIGNE_ACIER & ":D" & LIGNE_ACIER + 1 & ",D" & LIGNE_ACIER + 8 & ":D" & LIGNE_ACIER + 10 & ",D" & LIGNE_ACIER + 12 & ",D" & LIGNE_ACIER + 15 & ",D" & LIGNE_ACIER + 17 & ",D" & LIGNE_ACIER + 20 & ":D" & LIGNE_ACIER + 21).Interior.Color = COUL_SAISIE
+    ws.Range("D" & la + 8 & ",D" & LIGNE_ACIER + 2 & ":D" & LIGNE_ACIER + 7 & ",D" & LIGNE_ACIER + 11 & ":D" & LIGNE_ACIER + 14 & ",D" & LIGNE_ACIER + 16 & ",D" & LIGNE_ACIER + 18 & ":D" & LIGNE_ACIER + 19).Interior.Color = COUL_CALCUL
     ws.Columns("A").ColumnWidth = 3
     ws.Columns("B").ColumnWidth = 30
     ws.Columns("C").ColumnWidth = 40
@@ -993,16 +993,3 @@ Private Sub SchemaPlatine(ws As Worksheet)
     SchTexte ws, "PlatLeg4", xc + pa / 2 + 12, yP + 38, x0 + w - (xc + pa / 2 + 14), CStr(ws.Range("D" & LIGNE_ACIER + 17).Value), 8, False, 0, 1
     SchTexte ws, "PlatLeg5", xc + pa / 2 + 12, yP + 52, x0 + w - (xc + pa / 2 + 14), "c = (a - d) / 2", 8, False, RGB(110, 110, 110), 1
 End Sub
-Private Function Plages(ws As Worksheet, adr As String) As Range
-    Dim a As Variant, p As Range
-    For Each a In Split(adr, ",")
-        If Trim(CStr(a)) <> "" Then
-            If p Is Nothing Then
-                Set p = ws.Range(Trim(CStr(a)))
-            Else
-                Set p = Union(p, ws.Range(Trim(CStr(a))))
-            End If
-        End If
-    Next a
-    Set Plages = p
-End Function

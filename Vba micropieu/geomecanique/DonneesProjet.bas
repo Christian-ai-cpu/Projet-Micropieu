@@ -315,7 +315,7 @@ Public Sub CreerDonneesProjet()
     ' référentiel altimétrique)
     ws.Range("E" & lm + 1 & ":E" & lm + 2).Formula = "=$E$" & LIGNE_TN
     ws.Range("E" & lm + 5).Value = "m"
-    Plages(ws, "D" & lm + 1 & ":D" & lm + 2 & ",D" & lm + 5).NumberFormat = "0.00"
+    ws.Range("D" & lm + 1 & ":D" & lm + 2 & ",D" & lm + 5).NumberFormat = "0.00"
     ws.Range("D" & lm + 1 & ":E" & lm + 5).HorizontalAlignment = xlCenter
     ' Cote de l'arase et base du micropieu : données d'entrée (vert émeraude)
     ws.Range("D" & lm + 1 & ":D" & lm + 2).Interior.Color = COUL_SAISIE
@@ -385,9 +385,9 @@ Public Sub CreerDonneesProjet()
         """Rocher très fracturé"",""Rocher très altéré""},0),2/3,1/2,1/3,2/3)," & _
         "INDEX({1,1,1;1,0.6667,0.6667;0.6667,0.5,0.5;0.5,0.3333,0.3333;0.3333,0.25,0.25},MATCH(D" & r + 7 & _
         ",{""Tourbe"",""Argile"",""Limon"",""Sable"",""Grave""},0),D" & r + 8 & ")),""""))"
-    Plages(ws, "D" & r + 1 & ":D" & r + 5 & ",D" & r + 10).NumberFormat = "0.00"
+    ws.Range("D" & r + 1 & ":D" & r + 5 & ",D" & r + 10).NumberFormat = "0.00"
     ws.Range("D" & r & ":E" & r + 10).HorizontalAlignment = xlCenter
-    Plages(ws, "D" & r & ":D" & r + 5 & ",D" & r + 8 & ":D" & r + 10).Interior.Color = COUL_CALCUL
+    ws.Range("D" & r & ":D" & r + 5 & ",D" & r + 8 & ":D" & r + 10).Interior.Color = COUL_CALCUL
     ws.Range("D" & r + 6 & ":D" & r + 7).Interior.Color = COUL_SAISIE
     For r = LIGNE_COUCHE_MOLLE To LIGNE_COUCHE_MOLLE + 10
         ws.Range("B" & r & ":C" & r).Merge
@@ -643,7 +643,7 @@ Public Sub CreerDonneesProjet()
     Next r
 
     ' --- Mise en forme ---
-    With Plages(ws, "B16:C20,B25:I34,B36:E37,B" & LIGNE_COUCHES - 2 & ":C" & LIGNE_COUCHES - 2 & _
+    With ws.Range("B16:C20,B25:I34,B36:E37,B" & LIGNE_COUCHES - 2 & ":C" & LIGNE_COUCHES - 2 & _
             ",B" & LIGNE_COUCHES - 1 & ":P" & lc & ",B" & lm + 1 & ":E" & lm + 5 & _
             ",B" & LIGNE_COUCHE_MOLLE & ":E" & LIGNE_COUCHE_MOLLE + 10 & ",B" & lp & ":D" & lp + 25 & _
             ",B" & la + 6 & ":E" & la + 9 & ",B" & LIGNE_ACIER & ":E" & LIGNE_ACIER + 21)
@@ -651,22 +651,22 @@ Public Sub CreerDonneesProjet()
         .VerticalAlignment = xlCenter
         .WrapText = True
     End With
-    Plages(ws, "B25:I25,B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES - 1).Font.Bold = True
-    Plages(ws, "B25:I25,B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES - 1).Interior.Color = COUL_ENTETE
+    ws.Range("B25:I25,B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES - 1).Font.Bold = True
+    ws.Range("B25:I25,B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES - 1).Interior.Color = COUL_ENTETE
     ws.Range("B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES - 1).HorizontalAlignment = xlCenter
     ' Cases à remplir en vert émeraude, valeurs calculées en bleu clair (caractéristiques de la
     ' fondation comprises) ; sans couleur : données géotechniques (laboratoire) et
     ' données de la fondation
-    Plages(ws, "D" & lp & ":D" & lp + 4 & ",D" & lp + 6 & ":D" & lp + 7 & ",D" & lp + 12 & ",D" & lp + 15 & _
+    ws.Range("D" & lp & ":D" & lp + 4 & ",D" & lp + 6 & ":D" & lp + 7 & ",D" & lp + 12 & ",D" & lp + 15 & _
         ":D" & lp + 18 & ",D" & lp + 20 & ":D" & lp + 25).Interior.Color = COUL_SAISIE
-    Plages(ws, "D" & lp + 5 & ",D" & lp + 8 & ":D" & lp + 11 & ",D" & lp + 13 & ":D" & lp + 14 & ",D" & _
+    ws.Range("D" & lp + 5 & ",D" & lp + 8 & ":D" & lp + 11 & ",D" & lp + 13 & ":D" & lp + 14 & ",D" & _
         LIGNE_CE).Interior.Color = COUL_CALCUL
-    Plages(ws, "C16:C20,D36:D37," & CELLULE_NB_COUCHES & ",D" & la + 6 & ":D" & la + 7 & _
+    ws.Range("C16:C20,D36:D37," & CELLULE_NB_COUCHES & ",D" & la + 6 & ":D" & la + 7 & _
         ",D" & la + 9 & _
         ",D" & LIGNE_ACIER & ":D" & LIGNE_ACIER + 1 & ",D" & LIGNE_ACIER + 8 & ":D" & _
         LIGNE_ACIER + 10 & ",D" & LIGNE_ACIER + 12 & ",D" & LIGNE_ACIER + 15 & ",D" & LIGNE_ACIER + 17 & ",D" & LIGNE_ACIER + 20 & ":D" & _
         LIGNE_ACIER + 21).Interior.Color = COUL_SAISIE
-    Plages(ws, "D" & la + 8 & ",D" & LIGNE_ACIER + 2 & ":D" & LIGNE_ACIER + 7 & _
+    ws.Range("D" & la + 8 & ",D" & LIGNE_ACIER + 2 & ":D" & LIGNE_ACIER + 7 & _
         ",D" & LIGNE_ACIER + 11 & ":D" & LIGNE_ACIER + 14 & _
         ",D" & LIGNE_ACIER + 16 & ",D" & LIGNE_ACIER + 18 & ":D" & LIGNE_ACIER + 19).Interior.Color = COUL_CALCUL
     ws.Columns("A").ColumnWidth = 3
@@ -1583,19 +1583,3 @@ Private Sub SchemaPlatine(ws As Worksheet)
     SchTexte ws, "PlatLeg5", xc + pa / 2 + 12, yP + 52, x0 + w - (xc + pa / 2 + 14), "c = (a - d) / 2", 8, False, _
         RGB(110, 110, 110), 1
 End Sub
-
-' Plage de plusieurs zones (adresses séparées par des virgules, ex. « D42:D43,D46 »)
-' construite par Union : ne dépend pas du séparateur de liste d'Excel
-Private Function Plages(ws As Worksheet, adr As String) As Range
-    Dim a As Variant, p As Range
-    For Each a In Split(adr, ",")
-        If Trim(CStr(a)) <> "" Then
-            If p Is Nothing Then
-                Set p = ws.Range(Trim(CStr(a)))
-            Else
-                Set p = Union(p, ws.Range(Trim(CStr(a))))
-            End If
-        End If
-    Next a
-    Set Plages = p
-End Function
