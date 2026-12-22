@@ -683,6 +683,14 @@ Public Sub AfficherEtages(ws As Worksheet)
                     ws.Range(ws.Cells(r, 5 + k * PAS_MUR), ws.Cells(r, 8 + k * PAS_MUR)).Interior.Pattern = xlNone
             Next k
         End If
+        ' Semelles (filante, BA, isolée...) : nombre n (colonne H) jamais utilisé, blanc et
+        ' vide quel que soit le type de fondation, sur chaque mur
+        If Left(t, 7) = "Semelle" Then
+            For k = 0 To nb - 1
+                ws.Cells(r, 8 + k * PAS_MUR).Interior.Pattern = xlNone
+                ws.Cells(r, 8 + k * PAS_MUR).ClearContents
+            Next k
+        End If
         If Left(t, 10) = "Sous-total" Then bloc = ""
     Next r
     ' Colonnes G (kN/ml) et q toujours affichées ; G (kN) et Q (kN) (J et M) affichées en

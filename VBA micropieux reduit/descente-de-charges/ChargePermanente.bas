@@ -428,6 +428,12 @@ Public Sub AfficherEtages(ws As Worksheet)
                 If CStr(ws.Cells(r, 2 + k * PAS_MUR).Value) = "Non" Then ws.Range(ws.Cells(r, 5 + k * PAS_MUR), ws.Cells(r, 8 + k * PAS_MUR)).Interior.Pattern = xlNone
             Next k
         End If
+        If Left(t, 7) = "Semelle" Then
+            For k = 0 To nb - 1
+                ws.Cells(r, 8 + k * PAS_MUR).Interior.Pattern = xlNone
+                ws.Cells(r, 8 + k * PAS_MUR).ClearContents
+            Next k
+        End If
         If Left(t, 10) = "Sous-total" Then bloc = ""
     Next r
     For k = 0 To nb - 1
