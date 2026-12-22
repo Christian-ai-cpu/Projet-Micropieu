@@ -52,9 +52,11 @@ Private Sub Construire(activer As Boolean)
     Dim ws As Worksheet, wt As Worksheet, r As Long, i As Long, lc As Long
     Dim zAlpha As String, zABC As String, zQs As String, nb As String, cat As String
     Dim lg As Long, etape As String, zF21 As String, ligneF21 As String, lt As Long, gamma As String
-    Dim c As String, kd As Long, vb As Variant, evenements As Boolean, nPas As Long
+    Dim c As String, kd As Long, vb As Variant, evenements As Boolean, nPas As Long, modeCalc As Long
     Application.ScreenUpdating = False
     evenements = Application.EnableEvents
+    modeCalc = Application.Calculation
+    Application.Calculation = xlCalculationManual
     Application.EnableEvents = False
     On Error GoTo Erreur
     mPenetro = (ActiveWorkbook.Worksheets("Données du projet").Range(CELLULE_METHODE).Value = "Méthode pénétrométrique")
@@ -351,6 +353,7 @@ Private Sub Construire(activer As Boolean)
     etape = "vérification de la profondeur des micropieux"
     VerificationProfondeur ws
     etape = "graphique de la capacité portante"
+    ws.Calculate
     GraphiqueCapacite ws, 0
     For kd = 1 To NB_DIAMETRES - 1
         If ws.Cells(LIGNE_PROFIL, 3 + kd * BLOC_PROFIL).HasFormula Then GraphiqueCapacite ws, kd
@@ -364,6 +367,7 @@ Private Sub Construire(activer As Boolean)
     AjusterTextes ws
     If activer Then ws.Activate
 Fin:
+    Application.Calculation = modeCalc
     Application.EnableEvents = evenements
     Application.ScreenUpdating = True
     If Not ws Is Nothing Then RafraichirGraphiques ws
@@ -742,8 +746,12 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
         kb = "(MATCH(" & Ad(ws, r, cD) & "," & phiT & ",0)-1)*" & BLOC_PROFIL
         For k = 0 To 7
             cap = "$" & colCap(k \ 2) & "$" & LIGNE_PROFIL & ":$" & colCap(k \ 2) & "$" & LIGNE_PROFIL + NbPas(ws) - 1
-            capk = "OFFSET(" & cap & ",0," & kb & ")"
-            zk = "OFFSET(" & z & ",0," & kb & ")"
+            capk = "CHOOSE(MATCH(" & Ad(ws, r, cD) & "," & phiT & ",0)": zk = capk
+            For kd = 0 To NB_DIAMETRES - 1
+                capk = capk & "," & ws.Range(cap).Offset(0, kd * BLOC_PROFIL).Address
+                zk = zk & "," & ws.Range(z).Offset(0, kd * BLOC_PROFIL).Address
+            Next kd
+            capk = capk & ")": zk = zk & ")"
             ws.Cells(r, cP + k).Formula = "=IF(NOT(ISNUMBER(" & Ad(ws, r, cD) & ")),""Non atteinte""," & "IFERROR(IF(ISNUMBER(MATCH(" & Ad(ws, r, cD) & "," & phiT & ",0)),INDEX(" & zk & ",MATCH(1,INDEX(ISNUMBER(" & capk & ")*(" & capk & ">=" & Ad(ws, r, cC + k) & "),0),0))," & "INDEX(" & z & ",MATCH(1,INDEX(ISNUMBER(" & cap & ")*(" & cap & ">=" & Ad(ws, r, cC + k) & "*" & DONNEES & "$D$" & LIGNE_DIAMETRES & "/" & Ad(ws, r, cD) & "),0),0))),""Non atteinte""))"
         Next k
         ws.Cells(r, cR).Formula = "=IF(COUNTIF(" & Ad(ws, r, cP) & ":" & Ad(ws, r, cP + 7) & ",""Non atteinte"")>0,""Non atteinte"",MAX(" & Ad(ws, r, cP) & ":" & Ad(ws, r, cP + 7) & "))"

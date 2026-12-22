@@ -804,19 +804,26 @@ End Sub
 ' affichée est élargie si un texte dépasse (jamais rétrécie, 60 caractères au plus),
 ' puis chaque ligne affichée prend la hauteur de ses textes renvoyés à la ligne
 Private Sub AjusterCellulesDonnees(ws As Worksheet)
-    Dim c As Range, ligne As Range, w As Double
+    Dim c As Range, vis As Range, w() As Double, k As Long
     On Error Resume Next
-    For Each c In ws.UsedRange.Columns
+    ' Largeurs actuelles, puis un seul AutoFit des colonnes affichées (au lieu d'un par
+    ' colonne) : jamais rétrécies, 60 caractères au plus
+    ReDim w(1 To ws.UsedRange.Columns.Count)
+    For k = 1 To ws.UsedRange.Columns.Count
+        w(k) = ws.UsedRange.Columns(k).ColumnWidth
+    Next k
+    Set vis = ws.UsedRange.SpecialCells(xlCellTypeVisible)
+    If Not vis Is Nothing Then
+        vis.EntireColumn.AutoFit
+        vis.EntireRow.AutoFit                ' hauteurs des lignes affichées, en une fois
+    End If
+    For k = 1 To ws.UsedRange.Columns.Count
+        Set c = ws.UsedRange.Columns(k)
         If Not c.EntireColumn.Hidden Then
-            w = c.ColumnWidth
-            c.EntireColumn.AutoFit
-            If c.ColumnWidth < w Then c.ColumnWidth = w
+            If c.ColumnWidth < w(k) Then c.ColumnWidth = w(k)
             If c.ColumnWidth > 60 Then c.ColumnWidth = 60
         End If
-    Next c
-    For Each ligne In ws.UsedRange.Rows
-        If Not ligne.EntireRow.Hidden Then ligne.EntireRow.AutoFit
-    Next ligne
+    Next k
     On Error GoTo 0
 End Sub
 

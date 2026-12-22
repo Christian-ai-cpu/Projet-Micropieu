@@ -415,19 +415,24 @@ Fin:
     Application.EnableEvents = True
 End Sub
 Private Sub AjusterCellulesDonnees(ws As Worksheet)
-    Dim c As Range, ligne As Range, w As Double
+    Dim c As Range, vis As Range, w() As Double, k As Long
     On Error Resume Next
-    For Each c In ws.UsedRange.Columns
+    ReDim w(1 To ws.UsedRange.Columns.Count)
+    For k = 1 To ws.UsedRange.Columns.Count
+        w(k) = ws.UsedRange.Columns(k).ColumnWidth
+    Next k
+    Set vis = ws.UsedRange.SpecialCells(xlCellTypeVisible)
+    If Not vis Is Nothing Then
+        vis.EntireColumn.AutoFit
+        vis.EntireRow.AutoFit
+    End If
+    For k = 1 To ws.UsedRange.Columns.Count
+        Set c = ws.UsedRange.Columns(k)
         If Not c.EntireColumn.Hidden Then
-            w = c.ColumnWidth
-            c.EntireColumn.AutoFit
-            If c.ColumnWidth < w Then c.ColumnWidth = w
+            If c.ColumnWidth < w(k) Then c.ColumnWidth = w(k)
             If c.ColumnWidth > 60 Then c.ColumnWidth = 60
         End If
-    Next c
-    For Each ligne In ws.UsedRange.Rows
-        If Not ligne.EntireRow.Hidden Then ligne.EntireRow.AutoFit
-    Next ligne
+    Next k
     On Error GoTo 0
 End Sub
 Public Sub AfficherNappe(ws As Worksheet)

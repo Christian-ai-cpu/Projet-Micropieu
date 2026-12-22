@@ -131,10 +131,13 @@ Private Sub Construire(activer As Boolean)
     Dim ws As Worksheet, wt As Worksheet, r As Long, i As Long, lc As Long
     Dim zAlpha As String, zABC As String, zQs As String, nb As String, cat As String
     Dim lg As Long, etape As String, zF21 As String, ligneF21 As String, lt As Long, gamma As String
-    Dim c As String, kd As Long, vb As Variant, evenements As Boolean, nPas As Long
+    Dim c As String, kd As Long, vb As Variant, evenements As Boolean, nPas As Long, modeCalc As Long
 
     Application.ScreenUpdating = False
     evenements = Application.EnableEvents
+    ' Calcul manuel pendant la création (recalcul unique à la fin) : plus rapide
+    modeCalc = Application.Calculation
+    Application.Calculation = xlCalculationManual
     Application.EnableEvents = False         ' pas de ChangementCalcul pendant la création
     On Error GoTo Erreur
     mPenetro = (ActiveWorkbook.Worksheets("Données du projet").Range(CELLULE_METHODE).Value = _
@@ -590,6 +593,7 @@ Private Sub Construire(activer As Boolean)
 
     ' Graphiques créés une fois les largeurs de colonnes fixées
     etape = "graphique de la capacité portante"
+    ws.Calculate                             ' valeurs à jour pour les graphiques
     GraphiqueCapacite ws, 0
     For kd = 1 To NB_DIAMETRES - 1           ' graphique de chaque diamètre B1, B2, ... créé
         If ws.Cells(LIGNE_PROFIL, 3 + kd * BLOC_PROFIL).HasFormula Then GraphiqueCapacite ws, kd
@@ -604,6 +608,7 @@ Private Sub Construire(activer As Boolean)
     If activer Then ws.Activate
 
 Fin:
+    Application.Calculation = modeCalc       ' calcul automatique rétabli (recalcul)
     Application.EnableEvents = evenements
     Application.ScreenUpdating = True
     If Not ws Is Nothing Then RafraichirGraphiques ws
@@ -1149,8 +1154,14 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
         For k = 0 To 7
             cap = "$" & colCap(k \ 2) & "$" & LIGNE_PROFIL & ":$" & colCap(k \ 2) & "$" & _
                 LIGNE_PROFIL + NbPas(ws) - 1
-            capk = "OFFSET(" & cap & ",0," & kb & ")"
-            zk = "OFFSET(" & z & ",0," & kb & ")"
+            ' tableau du diamètre retenu (B0, B1...) : CHOOSE plutôt qu'OFFSET (fonction
+            ' volatile, recalculée à chaque modification du classeur)
+            capk = "CHOOSE(MATCH(" & Ad(ws, r, cD) & "," & phiT & ",0)": zk = capk
+            For kd = 0 To NB_DIAMETRES - 1
+                capk = capk & "," & ws.Range(cap).Offset(0, kd * BLOC_PROFIL).Address
+                zk = zk & "," & ws.Range(z).Offset(0, kd * BLOC_PROFIL).Address
+            Next kd
+            capk = capk & ")": zk = zk & ")"
             ws.Cells(r, cP + k).Formula = "=IF(NOT(ISNUMBER(" & Ad(ws, r, cD) & ")),""Non atteinte""," & _
                 "IFERROR(IF(ISNUMBER(MATCH(" & Ad(ws, r, cD) & "," & phiT & ",0)),INDEX(" & zk & _
                 ",MATCH(1,INDEX(ISNUMBER(" & capk & ")*(" & capk & ">=" & Ad(ws, r, cC + k) & "),0),0))," & _
