@@ -153,7 +153,7 @@ Public Sub RemplirChargePermanente()
             listes = Array("Vide sanitaire", POTEAUX, MURS)
             nomBloc = "vide sanitaire"
         ElseIf e = -4 Then
-            listes = Array("Soubassement", POTEAUX, SEMELLES, "Semelle isolée," & Replace(Replace(SEMELLES, ",Semelle isolée", ""), ",Non", ""), MURS_SOUB)
+            listes = Array("Soubassement", POTEAUX, SEMELLES, "Semelle isolée," & Replace(SEMELLES, ",Semelle isolée", ""), MURS_SOUB)
             nomBloc = "soubassement"
         Else
             listes = Array("Étage " & e, REVETEMENTS, PLANCHERS, POUTRES, POTEAUX, MURS)
