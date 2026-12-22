@@ -686,10 +686,6 @@ Public Sub CreerDonneesProjet()
     InsererLogo ws                           ' logo GEOSKILLS (synthèse du projet), colonnes à leur largeur
     DessinerSchemas ws                       ' profil en long, vue en plan, schéma de la platine
     EtendreEntete ws                         ' en-tête et titres prolongés jusqu'au bord de la platine
-    On Error Resume Next                     ' bordures des cellules non renseignées en blanc
-    Application.Run "BorduresVidesBlanches", ws, ws.Range("B" & LIGNE_COUCHES - 1 & ":P" & _
-        LIGNE_COUCHES + MAX_COUCHES - 1)          ' (tableau des couches à remplir : bordures gardées)
-    On Error GoTo 0
 
     AfficherTypeFondation ws
     AfficherCouches ws
@@ -1448,8 +1444,8 @@ End Sub
 ' 350 points), au moins jusqu'à la colonne P
 ' Niveau du TN, cote de l'arase et base du micropieu : unité (m + référentiel
 ' altimétrique, calculée en E du niveau du TN) mise dans le format des valeurs, comme les
-' autres données ; colonne E de ces lignes vidée et sans bordure (l'unité calculée du TN
-' reste en E, en blanc : les autres feuilles la lisent)
+' autres données ; colonne E de ces lignes vidée, bordures gardées (l'unité calculée du
+' TN reste en E, en blanc : les autres feuilles la lisent)
 Public Sub FormatsCotes(ws As Worksheet)
     Dim u As String, r As Variant, lm As Long
     On Error Resume Next
@@ -1461,15 +1457,10 @@ Public Sub FormatsCotes(ws As Worksheet)
     Next r
     ws.Range("E" & lm + 1 & ":E" & lm + 2).ClearContents
     ws.Range("E" & LIGNE_TN).Font.Color = RGB(255, 255, 255)
+    ' Bordures B:E de ces lignes (méthode de sondage comprise), colonne E sans fond
     For Each r In Array(LIGNE_TN - 1, LIGNE_TN, lm + 1, lm + 2, lm + 3, lm + 4, lm + 5)
-        With ws.Range("E" & r)
-            .Interior.Pattern = xlNone
-            .Borders(xlEdgeTop).LineStyle = xlNone
-            .Borders(xlEdgeBottom).LineStyle = xlNone
-            .Borders(xlEdgeRight).LineStyle = xlNone
-            .Borders(xlInsideHorizontal).LineStyle = xlNone
-        End With
-        ws.Range("D" & r).Borders(xlEdgeRight).LineStyle = xlContinuous
+        ws.Range("E" & r).Interior.Pattern = xlNone
+        ws.Range("B" & r & ":E" & r).Borders.LineStyle = xlContinuous
     Next r
     On Error GoTo 0
 End Sub

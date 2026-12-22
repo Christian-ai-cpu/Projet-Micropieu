@@ -116,12 +116,8 @@ Public Sub UnitesDansValeurs(ws As Worksheet, r1 As Long, r2 As Long)
                 If fmt <> "@" Then
                     If fmt = "" Then fmt = "General"
                     d.NumberFormat = fmt & " """ & Replace(u, """", "") & """"
-                    e.ClearContents
-                    e.Borders(xlEdgeTop).LineStyle = xlNone
-                    e.Borders(xlEdgeBottom).LineStyle = xlNone
-                    e.Borders(xlEdgeRight).LineStyle = xlNone
+                    e.ClearContents                  ' bordures du tableau gardées
                     e.Interior.Pattern = xlNone
-                    d.Borders(xlEdgeRight).LineStyle = xlContinuous
                 End If
             End If
         End If

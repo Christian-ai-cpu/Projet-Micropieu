@@ -342,9 +342,6 @@ Public Sub CreerDonneesProjet()
     InsererLogo ws
     DessinerSchemas ws
     EtendreEntete ws
-    On Error Resume Next
-    Application.Run "BorduresVidesBlanches", ws, ws.Range("B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES + MAX_COUCHES - 1)
-    On Error GoTo 0
     AfficherTypeFondation ws
     AfficherCouches ws
     AfficherMethode ws
@@ -894,14 +891,8 @@ Public Sub FormatsCotes(ws As Worksheet)
     ws.Range("E" & lm + 1 & ":E" & lm + 2).ClearContents
     ws.Range("E" & LIGNE_TN).Font.Color = RGB(255, 255, 255)
     For Each r In Array(LIGNE_TN - 1, LIGNE_TN, lm + 1, lm + 2, lm + 3, lm + 4, lm + 5)
-        With ws.Range("E" & r)
-            .Interior.Pattern = xlNone
-            .Borders(xlEdgeTop).LineStyle = xlNone
-            .Borders(xlEdgeBottom).LineStyle = xlNone
-            .Borders(xlEdgeRight).LineStyle = xlNone
-            .Borders(xlInsideHorizontal).LineStyle = xlNone
-        End With
-        ws.Range("D" & r).Borders(xlEdgeRight).LineStyle = xlContinuous
+        ws.Range("E" & r).Interior.Pattern = xlNone
+        ws.Range("B" & r & ":E" & r).Borders.LineStyle = xlContinuous
     Next r
     On Error GoTo 0
 End Sub
