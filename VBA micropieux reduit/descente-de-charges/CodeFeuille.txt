@@ -14,8 +14,6 @@ Private Sub Worksheet_Change(ByVal Target As Range)
             dc = c.Column - 2 - m
             If m = 0 Then
                 MajLigne Me, c.Row, dc
-            ElseIf m = 6 Then
-                If EstMur(CStr(Me.Cells(c.Row, 2 + dc).Value)) Then CalculMurKN Me, c.Row, dc
             ElseIf m = 3 And VarType(c.Value) = vbString Then
                 If EpaisseursMur(CStr(Me.Cells(c.Row, 2 + dc).Value)) <> "" Then
                     c.Value = Val(c.Value) / 100

@@ -30,8 +30,6 @@ Private Sub Worksheet_Change(ByVal Target As Range)
             dc = c.Column - 2 - m                     ' décalage du tableau (mur)
             If m = 0 Then                             ' colonne Désignation
                 MajLigne Me, c.Row, dc
-            ElseIf m = 6 Then                         ' colonne H (mur : calcul en kN Oui / Non)
-                If EstMur(CStr(Me.Cells(c.Row, 2 + dc).Value)) Then CalculMurKN Me, c.Row, dc
             ElseIf m = 3 And VarType(c.Value) = vbString Then   ' colonne E (épaisseur du mur)
                 If EpaisseursMur(CStr(Me.Cells(c.Row, 2 + dc).Value)) <> "" Then
                     c.Value = Val(c.Value) / 100      ' "15 cm" -> 0.15
