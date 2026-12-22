@@ -116,12 +116,12 @@ Public Function EpaisseursMur(typeMur As String) As String
     EpaisseursMur = ""
 End Function
 Public Function EstMur(nom As String) As Boolean
-    EstMur = (TypeMur(nom) <> "" And EpaisseurMur(nom) > 0)
+    EstMur = (NatureMur(nom) <> "" And EpaisseurMur(nom) > 0)
 End Function
-Public Function TypeMur(nom As String) As String
+Public Function NatureMur(nom As String) As String
     Dim t As Variant
     For Each t In Array("Agglos creux", "Agglos pleins", "Blocs à bancher", "Béton banché", "Briques creuses", "Briques Monomur", "Briques pleines", "Pierre de taille")
-        If Left(nom, Len(t)) = t Then TypeMur = t: Exit Function
+        If Left(nom, Len(t)) = t Then NatureMur = t: Exit Function
     Next t
 End Function
 Public Function EpaisseurMur(nom As String) As Double
@@ -207,7 +207,7 @@ Public Function PoidsVolumique(typeElement As String) As Double
     End Select
 End Function
 Public Function PoidsVolumiqueMur(typeMur As String) As Double
-    Select Case TypeMur(typeMur)
+    Select Case NatureMur(typeMur)
         Case "Agglos creux":     PoidsVolumiqueMur = 9
         Case "Agglos pleins":    PoidsVolumiqueMur = 20
         Case "Blocs à bancher":  PoidsVolumiqueMur = 24

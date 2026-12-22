@@ -239,15 +239,15 @@ End Function
 
 ' Vrai si la désignation est un mur : type connu en tête et épaisseur « xx cm »
 Public Function EstMur(nom As String) As Boolean
-    EstMur = (TypeMur(nom) <> "" And EpaisseurMur(nom) > 0)
+    EstMur = (NatureMur(nom) <> "" And EpaisseurMur(nom) > 0)
 End Function
 
 ' Type de mur en tête de la désignation (« Agglos creux », « Blocs à bancher »...)
-Public Function TypeMur(nom As String) As String
+Public Function NatureMur(nom As String) As String
     Dim t As Variant
     For Each t In Array("Agglos creux", "Agglos pleins", "Blocs à bancher", "Béton banché", "Briques creuses", _
             "Briques Monomur", "Briques pleines", "Pierre de taille")
-        If Left(nom, Len(t)) = t Then TypeMur = t: Exit Function
+        If Left(nom, Len(t)) = t Then NatureMur = t: Exit Function
     Next t
 End Function
 
@@ -363,7 +363,7 @@ End Function
 ' Poids volumique apparent (kN/m³) d'un mur, vides des blocs creux compris.
 ' Poids surfacique du mur = cette valeur × épaisseur (m).
 Public Function PoidsVolumiqueMur(typeMur As String) As Double
-    Select Case TypeMur(typeMur)
+    Select Case NatureMur(typeMur)
         Case "Agglos creux":     PoidsVolumiqueMur = 9      ' 20 cm -> 1,80 kN/m²
         Case "Agglos pleins":    PoidsVolumiqueMur = 20     ' 20 cm -> 4,00 kN/m²
         Case "Blocs à bancher":  PoidsVolumiqueMur = 24     ' blocs remplis de béton : 20 cm -> 4,80 kN/m²
