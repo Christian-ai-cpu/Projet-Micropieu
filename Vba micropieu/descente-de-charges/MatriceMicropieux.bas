@@ -137,7 +137,9 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
 
     ' --- Ligne du récapitulatif G / Q des murs (sous le tableau de chaque mur) ---
     For r = 5 To L - 1
-        If CStr(ws.Range("B" & r).Value) = "G (kN/ml)" Or CStr(ws.Range("B" & r).Value) = "G (kN)" Then rG = r
+        If CStr(ws.Range("B" & r).Value) = "G (kN/ml)" Or CStr(ws.Range("B" & r).Value) = "G (kN)" Then
+            rG = r: Exit For                 ' 1re ligne du récapitulatif (mixte : G (kN) 2 lignes plus bas)
+        End If
     Next r
 
     ' --- Titre et données d'entrée ---
@@ -181,8 +183,8 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
     If isolee Then
         ws.Range("B" & L + 5 & ":D" & L + 5).Value = Array("POTEAU", "G (kN)", "Q (kN)")
     ElseIf nE = 6 Then
-        ws.Range("B" & L + 5 & ":F" & L + 5).Value = Array("MUR", "G (kN/ml)", "Q (kN/ml)", "G poteaux (kN)", _
-            "Q poteaux (kN)")
+        ws.Range("B" & L + 5 & ":F" & L + 5).Value = Array("MUR", "G (kN/ml)", "Q (kN/ml)", "G (kN)", _
+            "Q (kN)")
     Else
         ws.Range("B" & L + 5 & ":D" & L + 5).Value = Array("MUR", "G (kN/ml)", "Q (kN/ml)")
     End If

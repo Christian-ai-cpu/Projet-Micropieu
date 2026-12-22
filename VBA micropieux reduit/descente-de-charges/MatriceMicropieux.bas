@@ -82,7 +82,9 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
         If f.Name = "Données du projet" Then nappe = (f.Range("D44").Value = "Oui")
     Next f
     For r = 5 To L - 1
-        If CStr(ws.Range("B" & r).Value) = "G (kN/ml)" Or CStr(ws.Range("B" & r).Value) = "G (kN)" Then rG = r
+        If CStr(ws.Range("B" & r).Value) = "G (kN/ml)" Or CStr(ws.Range("B" & r).Value) = "G (kN)" Then
+            rG = r: Exit For
+        End If
     Next r
     With ws.Range("B" & L)
         .Value = TITRE_MATRICE
@@ -113,7 +115,7 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
     If isolee Then
         ws.Range("B" & L + 5 & ":D" & L + 5).Value = Array("POTEAU", "G (kN)", "Q (kN)")
     ElseIf nE = 6 Then
-        ws.Range("B" & L + 5 & ":F" & L + 5).Value = Array("MUR", "G (kN/ml)", "Q (kN/ml)", "G poteaux (kN)", "Q poteaux (kN)")
+        ws.Range("B" & L + 5 & ":F" & L + 5).Value = Array("MUR", "G (kN/ml)", "Q (kN/ml)", "G (kN)", "Q (kN)")
     Else
         ws.Range("B" & L + 5 & ":D" & L + 5).Value = Array("MUR", "G (kN/ml)", "Q (kN/ml)")
     End If
