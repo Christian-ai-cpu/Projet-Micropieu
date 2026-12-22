@@ -254,7 +254,8 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
         ws.Cells(ligne, 3 + dc).Value = PoidsVolumique(typeElement)
         ws.Cells(ligne, 4 + dc).ClearContents
         If Left(typeElement, 6) = "Poteau" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(R1C13=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4]))"
-        If Left(typeElement, 6) = "Poutre" Or Left(typeElement, 7) = "Semelle" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4])"
+        If Left(typeElement, 7) = "Semelle" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4])"
+        If Left(typeElement, 6) = "Poutre" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(R1C13=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4]))"
         If typeElement = "Semelle isolée" Then
             ws.Range(ws.Cells(ligne, 5 + dc), ws.Cells(ligne, 8 + dc)).Interior.Color = COUL_SAISIE
         ElseIf Left(typeElement, 7) = "Semelle" Then

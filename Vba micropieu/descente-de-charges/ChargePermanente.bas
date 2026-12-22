@@ -439,8 +439,11 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
             "=IF(R1C13=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4]))"
         ' Poutre / poteau / semelle (de nouveau choisi après « Non ») : G (kN/ml) et
         ' couleurs des saisies
-        If Left(typeElement, 6) = "Poutre" Or Left(typeElement, 7) = "Semelle" Then _
+        If Left(typeElement, 7) = "Semelle" Then _
             ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4])"
+        ' Poutre : fondation mixte : pas de G en kN/ml (charge en G (kN), comme les poteaux)
+        If Left(typeElement, 6) = "Poutre" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = _
+            "=IF(R1C13=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4]))"
         If typeElement = "Semelle isolée" Then
             ws.Range(ws.Cells(ligne, 5 + dc), ws.Cells(ligne, 8 + dc)).Interior.Color = COUL_SAISIE
         ElseIf Left(typeElement, 7) = "Semelle" Then
