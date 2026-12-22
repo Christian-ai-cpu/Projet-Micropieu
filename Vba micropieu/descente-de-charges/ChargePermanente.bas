@@ -120,8 +120,8 @@ Public Sub RemplirChargePermanente()
     ' Tableau à la disposition actuelle (colonnes B à N, en-tête « Charge des poteaux
     ' G (kN) » en J) : sinon recréé d'abord ; ligne 1 (niveau d'étage, nombre de murs,
     ' nombre de micropieux...) toujours remise en place
-    If CStr(ActiveSheet.Range("H4").Value) <> "Nombre de poutres / poteaux" Or _
-        CStr(ActiveSheet.Range("J3").Value) <> "Charge permanente G (kN)" Then
+    If Trim(CStr(ActiveSheet.Range("H4").Value)) <> "Nombre de poutres / poteaux" Or _
+        InStr(1, CStr(ActiveSheet.Range("J3").Value), "G (kN)", vbTextCompare) = 0 Then
         CreerTableauChargesPermanentesComplet
     Else
         CreerLigneNiveau ActiveSheet

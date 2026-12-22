@@ -25,7 +25,7 @@ End Function
 Public Sub RemplirChargePermanente()
     Dim listes As Variant, i As Long, e As Long, r As Long, debut As Long
     Dim nomBloc As String, sousTotaux As String, k As Long
-    If CStr(ActiveSheet.Range("H4").Value) <> "Nombre de poutres / poteaux" Or CStr(ActiveSheet.Range("J3").Value) <> "Charge permanente G (kN)" Then
+    If Trim(CStr(ActiveSheet.Range("H4").Value)) <> "Nombre de poutres / poteaux" Or InStr(1, CStr(ActiveSheet.Range("J3").Value), "G (kN)", vbTextCompare) = 0 Then
         CreerTableauChargesPermanentesComplet
     Else
         CreerLigneNiveau ActiveSheet
