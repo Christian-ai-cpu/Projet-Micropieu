@@ -29,7 +29,7 @@ Private Const VERIF As String = "'Vérification structurelle'!"
 
 Public Sub CreerNoteDeCalcul()
     Dim wsNote As Worksheet, wsCalc As Worksheet, wsVerif As Worksheet, res As Variant, etape As String
-    Dim lig As Long, ligEnt As Long, nbMP As Long, iMP As Long, kk As Long, col As Long, ligCalc As Long
+    Dim lig As Long, ligEnt As Long, nbMP As Long, iMic As Long, kk As Long, col As Long, ligCalc As Long
     Dim colComb As Long, colDiam As Long, colRet As Long, colReel As Long, colAlt As Long, colVerif As Long, colIncl As Long, colAng As Long
     Dim ligPlat As Long, ligTitreP As Long, ligAcier As Long, ligPieu As Long, ligTab As Long, txt As String
 
@@ -186,9 +186,9 @@ Public Sub CreerNoteDeCalcul()
         "Diamètre retenu " & ChrW(934) & " (m)", "Profondeur retenue D (m)", "Profondeur réelle (m)", _
         "Ztête", "Zpointe", "Vérification de la longueur (3 " & ChrW(934) & ")", "Tube (désignation)", _
         "Platine retenue", "Vérification de la platine", "Armature : d x e (mm)")
-    For iMP = 1 To nbMP
-        lig = ligTab + iMP
-        ligCalc = ligEnt + 2 + iMP                       ' ligne du micropieu dans « Calcul Portance »
+    For iMic = 1 To nbMP
+        lig = ligTab + iMic
+        ligCalc = ligEnt + 2 + iMic                       ' ligne du micropieu dans « Calcul Portance »
         wsNote.Range("B" & lig).Formula = "=" & CALCUL & "$A$" & ligCalc
         ' charge verticale de calcul de chaque combinaison : plus grande de Vmax et Vmin
         For kk = 0 To 3
@@ -207,15 +207,15 @@ Public Sub CreerNoteDeCalcul()
         If colVerif > 0 Then wsNote.Range("M" & lig).Formula = "=" & CALCUL & wsCalc.Cells(ligCalc, colVerif).Address
         wsNote.Range("N" & lig).Formula = "=" & DONNEES & "$D$" & ligAcier + 1
         If ligPlat > 0 Then
-            wsNote.Range("O" & lig).Formula = "=" & VERIF & "$R$" & ligPlat + 2 + iMP
-            wsNote.Range("P" & lig).Formula = "=" & VERIF & "$X$" & ligPlat + 2 + iMP
+            wsNote.Range("O" & lig).Formula = "=" & VERIF & "$R$" & ligPlat + 2 + iMic
+            wsNote.Range("P" & lig).Formula = "=" & VERIF & "$X$" & ligPlat + 2 + iMic
         Else
             wsNote.Range("O" & lig).Formula = "=" & DONNEES & "$D$" & ligAcier + 15
             wsNote.Range("P" & lig).Value = "-"
         End If
         wsNote.Range("Q" & lig).Formula = "=TEXT(N(" & DONNEES & "$D$" & ligAcier + 2 & "),""0.0"")&"" x ""&TEXT(N(" & _
             DONNEES & "$D$" & ligAcier + 3 & "),""0.0"")"
-    Next iMP
+    Next iMic
     lig = ligTab + Application.Max(nbMP, 1)
     With wsNote.Range("B" & ligTab & ":Q" & lig)
         .Borders.LineStyle = xlContinuous

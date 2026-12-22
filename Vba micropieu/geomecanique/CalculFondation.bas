@@ -937,7 +937,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     ws.Cells(r0, cD).Value = "DIAMÈTRE DU MICROPIEU (m)"
     ws.Cells(r0, cP).Value = "PROFONDEUR MINIMALE REQUISE (m)"
     ws.Cells(r0, cR).Value = "PROFONDEUR RETENUE (m)"
-    ws.Cells(r0, cL).Value = "VÉRIFICATION DE LA LONGUEUR (profondeur de reconnaissance - D >= 3 " & _
+    ws.Cells(r0, cL).Value = "VÉRIFICATION DE LA LONGUEUR (profondeur de reconnaissance - L >= 3 " & _
         ChrW(934) & ")"
     ws.Range(ws.Cells(r0, 1), ws.Cells(r0 + 2, 1)).Merge
     ws.Range(ws.Cells(r0, 2), ws.Cells(r0, cC - 1)).Merge
@@ -953,7 +953,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     ws.Range(ws.Cells(r0 + 1, cA), ws.Cells(r0 + 2, cA)).Merge
     ws.Cells(r0, cRe).Value = "PROFONDEUR RÉELLE (m)"
     ws.Range(ws.Cells(r0, cRe), ws.Cells(r0 + 1, cRe)).Merge
-    ws.Cells(r0 + 2, cRe).Value = "D / cos " & ChrW(945)
+    ws.Cells(r0 + 2, cRe).Value = "L / cos " & ChrW(945)
     ws.Cells(r0, cZ).Formula = "=""ALTITUDES (""&" & DONNEES & "$E$" & LIGNE_TN & "&"")"""
     ws.Range(ws.Cells(r0, cZ), ws.Cells(r0, cZ + 1)).Merge
     ws.Cells(r0 + 1, cZ).Value = "Ztête"
@@ -978,9 +978,9 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     ws.Range("L" & r0 + 1 & ":M" & r0 + 1).Merge
     ws.Range("L" & r0 + 2 & ":M" & r0 + 2).Value = Array("A max", "A min")
     ws.Cells(r0 + 1, cD).Value = ChrW(934) & " MICROPIEU"
-    ws.Cells(r0 + 2, cR).Value = "D"
+    ws.Cells(r0 + 2, cR).Value = "L"
     ws.Range(ws.Cells(r0 + 1, cL), ws.Cells(r0 + 1, cF)).Value = Array("Profondeur de reconnaissance (m)", _
-        "Profondeur de reconnaissance - D réelle (m)", _
+        "Profondeur de reconnaissance - L réelle (m)", _
         "3 x " & ChrW(934) & " retenu (m)", "Vérification")
     ws.Range(ws.Cells(r0 + 1, cD), ws.Cells(r0 + 2, cD)).Merge
     For k = 0 To 3
@@ -993,7 +993,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
             ws.Cells(r0 + 1, c).Value = entete(k)
             ws.Range(ws.Cells(r0 + 1, c), ws.Cells(r0 + 1, c + 1)).Merge
             ws.Range(ws.Cells(r0 + 2, c), ws.Cells(r0 + 2, c + 1)).Value = _
-                IIf(i = 0, Array("Vmax", "Vmin"), Array("Dmax", "Dmin"))
+                IIf(i = 0, Array("Vmax", "Vmin"), Array("Lmax", "Lmin"))
         Next i
     Next k
 
@@ -1032,17 +1032,17 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
             "(actions défavorables)"
         Commentaire ws.Cells(r0 + 2, cC + 2 * k + 1), "Vmin : charge verticale de calcul minimale " & _
             "(actions favorables)"
-        Commentaire ws.Cells(r0 + 2, cP + 2 * k), "Dmax : profondeur minimale pour reprendre Vmax"
-        Commentaire ws.Cells(r0 + 2, cP + 2 * k + 1), "Dmin : profondeur minimale pour reprendre Vmin"
+        Commentaire ws.Cells(r0 + 2, cP + 2 * k), "Lmax : longueur minimale pour reprendre Vmax"
+        Commentaire ws.Cells(r0 + 2, cP + 2 * k + 1), "Lmin : longueur minimale pour reprendre Vmin"
     Next k
     Commentaire ws.Cells(r0 + 1, cD), ChrW(934) & " MICROPIEU : premier diamètre saisi (B0) ; s'il ne " & _
         "couvre pas les charges maximales de toutes les combinaisons, le suivant (B1, B2, B3)"
-    Commentaire ws.Cells(r0 + 2, cR), "D : profondeur retenue, la plus grande des profondeurs requises"
+    Commentaire ws.Cells(r0 + 2, cR), "L : longueur retenue, la plus grande des longueurs requises"
     Commentaire ws.Cells(r0 + 1, cI), "Incliné : Oui si le micropieu est incliné (liste) ; les " & _
         "colonnes de l'angle et de la profondeur réelle s'affichent alors"
     Commentaire ws.Cells(r0 + 1, cA), "Angle d'inclinaison du micropieu sur la verticale (à saisir)"
     Commentaire ws.Cells(r0 + 2, cRe), "Profondeur réelle : longueur du micropieu " & _
-        "incliné = D / cos " & ChrW(945) & " (" & ChrW(945) & " : angle sur la verticale) ; D si " & _
+        "incliné = L / cos " & ChrW(945) & " (" & ChrW(945) & " : angle sur la verticale) ; L si " & _
         "le micropieu n'est pas incliné ; arrondie aux 10 cm supérieurs"
     Commentaire ws.Cells(r0 + 1, cZ), "Ztête : altitude de la tête du micropieu = cote de l'arase " & _
         "supérieure de la fondation (« Données du projet »)"
