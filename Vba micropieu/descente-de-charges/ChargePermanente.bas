@@ -539,7 +539,31 @@ Public Sub MajEpaisseurMur(ws As Worksheet, ligne As Long, Optional dc As Long =
         Replace(CStr(ENDUIT_ISOLANT), ",", "."), "")
     ' G (kN/ml, colonne I) = (100 - % d'ouvertures en ligne 1, colonne I du même
     ' tableau) / 100 × D × h
-    ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(RC[-7]="""","""",(100-R1C)/100*RC[-5]*RC[-3])"
+    ' Calcul en kN (colonne H = « Oui », hors semelle filante) : pas de G en kN/ml, G (kN)
+    ' = G x linéaire l du mur (colonne J, voir FormulesSemelleIsolee)
+    ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(RC[-7]="""","""",IF(AND(RC[-1]=""Oui"",R1C13<>""Semelle filante""),""""," & _
+        "(100-R1C)/100*RC[-5]*RC[-3]))"
+    CalculMurKN ws, ligne, dc
+End Sub
+
+' Mur : choix « Calcul en kN » (Non / Oui) dans la colonne H (nombre, non utilisé pour un
+' mur), en vert ; Oui (hors semelle filante) : linéaire l du mur à saisir (vert)
+Public Sub CalculMurKN(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
+    With ws.Cells(ligne, 8 + dc)
+        On Error Resume Next
+        If .Validation.Formula1 <> "Non,Oui" Then
+            .Validation.Delete
+            .Validation.Add xlValidateList, xlValidAlertStop, xlBetween, "Non,Oui"
+        End If
+        On Error GoTo 0
+        If CStr(.Value) <> "Oui" Then .Value = "Non"
+        .Interior.Color = COUL_SAISIE
+        If CStr(.Value) = "Oui" And CStr(ws.Range("M1").Value) <> "Semelle filante" Then
+            ws.Cells(ligne, 7 + dc).Interior.Color = COUL_SAISIE
+        Else
+            ws.Cells(ligne, 7 + dc).Interior.Pattern = xlNone
+        End If
+    End With
 End Sub
 
 ' Affiche la toiture et les étages 1 à niveau (C1), masque les autres.
@@ -677,16 +701,18 @@ Public Sub AfficherEtages(ws As Worksheet)
                 ' Murs : largeur b non utilisée (épaisseur dans la désignation) ; planchers :
                 ' hauteur h non utilisée (épaisseur dans la désignation)
                 If EstMur(t) Then ws.Cells(r, 5 + k * PAS_MUR).Interior.Pattern = xlNone
-                ' Murs du soubassement : linéaire l non utilisé (blanc)
-                If bloc = "B" And EstMur(CStr(ws.Cells(r, 2 + k * PAS_MUR).Value)) Then _
-                    ws.Cells(r, 7 + k * PAS_MUR).Interior.Pattern = xlNone
                 If Left(t, 8) = "Plancher" Then ws.Cells(r, 6 + k * PAS_MUR).Interior.Pattern = xlNone
-                ' Nombre n (H) : seulement sur les lignes Poutre, Poteau et Semelle isolée
-                If Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or t = "Semelle isolée" Then
+                ' Nombre n (H) : seulement sur les lignes Poutre, Poteau et Semelle isolée ;
+                ' murs : choix « calcul en kN » (Non / Oui, linéaire l en vert si Oui)
+                If EstMur(CStr(ws.Cells(r, 2 + k * PAS_MUR).Value)) Then
+                    CalculMurKN ws, r, k * PAS_MUR
+                ElseIf Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or t = "Semelle isolée" Then
                     ws.Cells(r, 8 + k * PAS_MUR).Interior.Color = COUL_SAISIE
+                    ws.Cells(r, 8 + k * PAS_MUR).Validation.Delete
                 Else
                     ws.Cells(r, 8 + k * PAS_MUR).Interior.Pattern = xlNone
                     ws.Cells(r, 8 + k * PAS_MUR).ClearContents
+                    ws.Cells(r, 8 + k * PAS_MUR).Validation.Delete
                 End If
                 ' Toiture en pente (poids surfacique) : linéaire l à saisir, b et h non
                 ' utilisés (blancs)
@@ -733,7 +759,7 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
     ' autres éléments (semelle isolée) = G (kN/ml) x l de la 1re poutre du bloc ; vide
     ' en semelle filante (R1C13 : type de fondation en M1, absolu pour les copies)
     Dim r As Long, r0 As Long, rFin As Long, rP As Long, i As Long, k As Long, nb As Long
-    Dim t As String, titre As Boolean
+    Dim t As String, titre As Boolean, f As String
     rFin = LigneMatrice(ws) - 1
     nb = Val(ws.Range("G1").Value)
     If nb < 1 Then nb = 1
@@ -761,13 +787,15 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
                         ' autres éléments : G (kN) = G (kN/ml) x l de la 1re poutre du niveau, en
                         ' semelle isolée, et en mixte sur les murs dont la poutre existe (pas « Non »)
                         If rP > 0 Then
-                            ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(OR(R1C13=""Semelle " & _
-                                "isolée"",AND(R1C13=""Mixte"",R" & rP & "C[-8]<>""Non"",R" & rP & "C[-8]<>""""))," & _
-                                "N(RC[-1])*N(R" & rP & "C[-3]),""""))"
+                            f = "IF(OR(R1C13=""Semelle isolée"",AND(R1C13=""Mixte"",R" & rP & "C[-8]<>""Non"",R" & _
+                                rP & "C[-8]<>""""))," & "N(RC[-1])*N(R" & rP & "C[-3]),"""")"
                         Else
-                            ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(R1C13=""Semelle " & _
-                                "isolée"",0,""""))"
+                            f = "IF(R1C13=""Semelle isolée"",0,"""")"
                         End If
+                        ' mur « calcul en kN » (H = Oui, hors semelle filante) : G x l du mur
+                        If EstMur(t) Then f = "IF(AND(RC[-2]=""Oui"",R1C13<>""Semelle filante"")," & _
+                            "(100-R1C[-1])/100*N(RC[-6])*N(RC[-4])*N(RC[-3])," & f & ")"
+                        ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""",""""," & f & ")"
                     End If
                 Next k
             Next i

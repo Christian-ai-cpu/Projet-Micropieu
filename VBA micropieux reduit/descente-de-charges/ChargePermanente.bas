@@ -324,7 +324,25 @@ Public Sub MajEpaisseurMur(ws As Worksheet, ligne As Long, Optional dc As Long =
     ws.Cells(ligne, 6 + dc).Validation.Delete
     ws.Cells(ligne, 3 + dc).ClearContents
     ws.Cells(ligne, 4 + dc).Formula = "=" & Replace(CStr(PoidsVolumiqueMur(typeMur)), ",", ".") & "*" & Replace(CStr(e), ",", ".") & IIf(InStr(1, typeMur, SUFFIXE_MUR, vbTextCompare) > 0, "+" & Replace(CStr(ENDUIT_ISOLANT), ",", "."), "")
-    ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(RC[-7]="""","""",(100-R1C)/100*RC[-5]*RC[-3])"
+    ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(RC[-7]="""","""",IF(AND(RC[-1]=""Oui"",R1C13<>""Semelle filante""),""""," & "(100-R1C)/100*RC[-5]*RC[-3]))"
+    CalculMurKN ws, ligne, dc
+End Sub
+Public Sub CalculMurKN(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
+    With ws.Cells(ligne, 8 + dc)
+        On Error Resume Next
+        If .Validation.Formula1 <> "Non,Oui" Then
+            .Validation.Delete
+            .Validation.Add xlValidateList, xlValidAlertStop, xlBetween, "Non,Oui"
+        End If
+        On Error GoTo 0
+        If CStr(.Value) <> "Oui" Then .Value = "Non"
+        .Interior.Color = COUL_SAISIE
+        If CStr(.Value) = "Oui" And CStr(ws.Range("M1").Value) <> "Semelle filante" Then
+            ws.Cells(ligne, 7 + dc).Interior.Color = COUL_SAISIE
+        Else
+            ws.Cells(ligne, 7 + dc).Interior.Pattern = xlNone
+        End If
+    End With
 End Sub
 Public Sub AfficherEtages(ws As Worksheet)
     Dim niveau As Long, rdc As String, terrasse As Boolean, nSS As Long, bloc As String
@@ -421,13 +439,16 @@ Public Sub AfficherEtages(ws As Worksheet)
                     End If
                 End If
                 If EstMur(t) Then ws.Cells(r, 5 + k * PAS_MUR).Interior.Pattern = xlNone
-                If bloc = "B" And EstMur(CStr(ws.Cells(r, 2 + k * PAS_MUR).Value)) Then ws.Cells(r, 7 + k * PAS_MUR).Interior.Pattern = xlNone
                 If Left(t, 8) = "Plancher" Then ws.Cells(r, 6 + k * PAS_MUR).Interior.Pattern = xlNone
-                If Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or t = "Semelle isolée" Then
+                If EstMur(CStr(ws.Cells(r, 2 + k * PAS_MUR).Value)) Then
+                    CalculMurKN ws, r, k * PAS_MUR
+                ElseIf Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or t = "Semelle isolée" Then
                     ws.Cells(r, 8 + k * PAS_MUR).Interior.Color = COUL_SAISIE
+                    ws.Cells(r, 8 + k * PAS_MUR).Validation.Delete
                 Else
                     ws.Cells(r, 8 + k * PAS_MUR).Interior.Pattern = xlNone
                     ws.Cells(r, 8 + k * PAS_MUR).ClearContents
+                    ws.Cells(r, 8 + k * PAS_MUR).Validation.Delete
                 End If
                 If t = LIGNE_POIDS_TOITURE Then
                     ws.Range(ws.Cells(r, 5 + k * PAS_MUR), ws.Cells(r, 6 + k * PAS_MUR)).Interior.Pattern = xlNone
@@ -457,7 +478,7 @@ Public Sub AfficherEtages(ws As Worksheet)
 End Sub
 Public Sub FormulesSemelleIsolee(ws As Worksheet)
     Dim r As Long, r0 As Long, rFin As Long, rP As Long, i As Long, k As Long, nb As Long
-    Dim t As String, titre As Boolean
+    Dim t As String, titre As Boolean, f As String
     rFin = LigneMatrice(ws) - 1
     nb = Val(ws.Range("G1").Value)
     If nb < 1 Then nb = 1
@@ -478,10 +499,12 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
                         ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(OR(RC[-8]="""",RC[-8]=""Non""),""""," & "N(RC[-7])*N(RC[-5])*N(RC[-4])*N(RC[-3])*IF(RC[-2]="""",1,N(RC[-2])))"
                     ElseIf t <> "" Then
                         If rP > 0 Then
-                            ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(OR(R1C13=""Semelle " & "isolée"",AND(R1C13=""Mixte"",R" & rP & "C[-8]<>""Non"",R" & rP & "C[-8]<>""""))," & "N(RC[-1])*N(R" & rP & "C[-3]),""""))"
+                            f = "IF(OR(R1C13=""Semelle isolée"",AND(R1C13=""Mixte"",R" & rP & "C[-8]<>""Non"",R" & rP & "C[-8]<>""""))," & "N(RC[-1])*N(R" & rP & "C[-3]),"""")"
                         Else
-                            ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(R1C13=""Semelle " & "isolée"",0,""""))"
+                            f = "IF(R1C13=""Semelle isolée"",0,"""")"
                         End If
+                        If EstMur(t) Then f = "IF(AND(RC[-2]=""Oui"",R1C13<>""Semelle filante"")," & "(100-R1C[-1])/100*N(RC[-6])*N(RC[-4])*N(RC[-3])," & f & ")"
+                        ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""",""""," & f & ")"
                     End If
                 Next k
             Next i
