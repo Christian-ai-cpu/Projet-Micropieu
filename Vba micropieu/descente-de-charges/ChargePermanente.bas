@@ -115,7 +115,7 @@ End Function
 
 Public Sub RemplirChargePermanente()
     Dim listes As Variant, i As Long, e As Long, r As Long, debut As Long
-    Dim nomBloc As String, sousTotaux As String, k As Long
+    Dim nomBloc As String, sousTotaux As String, k As Long, rPout As Long
 
     ' Tableau à la disposition actuelle (colonnes B à N, en-tête « Charge des poteaux
     ' G (kN) » en J) : sinon recréé d'abord ; ligne 1 (niveau d'étage, nombre de murs,
@@ -161,6 +161,7 @@ Public Sub RemplirChargePermanente()
         End If
 
         debut = r                            ' ligne de titre du bloc
+        rPout = 0                            ' ligne Poutre du bloc
         For i = 0 To UBound(listes)
             With ActiveSheet.Range("B" & r)
                 .Validation.Delete
@@ -188,6 +189,7 @@ Public Sub RemplirChargePermanente()
                     End If
                 End If
             End With
+            If listes(i) = POUTRES Then rPout = r
             r = r + 1
         Next i
         ' pas de charge sur le titre (toiture : charge sur la ligne « Poids surfacique de
@@ -202,7 +204,14 @@ Public Sub RemplirChargePermanente()
             ' poteaux du bloc (gamma x b x h x e x n)
             ' (plage jusqu'à la ligne au-dessus du sous-total : les lignes insérées dans le
             ' bloc, voir InsererElement, sont comptées)
-            .Range("I" & r).Formula = "=SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1))"
+            ' fondation mixte, poutre présente sur ce mur : niveau compté en kN seulement
+            ' (G (kN) colonne J), sous-total en kN/ml à 0
+            If rPout > 0 Then
+                .Range("I" & r).Formula = "=IF(AND($M$1=""Mixte"",B" & rPout & "<>""Non"",B" & rPout & _
+                    "<>""""),0,SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1)))"
+            Else
+                .Range("I" & r).Formula = "=SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1))"
+            End If
             .Range("J" & r).ClearContents       ' pas de sous-total des G (kN) par étage
             .Range("B" & r & ":Q" & r).Font.Bold = True
             .Range("B" & r).Font.Italic = True

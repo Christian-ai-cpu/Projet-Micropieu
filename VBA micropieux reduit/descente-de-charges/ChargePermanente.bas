@@ -24,7 +24,7 @@ Public Function NiveauxEtage() As String
 End Function
 Public Sub RemplirChargePermanente()
     Dim listes As Variant, i As Long, e As Long, r As Long, debut As Long
-    Dim nomBloc As String, sousTotaux As String, k As Long
+    Dim nomBloc As String, sousTotaux As String, k As Long, rPout As Long
     If Trim(CStr(ActiveSheet.Range("H4").Value)) <> "Nombre de poutres / poteaux" Or InStr(1, CStr(ActiveSheet.Range("J3").Value), "G (kN)", vbTextCompare) = 0 Then
         CreerTableauChargesPermanentesComplet
     Else
@@ -60,6 +60,7 @@ Public Sub RemplirChargePermanente()
             nomBloc = "étage " & e
         End If
         debut = r
+        rPout = 0
         For i = 0 To UBound(listes)
             With ActiveSheet.Range("B" & r)
                 .Validation.Delete
@@ -82,13 +83,18 @@ Public Sub RemplirChargePermanente()
                     End If
                 End If
             End With
+            If listes(i) = POUTRES Then rPout = r
             r = r + 1
         Next i
         ActiveSheet.Range("I" & debut & ":J" & debut).ClearContents
         With ActiveSheet
             .Range("B" & r).Validation.Delete
             .Range("B" & r).Value = "Sous-total " & nomBloc
-            .Range("I" & r).Formula = "=SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1))"
+            If rPout > 0 Then
+                .Range("I" & r).Formula = "=IF(AND($M$1=""Mixte"",B" & rPout & "<>""Non"",B" & rPout & "<>""""),0,SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1)))"
+            Else
+                .Range("I" & r).Formula = "=SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1))"
+            End If
             .Range("J" & r).ClearContents
             .Range("B" & r & ":Q" & r).Font.Bold = True
             .Range("B" & r).Font.Italic = True
