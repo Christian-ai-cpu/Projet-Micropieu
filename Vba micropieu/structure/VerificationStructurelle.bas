@@ -152,8 +152,8 @@ Public Sub CreerVerificationStructurelle()
     ' Méthode de calcul, type de sollicitation, B0, couche molle : EM ou qc, alpha, beta
     ' (CPT : sols argileux 12, limons 7,5, sols sableux, craies, marnes, rochers 4,5)
     pen = "(" & DONNEES & CELLULE_METHODE & "=""Méthode pénétrométrique"")"
-    sol = DONNEES & "$D$" & lp + 21
-    b0 = "N(" & DONNEES & "$D$" & lp + 22 & ")"
+    sol = DONNEES & "$D$" & lp + 23
+    b0 = "N(" & DONNEES & "$D$" & lp + 24 & ")"
     emq = "N(" & DONNEES & "$D$" & lm + 2 & ")"
     alp = "N(" & DONNEES & "$D$" & lm + 10 & ")"
     nat = DONNEES & "$D$" & lm + 7
@@ -214,7 +214,7 @@ Public Sub CreerVerificationStructurelle()
                 i = r + 1
                 Do While i < lMat And Left(CStr(wd.Range("B" & i).Value), 10) <> "Sous-total"
                     t = CStr(wd.Range("B" & i).Value)
-                    If Left(t, 18) = "Agglos béton plein" And rS = 0 Then rS = i
+                    If (Left(t, 13) = "Agglos pleins" Or Left(t, 18) = "Agglos béton plein") And rS = 0 Then rS = i
                     If rPo = 0 And t <> "" And Left(t, 6) <> "Poteau" And Left(t, 7) <> "Semelle" Then rPo = i
                     If (t = "Semelle BA" Or t = "Semelle filante") And rSem = 0 Then rSem = i
                     If Left(t, 7) = "Semelle" And rSem2 = 0 Then rSem2 = i
@@ -236,7 +236,8 @@ Public Sub CreerVerificationStructurelle()
     ' profondeur (« Calcul Portance ») ; colonnes repérées par leurs en-têtes ---
     etape = "micropieu le plus long"
     For i = 1 To 80
-        If CStr(wc.Cells(r0 + 1, i).Value) = ChrW(934) & " RETENU" Then cPhi = i
+        If CStr(wc.Cells(r0 + 1, i).Value) = ChrW(934) & " MICROPIEU" Or CStr(wc.Cells(r0 + 1, i).Value) = _
+            ChrW(934) & " RETENU" Then cPhi = i
         If CStr(wc.Cells(r0, i).Value) = "PROFONDEUR RÉELLE (m)" Then cDr = i
         If cDr = 0 And CStr(wc.Cells(r0, i).Value) = "PROFONDEUR RETENUE (m)" Then cDr = i
         If CStr(wc.Cells(r0 + 1, i).Value) = "Incliné" Then cIn = i
@@ -322,7 +323,7 @@ Public Sub CreerVerificationStructurelle()
     '   cisaillement G0 (PAF) est saisi : Es = 2 G0 (longue durée), 4 G0 (courte durée)
     r = r + 1: Ligne ws, r, "Type de sollicitation", "=" & sol, ""
     r = r + 1: Ligne ws, r, "Durée des charges (« Données du projet »)", _
-        "=IF(" & DONNEES & "$D$" & lp + 23 & "=""Courte durée"",""Courte durée"",""Longue durée"")", "": _
+        "=IF(" & DONNEES & "$D$" & lp + 25 & "=""Courte durée"",""Courte durée"",""Longue durée"")", "": _
         vDur = "$D$" & r
     ' beta1 et beta2 (tableau 24) selon la nature du sol de la couche molle
     r = r + 1: Ligne ws, r, "=IF(" & pen & ",""" & ChrW(946) & "1 (tableau 24, selon la nature du sol)"",""" & _
@@ -376,7 +377,7 @@ Public Sub CreerVerificationStructurelle()
     With ws.Range("D" & r)
         .Validation.Delete
         .Validation.Add xlValidateList, xlValidAlertStop, , TETE_LIBRE & "," & TETE_ENC
-        .Value = IIf(CStr(ActiveWorkbook.Worksheets("Données du projet").Range("D" & lp + 18).Value) = _
+        .Value = IIf(CStr(ActiveWorkbook.Worksheets("Données du projet").Range("D" & lp + 20).Value) = _
             "Encastré en tête", TETE_ENC, TETE_LIBRE)
         If CStr(libre) = TETE_LIBRE Or CStr(libre) = TETE_ENC Then .Value = libre
         If CStr(libre) = "Oui" Then .Value = TETE_LIBRE   ' ancienne liste Oui / Non
@@ -545,7 +546,8 @@ Public Sub CreerVerificationStructurelle()
     cTal = 0
     If Not wd Is Nothing Then
         For j = 3 To 250
-            If CStr(wd.Cells(lMat + 8 + n, j).Value) = "CHARGE DU TALUS" Then cTal = j: Exit For
+            If CStr(wd.Cells(lMat + 8 + n, j).Value) = "EFFORTS HORIZONTAUX ET/OU MOMENT EN TÊTE" Or _
+                CStr(wd.Cells(lMat + 8 + n, j).Value) = "CHARGE DU TALUS" Then cTal = j: Exit For
         Next j
     End If
     If cTal > 0 Then
@@ -558,9 +560,9 @@ Public Sub CreerVerificationStructurelle()
         Array("Effort de compression de la descente de charges", "Nc", _
             "Vmax de la combinaison (vérification de la profondeur, « Calcul Portance »)", "kN"), _
         Array("Effort horizontal en tête", "H0", "H0 = Nc x sin " & ChrW(945) & " (composante inclinée de la " & _
-            "descente de charges, 0 si vertical) + H talus (descente de charges, charge du talus)", "kN"), _
-        Array("Moment en tête (selon la condition en tête)", "M0", "micropieu libre en tête : M0 = M talus " & _
-            "(descente de charges, charge du talus) ; micropieu encastré en tête : M0 = -H0.l0/2 = -H0/(2" & _
+            "descente de charges, 0 si vertical) + H en tête (descente de charges, efforts horizontaux et/ou moment en tête)", "kN"), _
+        Array("Moment en tête (selon la condition en tête)", "M0", "micropieu libre en tête : M0 = M en tête " & _
+            "(descente de charges, efforts horizontaux et/ou moment en tête) ; micropieu encastré en tête : M0 = -H0.l0/2 = -H0/(2" & _
             ChrW(955) & ") (moment repris par la tête encastrée)", "kN.m"), _
         Array("Constante de l'onde issue de la tête", "A", "micropieu libre en tête : A = 2" & ChrW(955) & "H0/Es + 2" & _
             ChrW(955) & "²M0/Es ; micropieu encastré en tête : A = " & ChrW(955) & "H0/Es", "m"), _
@@ -576,12 +578,12 @@ Public Sub CreerVerificationStructurelle()
         ws.Range("D" & r + 1 + j).Value = entete(j)(2)
         ws.Range("I" & r + 1 + j).Value = entete(j)(3)
     Next j
-    Commentaire ws.Range("C" & r + 2), "H0 = Nc x sin " & ChrW(945) & " + H talus : composante horizontale de " & _
-        "l'effort de la descente de charges (micropieu incliné) plus l'effort horizontal du talus (descente de " & _
-        "charges, matrice des micropieux, colonne « CHARGE DU TALUS »)."
-    Commentaire ws.Range("C" & r + 3), "Micropieu libre en tête : M0 = moment du talus (descente de charges, " & _
-        "colonne « CHARGE DU TALUS »)." & vbLf & "Micropieu encastré en tête : M0 = -H0/(2" & ChrW(955) & _
-        ") = -H0.l0/2, moment repris par la tête encastrée (le moment du talus est repris par l'encastrement)."
+    Commentaire ws.Range("C" & r + 2), "H0 = Nc x sin " & ChrW(945) & " + H en tête : composante horizontale de " & _
+        "l'effort de la descente de charges (micropieu incliné) plus l'effort horizontal en tête (descente de " & _
+        "charges, matrice des micropieux, colonne « EFFORTS HORIZONTAUX ET/OU MOMENT EN TÊTE »)."
+    Commentaire ws.Range("C" & r + 3), "Micropieu libre en tête : M0 = moment en tête (descente de charges, " & _
+        "colonne « EFFORTS HORIZONTAUX ET/OU MOMENT EN TÊTE »)." & vbLf & "Micropieu encastré en tête : M0 = -H0/(2" & ChrW(955) & _
+        ") = -H0.l0/2, moment repris par la tête encastrée (le moment en tête est repris par l'encastrement)."
     For k = 0 To 3
         cl = Chr(Asc("E") + k)
         x = cl & "$"                          ' colonne de la combinaison (ligne absolue)
@@ -649,7 +651,7 @@ Public Sub CreerVerificationStructurelle()
     ws.Range("B" & r + 3 & ":D" & r + 3).Value = Array("Butée des terres reprise par le micropieu", "Bp", _
         "Bp = " & ChrW(931) & "Bp,i x L")
     ws.Range("B" & r + 4 & ":D" & r + 4).Value = Array("Effort horizontal en tête", "H0", _
-        "tableau des efforts en tête (H0 = Nc x sin " & ChrW(945) & " + H talus)")
+        "tableau des efforts en tête (H0 = Nc x sin " & ChrW(945) & " + H en tête)")
     ws.Range("B" & r + 5 & ":D" & r + 5).Value = Array("Rapport effort horizontal / butée", "H0 / Bp", _
         "Condition : H0 " & ChrW(8804) & " Bp (H0 / Bp " & ChrW(8804) & " 1) ; « - » si Bp = 0")
     ws.Range("B" & r + 6 & ":D" & r + 6).Value = Array("Vérification", "", _

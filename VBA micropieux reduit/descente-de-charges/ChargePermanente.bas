@@ -5,14 +5,15 @@ Private Const COUL_CALCUL As Long = 16777215
 Private Const TYPES_TOITURE As String = "Toiture fermettes industrielles + tuiles," & "Toiture fermettes industrielles + ardoises,Toiture charpente traditionnelle bois massif"
 Public Const LIGNE_POIDS_TOITURE As String = "Poids surfacique de la toiture"
 Private Const PENTES As String = "18,20,25,30,45"
-Private Const PLANCHERS As String = "Plancher dalle pleine,Plancher à poutrelles,Plancher bois traditionnel"
+Private Const PLANCHERS As String = "Plancher dalle pleine 10 cm,Plancher dalle pleine 12 cm,Plancher dalle pleine 13 cm,Plancher dalle pleine 15 cm,Plancher dalle pleine 16 cm,Plancher dalle pleine 18 cm,Plancher dalle pleine 20 cm,Plancher dalle pleine 22 cm,Plancher dalle pleine 24 cm,Plancher dalle pleine 25 cm,Plancher dalle pleine 30 cm," & "Plancher poutrelles hourdis 12+5,Plancher poutrelles hourdis 13+4,Plancher poutrelles hourdis 16+4,Plancher poutrelles hourdis 20+5,Plancher bois traditionnel"
 Private Const POUTRES As String = "Poutre BA,Poutre bois,Poutre métallique"
 Private Const POTEAUX As String = "Poteau BA,Poteau bois,Poteau métallique"
 Private Const SEMELLES As String = "Semelle BA,Semelle filante,Semelle béton non armé,Semelle gros béton," & "Semelle maçonnerie de moellons"
 Private Const REVETEMENTS As String = "Carrelage grès cérame,Dalles épaisses (marbre),Parquet traditionnel,Sols minces"
 Private Const ENDUIT_ISOLANT As Double = 0.2
-Private Const SUFFIXE_MUR As String = " + enduit et isolant"
-Private Const MURS As String = "Agglos béton creux + enduit et isolant," & "Agglos béton plein + enduit et isolant,Béton banché + enduit et isolant," & "Briques creuses + enduit et isolant,Briques Monomur + enduit et isolant," & "Briques pleines + enduit et isolant,Pierre de taille + enduit et isolant"
+Private Const SUFFIXE_MUR As String = " end+isol"
+Private Const MURS As String = "Agglos creux end+isol 15 cm,Agglos creux end+isol 20 cm," & "Agglos creux end+isol 22 cm,Agglos pleins end+isol 15 cm," & "Agglos pleins end+isol 20 cm,Blocs à bancher end+isol 15 cm," & "Blocs à bancher end+isol 20 cm,Blocs à bancher end+isol 25 cm," & "Blocs à bancher end+isol 30 cm,Béton banché end+isol 15 cm," & "Béton banché end+isol 20 cm,Béton banché end+isol 25 cm," & "Béton banché end+isol 30 cm,Briques creuses end+isol 15 cm," & "Briques creuses end+isol 20 cm,Briques creuses end+isol 25 cm," & "Briques Monomur end+isol 30 cm,Briques Monomur end+isol 37 cm," & "Briques pleines end+isol 10 cm,Briques pleines end+isol 22 cm," & "Briques pleines end+isol 33 cm,Pierre de taille end+isol 30 cm," & "Pierre de taille end+isol 40 cm,Pierre de taille end+isol 50 cm," & "Pierre de taille end+isol 60 cm"
+Private Const MURS_SOUB As String = "Agglos creux 15 cm,Agglos creux 20 cm,Agglos creux 22 cm,Agglos pleins 15 cm," & "Agglos pleins 20 cm,Blocs à bancher 15 cm,Blocs à bancher 20 cm," & "Blocs à bancher 25 cm,Blocs à bancher 30 cm,Béton banché 15 cm," & "Béton banché 20 cm,Béton banché 25 cm,Béton banché 30 cm,Briques creuses 15 cm," & "Briques creuses 20 cm,Briques creuses 25 cm,Briques Monomur 30 cm," & "Briques Monomur 37 cm,Briques pleines 10 cm,Briques pleines 22 cm," & "Briques pleines 33 cm,Pierre de taille 30 cm,Pierre de taille 40 cm," & "Pierre de taille 50 cm,Pierre de taille 60 cm"
 Public Function NiveauxEtage() As String
     Dim k As Long, s As String, base As String
     For k = 0 To 5
@@ -51,7 +52,7 @@ Public Sub RemplirChargePermanente()
             listes = Array("Vide sanitaire", POTEAUX, MURS)
             nomBloc = "vide sanitaire"
         ElseIf e = -4 Then
-            listes = Array("Soubassement", POTEAUX, SEMELLES, MURS)
+            listes = Array("Soubassement", POTEAUX, SEMELLES, MURS_SOUB)
             nomBloc = "soubassement"
         Else
             listes = Array("Étage " & e, REVETEMENTS, PLANCHERS, POUTRES, POTEAUX, MURS)
@@ -112,14 +113,27 @@ Public Sub RemplirChargePermanente()
     Application.ScreenUpdating = True
 End Sub
 Public Function EpaisseursMur(typeMur As String) As String
-    Select Case Replace(typeMur, SUFFIXE_MUR, "")
-        Case "Agglos béton creux", "Agglos béton plein": EpaisseursMur = "15 cm,20 cm"
-        Case "Béton banché":    EpaisseursMur = "20 cm,25 cm,30 cm"
-        Case "Briques creuses": EpaisseursMur = "15 cm,20 cm,25 cm"
-        Case "Briques Monomur": EpaisseursMur = "30 cm,37 cm"
-        Case "Briques pleines": EpaisseursMur = "10 cm,21.5 cm,33 cm"
-        Case "Pierre de taille": EpaisseursMur = "30 cm,40 cm,50 cm,60 cm"
-    End Select
+    EpaisseursMur = ""
+End Function
+Public Function EstMur(nom As String) As Boolean
+    EstMur = (TypeMur(nom) <> "" And EpaisseurMur(nom) > 0)
+End Function
+Public Function TypeMur(nom As String) As String
+    Dim t As Variant
+    For Each t In Array("Agglos creux", "Agglos pleins", "Blocs à bancher", "Béton banché", "Briques creuses", "Briques Monomur", "Briques pleines", "Pierre de taille")
+        If Left(nom, Len(t)) = t Then TypeMur = t: Exit Function
+    Next t
+End Function
+Public Function EpaisseurMur(nom As String) As Double
+    Dim k As Long, j As Long, t As String
+    k = InStr(1, nom, " cm", vbTextCompare)
+    If k = 0 Then Exit Function
+    j = k - 1
+    Do While j > 0
+        If Mid(nom, j, 1) Like "[0-9.,]" Then j = j - 1 Else Exit Do
+    Loop
+    t = Replace(Mid(nom, j + 1, k - j - 1), ",", ".")
+    If t <> "" Then EpaisseurMur = Val(t) / 100
 End Function
 Public Function ListeToitures() As String
     Dim t As Variant, p As Variant, s As String
@@ -193,14 +207,15 @@ Public Function PoidsVolumique(typeElement As String) As Double
     End Select
 End Function
 Public Function PoidsVolumiqueMur(typeMur As String) As Double
-    Select Case Replace(typeMur, SUFFIXE_MUR, "")
-        Case "Agglos béton creux": PoidsVolumiqueMur = 9
-        Case "Agglos béton plein": PoidsVolumiqueMur = 20
-        Case "Béton banché":       PoidsVolumiqueMur = 25
-        Case "Briques creuses":    PoidsVolumiqueMur = 9
-        Case "Briques Monomur":    PoidsVolumiqueMur = 8
-        Case "Briques pleines":    PoidsVolumiqueMur = 18
-        Case "Pierre de taille":   PoidsVolumiqueMur = 22
+    Select Case TypeMur(typeMur)
+        Case "Agglos creux":     PoidsVolumiqueMur = 9
+        Case "Agglos pleins":    PoidsVolumiqueMur = 20
+        Case "Blocs à bancher":  PoidsVolumiqueMur = 24
+        Case "Béton banché":     PoidsVolumiqueMur = 25
+        Case "Briques creuses":  PoidsVolumiqueMur = 9
+        Case "Briques Monomur":  PoidsVolumiqueMur = 8
+        Case "Briques pleines":  PoidsVolumiqueMur = 18
+        Case "Pierre de taille": PoidsVolumiqueMur = 22
     End Select
 End Function
 Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
@@ -219,7 +234,7 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
         AfficherEtages ws
     ElseIf Left(typeElement, 3) = "RDC" Then
         AfficherEtages ws
-    ElseIf EpaisseursMur(typeElement) <> "" Then
+    ElseIf EstMur(typeElement) Then
         MajEpaisseurMur ws, ligne, dc
     ElseIf Left(typeElement, 8) = "Plancher" Then
         MajPlancher ws, ligne, typeElement, dc
@@ -250,33 +265,34 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
     End If
 End Sub
 Public Sub MajPlancher(ws As Worksheet, ligne As Long, typePlancher As String, Optional dc As Long = 0)
-    Select Case typePlancher
-        Case "Plancher dalle pleine"
-            ws.Cells(ligne, 3 + dc).Value = PoidsVolumique(typePlancher)
-            ws.Cells(ligne, 4 + dc).ClearContents
-        Case "Plancher à poutrelles"
-            ws.Cells(ligne, 3 + dc).ClearContents
-            ws.Cells(ligne, 4 + dc).FormulaR1C1 = "=IF(RC[2]="""",0,0.05*" & PoidsVolumique(typePlancher) & "+(RC[2]-0.05)*11)"
-        Case "Plancher bois traditionnel"
-            ws.Cells(ligne, 3 + dc).ClearContents
-            ws.Cells(ligne, 4 + dc).Value = 1.5
-    End Select
+    ws.Cells(ligne, 3 + dc).ClearContents
+    ws.Cells(ligne, 4 + dc).Value = PoidsPlancher(typePlancher)
 End Sub
+Public Function PoidsPlancher(nom As String) As Double
+    If InStr(1, nom, "dalle pleine", vbTextCompare) > 0 Then
+        PoidsPlancher = 25 * EpaisseurMur(nom)
+    ElseIf InStr(1, nom, "hourdis", vbTextCompare) > 0 Then
+        Select Case Trim(Mid(nom, InStrRev(nom, " ") + 1))
+            Case "12+5": PoidsPlancher = 2.75
+            Case "13+4": PoidsPlancher = 2.7
+            Case "16+4": PoidsPlancher = 2.85
+            Case "20+5": PoidsPlancher = 3.45
+            Case Else:   PoidsPlancher = 2.85
+        End Select
+    ElseIf InStr(1, nom, "bois", vbTextCompare) > 0 Then
+        PoidsPlancher = 1.5
+    End If
+End Function
 Public Sub MajEpaisseurMur(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
-    Dim liste As String, typeMur As String
+    Dim typeMur As String, e As Double
     typeMur = CStr(ws.Cells(ligne, 2 + dc).Value)
-    liste = EpaisseursMur(typeMur)
-    If liste = "" Then Exit Sub
-    With ws.Cells(ligne, 5 + dc)
-        .Validation.Delete
-        .Validation.Add xlValidateList, xlValidAlertStop, , liste
-        .Validation.ShowError = False
-        .Value = Val(liste) / 100
-        .NumberFormat = "0.000"
-    End With
+    e = EpaisseurMur(typeMur)
+    If e <= 0 Then Exit Sub
+    ws.Cells(ligne, 5 + dc).Validation.Delete
+    ws.Cells(ligne, 5 + dc).ClearContents
     ws.Cells(ligne, 6 + dc).Validation.Delete
     ws.Cells(ligne, 3 + dc).ClearContents
-    ws.Cells(ligne, 4 + dc).FormulaR1C1 = "=" & Replace(CStr(PoidsVolumiqueMur(typeMur)), ",", ".") & "*RC[1]+" & Replace(CStr(ENDUIT_ISOLANT), ",", ".")
+    ws.Cells(ligne, 4 + dc).Formula = "=" & Replace(CStr(PoidsVolumiqueMur(typeMur)), ",", ".") & "*" & Replace(CStr(e), ",", ".") & IIf(InStr(1, typeMur, SUFFIXE_MUR, vbTextCompare) > 0, "+" & Replace(CStr(ENDUIT_ISOLANT), ",", "."), "")
     ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(RC[-7]="""","""",(100-R1C)/100*RC[-5]*RC[-3])"
 End Sub
 Public Sub AfficherEtages(ws As Worksheet)
@@ -357,6 +373,8 @@ Public Sub AfficherEtages(ws As Worksheet)
                         ws.Cells(r, 8 + k * PAS_MUR).Interior.Pattern = xlNone
                     End If
                 End If
+                If EstMur(t) Then ws.Cells(r, 5 + k * PAS_MUR).Interior.Pattern = xlNone
+                If Left(t, 8) = "Plancher" Then ws.Cells(r, 6 + k * PAS_MUR).Interior.Pattern = xlNone
                 If t = LIGNE_POIDS_TOITURE Then
                     ws.Range(ws.Cells(r, 5 + k * PAS_MUR), ws.Cells(r, 6 + k * PAS_MUR)).Interior.Pattern = xlNone
                     ws.Cells(r, 7 + k * PAS_MUR).Interior.Color = COUL_SAISIE

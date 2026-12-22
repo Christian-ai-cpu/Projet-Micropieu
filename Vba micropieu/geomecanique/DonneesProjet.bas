@@ -70,10 +70,12 @@ Public Const CELLULE_NB_COUCHES As String = "C49"   ' nombre de couches saisi
 Public Const LIGNE_COUCHES As Long = 51       ' première couche de sol
 Public Const MAX_COUCHES As Long = 15         ' lignes prévues (au-delà du nombre : masquées)
 Public Const LIGNE_PIEU As Long = 85          ' type de pieu (caractéristiques de la fondation)
-Public Const NB_DIAMETRES As Long = 4         ' diamètres B0 à B3 (colonne G, à droite)
+Public Const NB_DIAMETRES As Long = 4         ' diamètres B0 à B3 (colonne D, LIGNE_DIAMETRES et suivantes)
+Public Const LIGNE_DIAMETRES As Long = LIGNE_PIEU + 15 ' diamètre B0 (puis B1 à B3) dans les caractéristiques de la fondation
+Public Const LIGNE_CE As Long = LIGNE_PIEU + 19 ' coefficient d'efficacité Ce (effet de groupe, NF P94-262 annexe J)
 Private Const ABREVIATIONS As String = "M1|M2|PIGU, MIGU|PIRS, MIRS"   ' tableau A.1, catégories 17 à 20
-Public Const LIGNE_COULIS As Long = LIGNE_PIEU + 30 ' coulis de ciment : E/C, dosage, ..., gamma c en +4 à +6
-Public Const LIGNE_ACIER As Long = 126         ' type d'armature (caractéristiques de l'acier)
+Public Const LIGNE_COULIS As Long = LIGNE_PIEU + 32 ' coulis de ciment : E/C, dosage, masse volumique, fc28
+Public Const LIGNE_ACIER As Long = LIGNE_PIEU + 40 ' type d'armature (caractéristiques de l'acier)
 ' Armatures des micropieux : 3 types, caractéristiques mécaniques associées
 ' automatiquement (MajAcier), à confirmer selon le produit retenu :
 '   Tube N80   : fyk = 560 MPa, E = 210 000 MPa ; « Øde x e mm » donne les dimensions
@@ -451,16 +453,24 @@ Public Sub CreerDonneesProjet()
     ' Les hauteurs de la fondation sont calculées dans « Calcul Portance ».
     lp = LIGNE_PIEU
     SousTitre ws, lp - 1, "Caractéristiques de la fondation"
-    ws.Range("B" & lp & ":B" & lp + 23).Value = Application.Transpose(Array( _
+    ' Disposition (lp = LIGNE_PIEU) :
+    '   +0 type, +1 diamètre constant, +2 incliné, +3 angle, +4 espacement minimal d,
+    '   +5 effet de groupe (Oui si d < 3 B), +6 m, +7 n (affichés si Oui), +8 norme,
+    '   +9 classe, +10 catégorie, +11 abréviation, +12 mode de fonctionnement, +13 pointe,
+    '   +14 mise en oeuvre, +15 à +18 diamètres B0 à B3 (LIGNE_DIAMETRES), +19 Ce
+    '   (LIGNE_CE), +20 conditions en tête, +21 essai de contrôle, +22 durée d'utilisation,
+    '   +23 type de sollicitation, +24 B0 de la réaction du sol, +25 durée des charges
+    ws.Range("B" & lp & ":B" & lp + 25).Value = Application.Transpose(Array( _
         "Type de pieu - technique de mise en oeuvre (NF P94-262, tableau A.1)", _
         "Diamètre constant", "Incliné", "Angle d'inclinaison sur la verticale (°)", _
-        "Effet de groupe", "Nombre de lignes de pieux m", "Nombre de pieux par ligne n", _
-        "Entraxe des pieux d (m)", "Norme de référence", _
+        "Espacement minimal entre micropieux du projet d (m)", _
+        "Prise en compte de l'effet de groupe (Oui si d < 3 B)", _
+        "Nombre de lignes de pieux m", "Nombre de pieux par ligne n", "Norme de référence", _
         "Classe de la fondation", "Catégorie de la fondation", _
         "Abréviation du type de pieu (NF P94-262, tableau A.1)", "Mode de fonctionnement", _
         "Prise en compte de la résistance de pointe", "Type de mise en oeuvre", _
-        "Diamètre", _
-        "Nombre de fondations / appui du bâtiment", "Nombre total de fondations", _
+        "Diamètre B0 (m)", "Diamètre B1 (m)", "Diamètre B2 (m)", "Diamètre B3 (m)", _
+        "Coefficient d'efficacité Ce (NF P94-262, J.2)", _
         "Conditions en tête de la fondation", "Essai de contrôle", _
         "Durée d'utilisation de l'ouvrage (ans)", "Type de sollicitation (courbe de réaction)", _
         "Largeur de référence B0 pour la réaction du sol (m)", _
@@ -469,12 +479,14 @@ Public Sub CreerDonneesProjet()
     ws.Range("D" & lp).Value = Split(TypesPieux(), ",")(0)    ' micropieu type I (cat. 17)
     Liste ws.Range("D" & lp + 1), "Oui,Non"
     Liste ws.Range("D" & lp + 2), "Non,Oui"
-    Liste ws.Range("D" & lp + 4), "Non,Oui"
-    ' Angle (si incliné) et m, n, d (si effet de groupe) : lignes affichées seulement
-    ' quand le choix vaut « Oui » (AfficherOptionsPieu)
+    ' Angle (si incliné) et m, n (si effet de groupe) : lignes affichées seulement quand
+    ' le choix vaut « Oui » (AfficherOptionsPieu)
     ws.Range("D" & lp + 3).NumberFormat = "0.0"
-    ws.Range("D" & lp + 5 & ":D" & lp + 6).NumberFormat = "0"
-    ws.Range("D" & lp + 7).NumberFormat = "0.00"
+    ws.Range("D" & lp + 4).NumberFormat = "0.00"
+    ' Effet de groupe pris en compte si l'espacement minimal d < 3 B (B = B0)
+    ws.Range("D" & lp + 5).Formula = "=IF(AND(N(D" & lp + 4 & ")>0,N(D" & lp + 15 & ")>0),IF(D" & _
+        lp + 4 & "<3*D" & lp + 15 & ",""Oui"",""Non""),""Non"")"
+    ws.Range("D" & lp + 6 & ":D" & lp + 7).NumberFormat = "0"
     ' Tout ce qui suit dépend du type de micropieu choisi (tableau A.1 de la NF P94-262) :
     ' la catégorie est le rang du type dans TypesPieux + 16 (17 à 20), le reste s'en déduit
     c = "D" & lp + 10                        ' cellule de la catégorie
@@ -491,57 +503,50 @@ Public Sub CreerDonneesProjet()
     ws.Range("D" & lp + 13).Formula = "=IF(" & c & "="""","""",""Non"")"
     ' Type de mise en oeuvre (colonnes des tableaux C.2.3 de la norme) : pieu foré
     ws.Range("D" & lp + 14).Formula = "=IF(" & c & "="""","""",""Pieu foré"")"
-    ' Tableau des diamètres disponibles (F:G, à droite des caractéristiques, lignes
-    ' toujours affichées lp + 8 à lp + 16) : B0 < B1 < B2 ... ; B0 est le diamètre de
-    ' référence (calcul de la portance), les suivants sont pris tour à tour quand la
-    ' portance n'est pas vérifiée (« Calcul Portance »)
-    ws.Range("F" & lp + 8 & ":G" & lp + 8).Value = Array("Diamètre", "B (m)")
-    For r = 1 To NB_DIAMETRES
-        ws.Range("F" & lp + 8 + r).Value = "B" & r - 1
-        With ws.Range("G" & lp + 8 + r)
+    ' Diamètres disponibles B0 < B1 < B2 < B3 (saisis) : B0 est le diamètre de référence
+    ' (calcul de la portance), les suivants sont pris tour à tour quand la portance n'est
+    ' pas vérifiée (« Calcul Portance »)
+    For r = 0 To NB_DIAMETRES - 1
+        With ws.Range("D" & LIGNE_DIAMETRES + r)
             .NumberFormat = "0.000"
-            .Interior.Color = COUL_SAISIE
-            If r > 1 Then
-                .Validation.Add xlValidateCustom, xlValidAlertStop, , "=OR(G" & lp + 8 + r & _
-                    "="""",G" & lp + 8 + r & ">G" & lp + 7 + r & ")"
+            If r > 0 Then
+                .Validation.Delete
+                .Validation.Add xlValidateCustom, xlValidAlertStop, , "=OR(D" & LIGNE_DIAMETRES + r & _
+                    "="""",D" & LIGNE_DIAMETRES + r & ">D" & LIGNE_DIAMETRES + r - 1 & ")"
                 .Validation.ErrorMessage = "Chaque diamètre doit être supérieur au précédent."
             End If
         End With
     Next r
-    With ws.Range("F" & lp + 8 & ":G" & lp + 8 + NB_DIAMETRES)
-        .Borders.LineStyle = xlContinuous
-        .HorizontalAlignment = xlCenter
-    End With
-    With ws.Range("F" & lp + 8 & ":G" & lp + 8)
-        .Font.Bold = True
-        .Interior.Color = COUL_ENTETE
-    End With
-    ws.Range("D" & lp + 15).Formula = "=IF(G" & lp + 9 & "="""","""",G" & lp + 9 & ")"   ' B = B0
-    ws.Range("D" & lp + 15).NumberFormat = "0.000"          ' diamètre B (m)
-    ws.Range("D" & lp + 16 & ":D" & lp + 17).NumberFormat = "0"
-    Liste ws.Range("D" & lp + 18), "Libre en tête,Encastré en tête"
-    Liste ws.Range("D" & lp + 19), "Non,Oui"
+    ' Coefficient d'efficacité (NF P94-262, annexe J, J.2) : Ce = 1 sans effet de groupe
+    ' (d >= 3B) ; sinon Ce = 1 - Cd (2 - (1/m + 1/n)), Cd = 1 - (1 + d/B) / 4 pour
+    ' 1 <= d/B <= 3 (« - » si d/B < 1)
+    ws.Range("D" & LIGNE_CE).Formula = "=IF(D" & lp + 5 & "<>""Oui"",1,IF(OR(N(D" & lp + 6 & ")=0,N(D" & _
+        lp + 7 & ")=0),"""",IF(D" & lp + 4 & "/D" & lp + 15 & "<1,""-"",1-(1-(1+D" & lp + 4 & "/D" & _
+        lp + 15 & ")/4)*(2-(1/D" & lp + 6 & "+1/D" & lp + 7 & ")))))"
+    ws.Range("D" & LIGNE_CE).NumberFormat = "0.00"
+    Liste ws.Range("D" & lp + 20), "Libre en tête,Encastré en tête"
+    Liste ws.Range("D" & lp + 21), "Non,Oui"
     ' Durée d'utilisation (perte d'épaisseur par corrosion, NF EN 1993-5), type de
     ' sollicitation (courbe de réaction du sol) et largeur de référence B0 (0,60 m,
     ' NF P94-262 annexe I)
-    Liste ws.Range("D" & lp + 20), DUREES
-    ws.Range("D" & lp + 20).Value = 50
+    Liste ws.Range("D" & lp + 22), DUREES
+    ws.Range("D" & lp + 22).Value = 50
     ' Type de sollicitation : choix de la courbe de réaction (situations a à d)
-    Liste ws.Range("D" & lp + 21), TYPES_SOLLICITATION
-    ws.Range("D" & lp + 22).Value = 0.6
-    ws.Range("D" & lp + 22).NumberFormat = "0.000"
+    Liste ws.Range("D" & lp + 23), TYPES_SOLLICITATION
+    ws.Range("D" & lp + 24).Value = 0.6
+    ws.Range("D" & lp + 24).NumberFormat = "0.000"
     ' Durée des charges : module de réaction Kf (NF P94-262, annexe I) de courte durée ou
     ' de longue durée (Kf / 2), « Vérification structurelle » et flambement (Mandel)
-    Liste ws.Range("D" & lp + 23), "Longue durée,Courte durée"
-    ws.Range("D" & lp + 23).Value = "Longue durée"
-    ws.Range("D" & lp & ":D" & lp + 23).HorizontalAlignment = xlCenter
-    For r = lp To lp + 23
+    Liste ws.Range("D" & lp + 25), "Longue durée,Courte durée"
+    ws.Range("D" & lp + 25).Value = "Longue durée"
+    ws.Range("D" & lp & ":D" & lp + 25).HorizontalAlignment = xlCenter
+    For r = lp To lp + 25
         ws.Range("B" & r & ":C" & r).Merge
     Next r
 
     ' --- Hypothèses relatives aux matériaux constitutifs des fondations profondes ---
     ' Intitulé sur B:C fusionnées, valeur en D, unité en E
-    la = lp + 24                             ' titre de la partie matériaux
+    la = lp + 26                             ' titre de la partie matériaux
     With ws.Range("B" & la + 2 & ":I" & la + 2)     ' deux lignes vides au-dessus du bandeau
         .Merge
         .Value = "HYPOTHÈSES RELATIVES AUX MATÉRIAUX CONSTITUTIFS DES FONDATIONS PROFONDES"
@@ -551,17 +556,14 @@ Public Sub CreerDonneesProjet()
         .HorizontalAlignment = xlCenter
     End With
     ' Coulis de ciment du scellement : rapport E/C et dosage en ciment (saisis), masse
-    ' volumique du coulis, résistance du coulis à 28 jours et coefficients gamma c (le
-    ' rayon de corrosion n'est donné qu'une fois, dans les caractéristiques de l'acier)
+    ' volumique du coulis et résistance du coulis à 28 jours (le rayon de corrosion n'est
+    ' donné qu'une fois, dans les caractéristiques de l'acier)
     SousTitre ws, la + 5, "Caractéristiques du coulis de ciment"
-    ws.Range("B" & la + 6 & ":B" & la + 12).Value = Application.Transpose(Array( _
+    ws.Range("B" & la + 6 & ":B" & la + 9).Value = Application.Transpose(Array( _
         "Rapport eau / ciment E/C du coulis", _
         "Dosage en ciment du coulis C", _
         "Masse volumique du coulis = C (1 + E/C)", _
-        "Résistance du coulis à 28 jours fc28", _
-        "Coefficient " & ChrW(947) & "c - combinaison ELU fondamentale", _
-        "Coefficient " & ChrW(947) & "c - combinaison accidentelle", _
-        "Coefficient " & ChrW(947) & "c - combinaison sismique"))
+        "Résistance du coulis à 28 jours fc28"))
     ws.Range("E" & la + 6 & ":E" & la + 9).Value = Application.Transpose(Array("", "kg/m3", "kN/m3", "MPa"))
     ws.Range("D" & la + 6).Value = 0.45      ' E/C < 0,5 (protection de l'armature par le coulis)
     ' Dosage théorique d'un coulis pur : C = 1000 / (1 / rho ciment + E/C) (kg/m3),
@@ -570,10 +572,9 @@ Public Sub CreerDonneesProjet()
     ws.Range("D" & la + 8).Formula = "=IF(OR(N(D" & la + 6 & ")=0,N(D" & la + 7 & ")=0),""""," & _
         "D" & la + 7 & "*(1+D" & la + 6 & ")*9.81/1000)"
     ws.Range("D" & la + 9).Value = 25
-    ws.Range("D" & la + 10 & ":D" & la + 12).Value = Application.Transpose(Array(1.5, 1.2, 1.3))
     ws.Range("D" & la + 6).NumberFormat = "0.00"
     ws.Range("D" & la + 7).NumberFormat = "0"
-    ws.Range("D" & la + 8 & ":D" & la + 12).NumberFormat = "0.00"
+    ws.Range("D" & la + 8 & ":D" & la + 9).NumberFormat = "0.00"
 
     ' Acier : la liste des désignations dépend du type d'armature, les dimensions et
     ' caractéristiques mécaniques sont remplies (voir MajArmature et MajAcier) ; perte
@@ -606,7 +607,7 @@ Public Sub CreerDonneesProjet()
     ws.Range("D" & LIGNE_ACIER + 8 & ":D" & LIGNE_ACIER + 10).Value = Application.Transpose(Array(1.15, 1, 1))
     ws.Range("D" & LIGNE_ACIER + 8 & ":D" & LIGNE_ACIER + 10).NumberFormat = "0.00"
     ' Durée d'utilisation : celle de l'ouvrage (caractéristiques de la fondation)
-    ws.Range("D" & LIGNE_ACIER + 11).Formula = "=D" & LIGNE_PIEU + 20
+    ws.Range("D" & LIGNE_ACIER + 11).Formula = "=D" & LIGNE_PIEU + 22
     ListeLongue ws.Range("D" & LIGNE_ACIER + 12), ENVIRONNEMENTS, "Environnements NF EN 1993-5"
     ' Perte d'épaisseur : tableau PERTES (environnement en ligne, durée en colonne)
     ws.Range("D" & LIGNE_ACIER + 13).Formula = "=IFERROR(INDEX({" & PERTES & "},MATCH(D" & _
@@ -634,14 +635,14 @@ Public Sub CreerDonneesProjet()
     ws.Range("D" & LIGNE_ACIER + 20 & ":D" & LIGNE_ACIER + 21).NumberFormat = "0.00"
     ws.Range("D" & la + 6 & ":E" & LIGNE_ACIER + 21).HorizontalAlignment = xlCenter
     For r = la + 6 To LIGNE_ACIER + 21
-        If r <= la + 12 Or r >= LIGNE_ACIER Then ws.Range("B" & r & ":C" & r).Merge
+        If r <= la + 9 Or r >= LIGNE_ACIER Then ws.Range("B" & r & ":C" & r).Merge
     Next r
 
     ' --- Mise en forme ---
     With ws.Range("B16:C20,B25:I32,B34:E35,B" & LIGNE_COUCHES - 2 & ":C" & LIGNE_COUCHES - 2 & _
             ",B" & LIGNE_COUCHES - 1 & ":P" & lc & ",B" & lm + 1 & ":E" & lm + 5 & _
-            ",B" & LIGNE_COUCHE_MOLLE & ":E" & LIGNE_COUCHE_MOLLE + 10 & ",B" & lp & ":D" & lp + 23 & _
-            ",B" & la + 6 & ":E" & la + 12 & ",B" & LIGNE_ACIER & ":E" & LIGNE_ACIER + 21)
+            ",B" & LIGNE_COUCHE_MOLLE & ":E" & LIGNE_COUCHE_MOLLE + 10 & ",B" & lp & ":D" & lp + 25 & _
+            ",B" & la + 6 & ":E" & la + 9 & ",B" & LIGNE_ACIER & ":E" & LIGNE_ACIER + 21)
         .Borders.LineStyle = xlContinuous
         .VerticalAlignment = xlCenter
         .WrapText = True
@@ -652,11 +653,12 @@ Public Sub CreerDonneesProjet()
     ' Cases à remplir en vert émeraude, valeurs calculées en bleu clair (caractéristiques de la
     ' fondation comprises) ; sans couleur : données géotechniques (laboratoire) et
     ' données de la fondation
-    ws.Range("D" & lp & ":D" & lp + 7 & ",D" & lp + 12 & ",D" & lp + 16 & ":D" & lp + 23 _
-        ).Interior.Color = COUL_SAISIE
-    ws.Range("D" & lp + 8 & ":D" & lp + 11 & ",D" & lp + 13 & ":D" & lp + 15).Interior.Color = COUL_CALCUL
+    ws.Range("D" & lp & ":D" & lp + 4 & ",D" & lp + 6 & ":D" & lp + 7 & ",D" & lp + 12 & ",D" & lp + 15 & _
+        ":D" & lp + 18 & ",D" & lp + 20 & ":D" & lp + 25).Interior.Color = COUL_SAISIE
+    ws.Range("D" & lp + 5 & ",D" & lp + 8 & ":D" & lp + 11 & ",D" & lp + 13 & ":D" & lp + 14 & ",D" & _
+        LIGNE_CE).Interior.Color = COUL_CALCUL
     ws.Range("C16:C20,D34:D35," & CELLULE_NB_COUCHES & ",D" & la + 6 & ":D" & la + 7 & _
-        ",D" & la + 9 & ":D" & la + 12 & _
+        ",D" & la + 9 & _
         ",D" & LIGNE_ACIER & ":D" & LIGNE_ACIER + 1 & ",D" & LIGNE_ACIER + 8 & ":D" & _
         LIGNE_ACIER + 10 & ",D" & LIGNE_ACIER + 12 & ",D" & LIGNE_ACIER + 15 & ",D" & LIGNE_ACIER + 17 & ",D" & LIGNE_ACIER + 20 & ":D" & _
         LIGNE_ACIER + 21).Interior.Color = COUL_SAISIE
@@ -670,6 +672,8 @@ Public Sub CreerDonneesProjet()
     ws.Columns("E:P").ColumnWidth = 14
     ws.Rows("25:" & LIGNE_ACIER + 21).AutoFit
     On Error Resume Next                     ' charte graphique : titres remplis, couleurs, police 10
+    ' unités reportées dans le format des valeurs (cellules personnalisées)
+    Application.Run "UnitesDansValeurs", ws, LIGNE_DONNEES_FONDATION + 1, LIGNE_ACIER + 21
     Application.Run "AppliquerCharte", ws, 16
     On Error GoTo 0
     AjusterTextes ws                      ' colonnes élargies pour la police de la charte
@@ -730,8 +734,8 @@ Public Sub ChangementDonnees(ws As Worksheet, Target As Range)
         LIGNE_COUCHES + MAX_COUCHES - 1))
     If Not Intersect(Target, ws.Range("D" & LIGNE_ACIER)) Is Nothing Then MajArmature ws
     If Not Intersect(Target, ws.Range("D" & LIGNE_ACIER + 1)) Is Nothing Then MajAcier ws
-    If Not Intersect(Target, Union(ws.Range("D" & LIGNE_PIEU + 2), ws.Range("D" & LIGNE_PIEU + 4))) _
-        Is Nothing Then AfficherOptionsPieu ws
+    If Not Intersect(Target, Union(ws.Range("D" & LIGNE_PIEU + 2), ws.Range("D" & LIGNE_PIEU + 4), _
+        ws.Range("D" & LIGNE_DIAMETRES))) Is Nothing Then AfficherOptionsPieu ws
     ' Incliné ou angle : appliqués à tous les micropieux de la vérification de la
     ' profondeur (colonnes « Incliné » et « Angle (°) », modifiables ensuite une à une)
     If Not Intersect(Target, ws.Range("D" & LIGNE_PIEU + 2 & ":D" & LIGNE_PIEU + 3)) Is Nothing Then
@@ -750,7 +754,8 @@ Public Sub ChangementDonnees(ws As Worksheet, Target As Range)
         On Error GoTo Fin
     End If
     ' Effet de groupe : bloc Ce de « Calcul Portance » affiché ou masqué
-    If Not Intersect(Target, ws.Range("D" & LIGNE_PIEU + 4)) Is Nothing Then
+    If Not Intersect(Target, Union(ws.Range("D" & LIGNE_PIEU + 4), ws.Range("D" & LIGNE_DIAMETRES))) _
+        Is Nothing Then
         On Error Resume Next
         Application.Run "AfficherGroupe"
         On Error GoTo Fin
@@ -766,7 +771,7 @@ Public Sub ChangementDonnees(ws As Worksheet, Target As Range)
     End If
     ' Diamètres B0, B1, ... : « Calcul Portance » recréée (un tableau de capacité
     ' portante par diamètre saisi)
-    If Not Intersect(Target, ws.Range("G" & LIGNE_PIEU + 9 & ":G" & LIGNE_PIEU + 8 + NB_DIAMETRES)) _
+    If Not Intersect(Target, ws.Range("D" & LIGNE_DIAMETRES & ":D" & LIGNE_DIAMETRES + NB_DIAMETRES - 1)) _
         Is Nothing Then
         On Error Resume Next
         Application.Run "ActualiserCalculVerification"
@@ -786,15 +791,14 @@ Public Sub ChangementDonnees(ws As Worksheet, Target As Range)
     ' fondation, couches, caractéristiques du pieu, diamètres, armature)
     If Not Intersect(Target, Union(ws.Range("D" & LIGNE_TN), ws.Range("D" & LIGNE_DONNEES_FONDATION + 1 & ":D" & _
             LIGNE_DONNEES_FONDATION + 5), ws.Range(CELLULE_NB_COUCHES), ws.Range("C" & LIGNE_COUCHES & _
-            ":P" & LIGNE_COUCHES + MAX_COUCHES - 1), ws.Range("D" & LIGNE_PIEU & ":D" & LIGNE_PIEU + 23), _
-            ws.Range("G" & LIGNE_PIEU + 9 & ":G" & LIGNE_PIEU + 8 + NB_DIAMETRES), _
+            ":P" & LIGNE_COUCHES + MAX_COUCHES - 1), ws.Range("D" & LIGNE_PIEU & ":D" & LIGNE_PIEU + 25), _
             ws.Range("D" & LIGNE_ACIER & ":D" & LIGNE_ACIER + 16))) Is Nothing Then DessinerSchemas ws
 Fin:
     Application.EnableEvents = True
 End Sub
 
 ' Lignes de l'angle d'inclinaison (si « Incliné » vaut Oui) et du nombre de lignes m,
-' du nombre de pieux par ligne n et de l'entraxe d (si « Effet de groupe » vaut Oui)
+' et du nombre de pieux par ligne n (si l'effet de groupe est pris en compte : d < 3 B)
 ' Cellules ajustées à leur texte (comme la descente de charges) : chaque colonne
 ' affichée est élargie si un texte dépasse (jamais rétrécie, 60 caractères au plus),
 ' puis chaque ligne affichée prend la hauteur de ses textes renvoyés à la ligne
@@ -822,7 +826,7 @@ End Sub
 
 Public Sub AfficherOptionsPieu(ws As Worksheet)
     ws.Rows(LIGNE_PIEU + 3).Hidden = (ws.Range("D" & LIGNE_PIEU + 2).Value <> "Oui")
-    ws.Rows(LIGNE_PIEU + 5).Resize(3).Hidden = (ws.Range("D" & LIGNE_PIEU + 4).Value <> "Oui")
+    ws.Rows(LIGNE_PIEU + 6).Resize(2).Hidden = (CStr(ws.Range("D" & LIGNE_PIEU + 5).Value) <> "Oui")
 End Sub
 
 ' Données géotechniques selon la méthode de calcul retenue : colonne de la pression
@@ -1241,7 +1245,7 @@ Private Function SchHaut(ws As Worksheet, r1 As Long, r2 As Long) As Double
 End Function
 
 ' Profil en long : dans la hauteur du bloc « Caractéristiques de la fondation »
-' (lignes LIGNE_PIEU à LIGNE_PIEU + 23), à droite du tableau des diamètres (colonne H)
+' (lignes LIGNE_PIEU à LIGNE_PIEU + 25), colonne H
 ' Couleur de la couche de rang i (0 à MAX_COUCHES - 1) pour le profil lithologique :
 ' une teinte différente par couche
 Private Function CouleurCouche(i As Long) As Long
@@ -1261,7 +1265,7 @@ Private Sub SchemaProfil(ws As Worksheet)
     x0 = ws.Columns("H").Left + 10
     y0 = ws.Rows(LIGNE_PIEU - 1).Top
     w = 380
-    h = Application.WorksheetFunction.Max(SchHaut(ws, LIGNE_PIEU - 1, LIGNE_PIEU + 23), 300)
+    h = Application.WorksheetFunction.Max(SchHaut(ws, LIGNE_PIEU - 1, LIGNE_PIEU + 25), 300)
     SchRect ws, "ProfilCadre", x0, y0, w, h, RGB(255, 255, 255), COUL_TITRE
     SchTexte ws, "ProfilTitre", x0, y0 + 12, w, "PROFIL EN LONG DU MICROPIEU", 10, True, COUL_TITRE, 2
     ' Couches : épaisseurs (colonne F) jusqu'au nombre de couches
@@ -1350,7 +1354,7 @@ Private Sub SchemaProfil(ws As Worksheet)
     If CStr(ws.Range("D" & LIGNE_PIEU + 2).Value) = "Oui" Then ang = SchNum(ws.Range("D" & LIGNE_PIEU + 3).Value)
     dx = Tan(ang * Application.WorksheetFunction.Pi() / 180) * (zP - zE) * ech
     SchLigne ws, "Pieu", xc, yG + zE * ech, xc + dx, yG + zP * ech, COUL_TITRE, 4
-    phi = SchNum(ws.Range("G" & LIGNE_PIEU + 9).Value)
+    phi = SchNum(ws.Range("D" & LIGNE_DIAMETRES).Value)
     ' Nom du micropieu sous la pointe
     SchTexte ws, "PieuTexte", xc - 20 + dx, yG + zP * ech + 9, 170, "Micropieu" & _
         IIf(phi > 0, " " & ChrW(934) & " " & Format(phi, "0.000") & " m", "") & _
@@ -1379,7 +1383,7 @@ Private Sub SchemaPlan(ws As Worksheet)
     h = Application.WorksheetFunction.Max(SchHaut(ws, LIGNE_ACIER - 1, LIGNE_ACIER + 14), 240)
     SchRect ws, "PlanCadre", x0, y0, w, h, RGB(255, 255, 255), COUL_TITRE
     SchTexte ws, "PlanTitre", x0, y0 + 12, w, "VUE EN PLAN DU MICROPIEU", 10, True, COUL_TITRE, 2
-    b0 = SchNum(ws.Range("G" & LIGNE_PIEU + 9).Value) * 1000          ' forage (mm)
+    b0 = SchNum(ws.Range("D" & LIGNE_DIAMETRES).Value) * 1000          ' forage (mm)
     dExt = SchNum(ws.Range("D" & LIGNE_ACIER + 2).Value)                ' diamètre extérieur (mm)
     dInt = SchNum(ws.Range("D" & LIGNE_ACIER + 4).Value)                ' diamètre intérieur (mm)
     tube = (InStr(1, CStr(ws.Range("D" & LIGNE_ACIER).Value), "Tube", vbTextCompare) > 0)

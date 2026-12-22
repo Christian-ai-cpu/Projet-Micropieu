@@ -102,10 +102,10 @@ Public Sub VerificationPlatine()
     End With
     lib = Array( _
         Array(LIB_FC28, "", "MPa"), _
-        Array("Coefficient " & ChrW(947) & "c - ELU fondamental (« Données du projet »)", _
-            "=IF(N(" & DONNEES & "$D$" & la + 7 & ")>0,N(" & DONNEES & "$D$" & la + 7 & "),1.5)", ""), _
-        Array("Coefficient " & ChrW(947) & "c - ELU accidentel (« Données du projet »)", _
-            "=IF(N(" & DONNEES & "$D$" & la + 8 & ")>0,N(" & DONNEES & "$D$" & la + 8 & "),1.2)", ""), _
+        Array("Coefficient " & ChrW(947) & "c - ELU fondamental (béton du massif)", _
+            "=1.5", ""), _
+        Array("Coefficient " & ChrW(947) & "c - ELU accidentel (béton du massif)", _
+            "=1.2", ""), _
         Array(ChrW(963) & "b,adm ELS = 0,6 fc28", "", "MPa"), _
         Array(ChrW(963) & "b,adm ELU = fc28 / " & ChrW(947) & "c", "", "MPa"), _
         Array(ChrW(963) & "b,adm ELUA = fc28 / " & ChrW(947) & "c", "", "MPa"), _

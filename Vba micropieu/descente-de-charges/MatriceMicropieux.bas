@@ -115,7 +115,7 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
         Next i
         ' Charge du talus H0, M0 saisies (colonnes repérées par leur en-tête)
         For j = 3 To 250
-            If CStr(ws.Cells(r0Old, j).Value) = "CHARGE DU TALUS" Then cT = j: Exit For
+            If CStr(ws.Cells(r0Old, j).Value) = "EFFORTS HORIZONTAUX ET/OU MOMENT EN TÊTE" Or CStr(ws.Cells(r0Old, j).Value) = "CHARGE DU TALUS" Then cT = j: Exit For
         Next j
         If cT > 0 Then
             For i = 1 To Application.Min(m, mOld)
@@ -229,7 +229,7 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
     ' Charge du talus (à saisir) en fin de tableau : effort horizontal H0 et moment M0 en
     ' tête de chaque micropieu, repris dans « Vérification structurelle »
     xt = xf + 1
-    ws.Cells(r0, xt).Value = "CHARGE DU TALUS"
+    ws.Cells(r0, xt).Value = "EFFORTS HORIZONTAUX ET/OU MOMENT EN TÊTE"
     ws.Range(ws.Cells(r0, xt), ws.Cells(r0, xt + 1)).Merge
     ws.Range(ws.Cells(r0 + 1, xt), ws.Cells(r0 + 1, xt + 1)).Value = Array("H0 (kN)", "M0 (kN.m)")
     If nappe Then

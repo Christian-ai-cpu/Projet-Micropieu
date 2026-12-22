@@ -66,7 +66,7 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
             Next j
         Next i
         For j = 3 To 250
-            If CStr(ws.Cells(r0Old, j).Value) = "CHARGE DU TALUS" Then cT = j: Exit For
+            If CStr(ws.Cells(r0Old, j).Value) = "EFFORTS HORIZONTAUX ET/OU MOMENT EN TÊTE" Or CStr(ws.Cells(r0Old, j).Value) = "CHARGE DU TALUS" Then cT = j: Exit For
         Next j
         If cT > 0 Then
             For i = 1 To Application.Min(m, mOld)
@@ -154,7 +154,7 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
     ws.Range(ws.Cells(r0, x0 + 5), ws.Cells(r0, x0 + 6)).Merge
     xf = x0 + IIf(nappe, 9, 6)
     xt = xf + 1
-    ws.Cells(r0, xt).Value = "CHARGE DU TALUS"
+    ws.Cells(r0, xt).Value = "EFFORTS HORIZONTAUX ET/OU MOMENT EN TÊTE"
     ws.Range(ws.Cells(r0, xt), ws.Cells(r0, xt + 1)).Merge
     ws.Range(ws.Cells(r0 + 1, xt), ws.Cells(r0 + 1, xt + 1)).Value = Array("H0 (kN)", "M0 (kN.m)")
     If nappe Then

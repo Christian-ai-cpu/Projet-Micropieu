@@ -40,7 +40,7 @@ Public Sub VerificationMandel()
         m = m + 1
     Loop
     For i = 1 To 80
-        If CStr(wc.Cells(r0 + 1, i).Value) = ChrW(934) & " RETENU" Then cPhi = i
+        If CStr(wc.Cells(r0 + 1, i).Value) = ChrW(934) & " MICROPIEU" Or CStr(wc.Cells(r0 + 1, i).Value) = ChrW(934) & " RETENU" Then cPhi = i
         If CStr(wc.Cells(r0, i).Value) = "PROFONDEUR RÉELLE (m)" Then cDr = i
         If cDr = 0 And CStr(wc.Cells(r0, i).Value) = "PROFONDEUR RETENUE (m)" Then cDr = i
         If CStr(wc.Cells(r0 + 1, i).Value) = "Incliné" Then cIn = i
@@ -78,16 +78,16 @@ Public Sub VerificationMandel()
     alp = "N(" & DONNEES & "$D$" & lm + 10 & ")"
     nat = DONNEES & "$D$" & lm + 7
     bet = "IF(OR(" & nat & "=""Tourbe""," & nat & "=""Argile""),12,IF(" & nat & "=""Limon"",7.5,4.5))"
-    b0 = "IF(N(" & DONNEES & "$D$" & lp + 22 & ")>0,N(" & DONNEES & "$D$" & lp + 22 & "),0.6)"
-    sol = DONNEES & "$D$" & lp + 21
+    b0 = "IF(N(" & DONNEES & "$D$" & lp + 24 & ")>0,N(" & DONNEES & "$D$" & lp + 24 & "),0.6)"
+    sol = DONNEES & "$D$" & lp + 23
     v = Application.Match("Condition en tête", ws.Range("B1:B500"), 0)
     If Not IsError(v) Then
         enc = "($D$" & CLng(v) & "=""Micropieu encastré en tête"")"
     Else
-        enc = "(" & DONNEES & "$D$" & lp + 18 & "=""Encastré en tête"")"
+        enc = "(" & DONNEES & "$D$" & lp + 20 & "=""Encastré en tête"")"
     End If
-    longue = (CStr(ActiveWorkbook.Worksheets("Données du projet").Range("D" & lp + 23).Value) <> "Courte durée")
-    dur = "IF(" & DONNEES & "$D$" & lp + 23 & "=""Courte durée"",1,2)"
+    longue = (CStr(ActiveWorkbook.Worksheets("Données du projet").Range("D" & lp + 25).Value) <> "Courte durée")
+    dur = "IF(" & DONNEES & "$D$" & lp + 25 & "=""Courte durée"",1,2)"
     lt = "IF(" & enc & ",1.75,1)"
     coulis = "N(" & DONNEES & "D" & LIGNE_COULIS + 1 & ")>500,N(" & DONNEES & "D" & LIGNE_COULIS & ")>0,N(" & DONNEES & "D" & LIGNE_COULIS & ")<0.5," & DONNEES & "D" & lp + 12 & "<>""Traction"""
     etape = "titre"
@@ -99,7 +99,8 @@ Public Sub VerificationMandel()
     End With
     With ws.Range("B" & rT + 1 & ":L" & rT + 1)
         .Merge
-        .Value = "Charge critique Ncr = " & ChrW(966) & "." & ChrW(8730) & "(EI.Kf) ; demi-longueur réduite " & ChrW(955) & " = l.(Kf/EI)^(1/4), l = D/2 ; pointe toujours encastrée. Tête libre : courbe 4, " & ChrW(955) & " voisin de 0 : " & ChrW(966) & " = " & ChrW(960) & "²/(16" & ChrW(955) & "²) + (16" & ChrW(955) & "²/" & ChrW(960) & "²)(3 - 8/" & ChrW(960) & ") ; " & ChrW(955) & " assez grand : " & ChrW(966) & " = 1 + (4/" & ChrW(8730) & "3)(2 + cos 2" & ChrW(955) & ChrW(8730) & "3)/e^(2" & ChrW(955) & ") ; première formule jusqu'à " & ChrW(955) & " = 1. Tête encastrée : courbe 2, " & ChrW(955) & " voisin de 0 : " & ChrW(966) & " = " & ChrW(960) & "²/" & ChrW(955) & "² + 3" & ChrW(955) & "²/" & ChrW(960) & "² ; " & ChrW(955) & " assez grand : " & ChrW(966) & " = 2 + (" & ChrW(960) & "²/" & ChrW(955) & "²)(1 - |sin 2" & ChrW(955) & "|/" & ChrW(955) & ")² ; première " & "formule jusqu'à " & ChrW(955) & " = 1,75. Condition : N,ELS / Fcr " & ChrW(8804) & " 1 avec Fcr = Ncr / F."
+        .Value = "Charge critique Ncr = " & ChrW(966) & "." & ChrW(8730) & "(EI.Kf) ; demi-longueur réduite " & ChrW(955) & " = l.(Kf/EI)^(1/4), l = D/2 ; pointe toujours encastrée. Tête libre : courbe 4, " & ChrW(955) & " voisin de 0 : " & ChrW(966) & " = " & ChrW(960) & "²/(16" & ChrW(955) & "²) + (16" & ChrW(955) & "²/" & ChrW(960) & "²)(3 - 8/" & ChrW(960) & ") ; " & ChrW(955) & " assez grand : " & ChrW(966) & " = 1 + (4/" & ChrW(8730) & "3)(2 + cos 2" & ChrW(955) & ChrW(8730) & "3)/e^(2" & ChrW(955) & ") ; première formule jusqu'à " & ChrW(955) & " = 1. Tête encastrée : courbe 2, " & ChrW(955) & " voisin de 0 : " & ChrW(966) & " = " & ChrW(960) & "²/" & ChrW(955) & "² + 3" & ChrW(955) & "²/" & ChrW(960) & "² ; " & ChrW(955) & " assez grand : " & ChrW(966) & " = 2 + (" & ChrW(960) & "²/" & ChrW(955) & "²)(1 - |sin 2" & ChrW(955) & "|/" & ChrW(955) & ")² ; première " & _
+            "formule jusqu'à " & ChrW(955) & " = 1,75. Condition : N,ELS / Fcr " & ChrW(8804) & " 1 avec Fcr = Ncr / F."
         .Font.Italic = True
         .WrapText = True
     End With
@@ -124,7 +125,8 @@ Public Sub VerificationMandel()
     vF = "$D$" & rL
     etape = "tableau des micropieux"
     rH = rL + 2
-    entetes = Array("N° micropieu", "Diamètre extérieur de l'armature", "Épaisseur de l'armature", "Diamètre du forage", "Enrobage", "Rayon de corrosion retenu", "Diamètre après corrosion", "Inertie corrodée", "Raideur de flexion", IIf(CStr(ActiveWorkbook.Worksheets("Données du projet").Range( CELLULE_METHODE).Value) = "Méthode pénétrométrique", "Résistance de pointe qc de la couche molle " & "(méthode pénétrométrique)", "Module pressiométrique EM de la couche molle"), "Coefficient rhéologique " & ChrW(945) & " (ou " & ChrW(946) & ")", "Kf (durée des charges : " & LCase(CStr(ActiveWorkbook.Worksheets("Données du projet").Range("D" & lp + 23).Value)) & ")", "Profondeur réelle", "Demi-longueur", "Demi-longueur réduite", ChrW(966) & " (" & ChrW(955) & " voisin de 0)", ChrW(966) & " (" & ChrW(955) & " assez grand)", ChrW(966) & " retenu", "Charge critique", "Charge critique admissible", "Effort de compression ELS dans l'axe", "Rapport", "Vérification")
+    entetes = Array("N° micropieu", "Diamètre extérieur de l'armature", "Épaisseur de l'armature", "Diamètre du forage", "Enrobage", "Rayon de corrosion retenu", "Diamètre après corrosion", "Inertie corrodée", "Raideur de flexion", IIf(CStr(ActiveWorkbook.Worksheets("Données du projet").Range( CELLULE_METHODE).Value) = "Méthode pénétrométrique", "Résistance de pointe qc de la couche molle " & "(méthode pénétrométrique)", "Module pressiométrique EM de la couche molle"), "Coefficient rhéologique " & ChrW(945) & " (ou " & ChrW(946) & ")", "Kf (durée des charges : " & LCase(CStr(ActiveWorkbook.Worksheets("Données du projet").Range("D" & lp + 25).Value)) & ")", "Profondeur réelle", "Demi-longueur", "Demi-longueur réduite", ChrW(966) & " (" & ChrW(955) & " voisin de 0)", ChrW(966) & " (" & ChrW(955) & " assez grand)", ChrW(966) & " retenu", "Charge critique", "Charge critique admissible", _
+        "Effort de compression ELS dans l'axe", "Rapport", "Vérification")
     formules = Array("", "d", "t0", "B (" & ChrW(934) & " retenu)", "c = (B - d)/2", "rc (0 si c " & ChrW(8805) & " 50 mm et coulis conforme)", "dc = d - 2rc", "I = " & ChrW(960) & "/64 (dc^4 - di^4)", "EI = E.I", "EM", ChrW(945), IIf(longue, "Kf = 12 EM / [4/3 (B0/B)(2,65 B/B0)^" & ChrW(945) & " + " & ChrW(945) & "] / 2", "Kf = 12 EM / [4/3 (B0/B)(2,65 B/B0)^" & ChrW(945) & " + " & ChrW(945) & "]"), "D", "l = D/2", ChrW(955) & " = l (Kf/EI)^(1/4)", "courbe 4 ou 2 (voir ci-dessus)", "courbe 4 ou 2 (voir ci-dessus)", ChrW(955) & " " & ChrW(8804) & " 1 (courbe 4) ou 1,75 (courbe 2) : " & ChrW(955) & " voisin de 0", "Ncr = " & ChrW(966) & ChrW(8730) & "(EI.Kf)", "Fcr = Ncr / F", "N = max(Vmax ELS) / cos " & ChrW(945), "N / Fcr", "")
     unites = Array("", "mm", "mm", "m", "mm", "mm", "mm", "mm4", "kN.m²", "MPa", "", "MPa", "m", "m", "", "", "", "", "kN", "kN", "kN", "", "")
     For k = 0 To 22

@@ -97,3 +97,33 @@ Private Sub PoliceBlanche(ws As Worksheet, coul As Long)
         If f Is Nothing Or n > 20000 Then Exit Do
     Loop While f.Address <> premier
 End Sub
+
+' Unités de la colonne E reportées dans le format des valeurs de la colonne D (format
+' personnalisé, ex. 0.00" m"), lignes r1 à r2 ; la colonne E est vidée. Ignorés : unité
+' calculée (formule en E, ex. m + référentiel altimétrique), texte fixe en D (en-têtes,
+' listes de choix)
+Public Sub UnitesDansValeurs(ws As Worksheet, r1 As Long, r2 As Long)
+    Dim r As Long, u As String, d As Range, e As Range, fmt As String
+    On Error Resume Next
+    For r = r1 To r2
+        Set d = ws.Range("D" & r)
+        Set e = ws.Range("E" & r)
+        u = Trim(CStr(e.Value))
+        If u <> "" And Not e.HasFormula And e.MergeCells = False And d.MergeCells = False Then
+            If d.HasFormula Or IsEmpty(d.Value) Or (IsNumeric(d.Value) And VarType(d.Value) <> vbString) Then
+                fmt = d.NumberFormat
+                If fmt <> "@" Then
+                    If fmt = "" Then fmt = "General"
+                    d.NumberFormat = fmt & " """ & Replace(u, """", "") & """"
+                    e.ClearContents
+                    e.Borders(xlEdgeTop).LineStyle = xlNone
+                    e.Borders(xlEdgeBottom).LineStyle = xlNone
+                    e.Borders(xlEdgeRight).LineStyle = xlNone
+                    e.Interior.Pattern = xlNone
+                    d.Borders(xlEdgeRight).LineStyle = xlContinuous
+                End If
+            End If
+        End If
+    Next r
+    On Error GoTo 0
+End Sub

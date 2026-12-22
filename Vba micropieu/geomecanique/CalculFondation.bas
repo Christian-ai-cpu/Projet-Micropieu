@@ -338,20 +338,20 @@ Private Sub Construire(activer As Boolean)
         End If
     Next i
     ws.Range("E67:E74").NumberFormat = "0.0"" kN""
-    Ligne ws, 76, "Essai de contrôle (sinon Rt;cr,d x 0,15)", "=" & DONNEES & "D" & LIGNE_PIEU + 19, ""
+    Ligne ws, 76, "Essai de contrôle (sinon Rt;cr,d x 0,15)", "=" & DONNEES & "D" & LIGNE_PIEU + 21, ""
 
     ' --- Effet de groupe lié au rapprochement des pieux (NF P94-262, J.2) ---
     ' Ce = 1 si d >= 3B ; sinon Ce = 1 - Cd (2 - (1/m + 1/n)) avec Cd = 1 - (1 + d/B) / 4
     ' pour 1 <= d/B <= 3 (« - » si d/B < 1) ; Ce = 1 sans effet de groupe
     etape = "effet de groupe"
     SousTitre ws, 78, "Effet de groupe - coefficient d'efficacité Ce (NF P94-262, J.2)"
-    Ligne ws, 79, "Effet de groupe", "=" & DONNEES & "D" & LIGNE_PIEU + 4, ""
-    Ligne ws, 80, "Nombre de lignes de pieux m", "=IF(" & DONNEES & "D" & LIGNE_PIEU + 5 & "=""""," & _
-        """""," & DONNEES & "D" & LIGNE_PIEU + 5 & ")", ""
-    Ligne ws, 81, "Nombre de pieux par ligne n", "=IF(" & DONNEES & "D" & LIGNE_PIEU + 6 & "=""""," & _
+    Ligne ws, 79, "Effet de groupe (Oui si d < 3 B)", "=" & DONNEES & "D" & LIGNE_PIEU + 5, ""
+    Ligne ws, 80, "Nombre de lignes de pieux m", "=IF(" & DONNEES & "D" & LIGNE_PIEU + 6 & "=""""," & _
         """""," & DONNEES & "D" & LIGNE_PIEU + 6 & ")", ""
-    Ligne ws, 82, "Entraxe des pieux d", "=IF(" & DONNEES & "D" & LIGNE_PIEU + 7 & "=""""," & _
-        """""," & DONNEES & "D" & LIGNE_PIEU + 7 & ")", "m"
+    Ligne ws, 81, "Nombre de pieux par ligne n", "=IF(" & DONNEES & "D" & LIGNE_PIEU + 7 & "=""""," & _
+        """""," & DONNEES & "D" & LIGNE_PIEU + 7 & ")", ""
+    Ligne ws, 82, "Espacement minimal entre micropieux d", "=IF(" & DONNEES & "D" & LIGNE_PIEU + 4 & "=""""," & _
+        """""," & DONNEES & "D" & LIGNE_PIEU + 4 & ")", "m"
     Ligne ws, 83, "d / B", "=IF(OR(N(D82)=0,N($D$19)=0),"""",D82/$D$19)", ""
     Ligne ws, 84, "Cd = 1 - (1 + d/B) / 4  (1 <= d/B <= 3)", _
         "=IF(D83="""","""",IF(D83>=3,0,IF(D83>=1,1-(1+D83)/4,""-"")))", ""
@@ -376,6 +376,7 @@ Private Sub Construire(activer As Boolean)
     etape = "pas de calcul"
     ws.Range("A38").Value = "Pas de calcul (m) (saisie libre)"
     ws.Range("R38").Value = "Nombre de subdivisions k = hi / pas"
+    ws.Range("S38").Value = "Coefficient d'efficacité Ce (effet de groupe)"
     ws.Range("ZA38:ZC38").Value = Array(ChrW(931) & " k", "z bas (m)", ChrW(931) & " Rs,i,k (kN)")
     ws.Range("ZF38").Value = "Pas effectif (m)"
     For r = 39 To 53
@@ -396,19 +397,23 @@ Private Sub Construire(activer As Boolean)
         ws.Range("ZF" & r).Formula = "=IF(B" & r & "="""","""",IF(N(ZG" & r & ")>0,MIN(ZG" & r & _
             ",N(F" & r & ")),N(F" & r & ")))"
         ws.Range("ZA" & r).Formula = "=IF(B" & r & "="""","""",SUM($R$39:R" & r & "))"
+        ' Ce (« Données du projet », effet de groupe ; 1 sinon), appliqué à Rs,i,k
+        ws.Range("S" & r).Formula = "=IF(B" & r & "="""","""",IF(ISNUMBER($D$85),$D$85,1))"
         ws.Range("ZB" & r).Formula = "=IF(B" & r & "="""","""",SUM($F$39:F" & r & "))"
         ws.Range("ZC" & r).Formula = "=IF(B" & r & "="""","""",SUM($P$39:P" & r & "))"
     Next r
     ws.Range("A39:A53").NumberFormat = "General"   ' saisie libre
     ws.Range("A39:A53").Validation.Delete
     ws.Range("R39:R53").NumberFormat = "0"
-    With ws.Range("A38:A53,R38:R53")
+    ws.Range("S39:S53").NumberFormat = "0.00"
+    ws.Range("S39:S53").Interior.Color = COUL_CALCUL
+    With ws.Range("A38:A53,R38:S53")
         .Borders.LineStyle = xlContinuous
         .HorizontalAlignment = xlCenter
         .VerticalAlignment = xlCenter
         .WrapText = True
     End With
-    With ws.Range("A38,R38")
+    With ws.Range("A38,R38:S38")
         .Font.Bold = True
         .Interior.Color = COUL_ENTETE
     End With
@@ -460,7 +465,7 @@ Private Sub Construire(activer As Boolean)
         "INDEX($ZA$39:$ZA$53,$ZD" & r & "-1)))"
     ws.Range("B" & r).Formula = "=IF($ZD" & r & "="""","""",INDEX($B$39:$B$53,$ZD" & r & "))"
     ' Diamètre Phi du micropieu : B0 de « Données du projet » (Bk pour les tableaux copiés)
-    ws.Range("E" & r).Formula = "=IF($ZD" & r & "="""",""""," & DONNEES & "$G$" & LIGNE_PIEU + 9 & ")"
+    ws.Range("E" & r).Formula = "=IF($ZD" & r & "="""",""""," & DONNEES & "$D$" & LIGNE_DIAMETRES & ")"
     ' Pas de la ligne : h(z) - h(z précédent) dans la couche (dernier pas réduit au reste)
     ws.Range("F" & r).Formula = "=IF($ZD" & r & "="""","""",N" & r & "-IF($ZE" & r & "=1,0,N(N" & r - 1 & ")))"
     ' Coefficients de modèle (tableau F.2.1 ou G.2.1, ligne des micropieux) : gamma R;d1
@@ -481,9 +486,9 @@ Private Sub Construire(activer As Boolean)
     ' As,i = pi x Phi x pas, gamma R;d1 de compression pour Rs,k, de traction pour Rt,k
     ' (0 si le terrain est neutralisé)
     ws.Range("K" & r).Formula = "=IF($ZD" & r & "="""","""",N(K" & r - 1 & ")+IF(INDEX($Q$39:$Q$53,$ZD" & _
-        r & ")=""Oui"",0,N(J" & r & ")*PI()*E" & r & "*F" & r & "/(G" & r & "*I" & r & ")))"
+        r & ")=""Oui"",0,N(J" & r & ")*PI()*E" & r & "*F" & r & "*IF(ISNUMBER($D$85),$D$85,1)/(G" & r & "*I" & r & ")))"
     ws.Range("L" & r).Formula = "=IF($ZD" & r & "="""","""",N(L" & r - 1 & ")+IF(INDEX($Q$39:$Q$53,$ZD" & _
-        r & ")=""Oui"",0,N(J" & r & ")*PI()*E" & r & "*F" & r & "/(H" & r & "*I" & r & ")))"
+        r & ")=""Oui"",0,N(J" & r & ")*PI()*E" & r & "*F" & r & "*IF(ISNUMBER($D$85),$D$85,1)/(H" & r & "*I" & r & ")))"
     ws.Range("M" & r).Formula = "=IF($ZD" & r & "="""","""",""-"")"
     ws.Range("O" & r).Formula = "=M" & r
     ws.Range("P" & r).Formula = "=M" & r
@@ -526,7 +531,7 @@ Private Sub Construire(activer As Boolean)
             ws.Range(ws.Cells(LIGNE_PROFIL - 3, 2), ws.Cells(lt, 25)).Copy _
                 Destination:=ws.Cells(LIGNE_PROFIL - 3, 2 + kd * BLOC_PROFIL)
             ws.Range(ws.Cells(LIGNE_PROFIL, 2 + kd * BLOC_PROFIL), ws.Cells(lt, 25 + kd * BLOC_PROFIL)).Replace _
-                What:="$G$" & LIGNE_PIEU + 9, Replacement:="$G$" & LIGNE_PIEU + 9 + kd, _
+                What:="$D$" & LIGNE_DIAMETRES, Replacement:="$D$" & LIGNE_DIAMETRES + kd, _
                 LookAt:=xlPart, MatchCase:=False
             ws.Cells(LIGNE_PROFIL - 3, 2 + kd * BLOC_PROFIL).Value = UCase("Capacité portante des micropieux " & _
                 "en fonction de la profondeur (par pas de calcul, valeurs cumulées) - diamètre B" & kd)
@@ -612,7 +617,7 @@ Public Sub AfficherGroupe(Optional ws As Worksheet)
         If ws Is Nothing Then Exit Sub
     End If
     ws.Rows("37:45").Hidden = (ActiveWorkbook.Worksheets("Données du projet").Range("D" & _
-        LIGNE_PIEU + 4).Value <> "Oui")
+        LIGNE_PIEU + 5).Value <> "Oui")
 End Sub
 
 ' Vérification de la profondeur des micropieux, sous le tableau de la capacité portante
@@ -849,7 +854,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
 
     reco = DONNEES & "$D$" & LIGNE_DONNEES_FONDATION + 2
     colCap = Array("R", "T", "V", "X")
-    phiT = DONNEES & "$G$" & LIGNE_PIEU + 9 & ":$G$" & LIGNE_PIEU + 8 + NB_DIAMETRES   ' B0, B1, ...
+    phiT = DONNEES & "$D$" & LIGNE_DIAMETRES & ":$D$" & LIGNE_DIAMETRES + NB_DIAMETRES - 1   ' B0, B1, ...
     If wd Is Nothing Then
         ws.Range("A" & L + 7).Value = "Créez la matrice des micropieux dans la feuille de descente de " & _
             "charges, puis relancez CreerCalculVerification."
@@ -909,7 +914,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     cE = 8                                    ' 1re colonne de l'eau (EB)
     cC = 14
     cD = cC + 8
-    cP = cD + 7
+    cP = cD + 1                               ' une colonne de diamètre (Phi micropieu)
     ' Inclinaison de chaque micropieu (cI, liste Oui / Non) avant la profondeur retenue
     ' (cR) ; après celle-ci, angle sur la verticale (cA, à saisir) et profondeur réelle
     ' D / cos(angle) (cRe), colonnes affichées seulement si un micropieu est incliné
@@ -972,16 +977,12 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     ws.Range("L" & r0 + 1).Value = "A (accidentel)"
     ws.Range("L" & r0 + 1 & ":M" & r0 + 1).Merge
     ws.Range("L" & r0 + 2 & ":M" & r0 + 2).Value = Array("A max", "A min")
-    ws.Range(ws.Cells(r0 + 1, cD), ws.Cells(r0 + 1, cD + 6)).Value = Array(ChrW(934) & " CARA", _
-        ChrW(934) & " QP", ChrW(934) & " FOND", ChrW(934) & " ACC", ChrW(934) & " PIEU", _
-        ChrW(934) & " MANUEL", ChrW(934) & " RETENU")
+    ws.Cells(r0 + 1, cD).Value = ChrW(934) & " MICROPIEU"
     ws.Cells(r0 + 2, cR).Value = "D"
     ws.Range(ws.Cells(r0 + 1, cL), ws.Cells(r0 + 1, cF)).Value = Array("Profondeur de reconnaissance (m)", _
         "Profondeur de reconnaissance - D réelle (m)", _
         "3 x " & ChrW(934) & " retenu (m)", "Vérification")
-    For k = 0 To 6
-        ws.Range(ws.Cells(r0 + 1, cD + k), ws.Cells(r0 + 2, cD + k)).Merge
-    Next k
+    ws.Range(ws.Cells(r0 + 1, cD), ws.Cells(r0 + 2, cD)).Merge
     For k = 0 To 3
         ws.Range(ws.Cells(r0 + 1, cL + k), ws.Cells(r0 + 2, cL + k)).Merge
     Next k
@@ -1031,17 +1032,11 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
             "(actions défavorables)"
         Commentaire ws.Cells(r0 + 2, cC + 2 * k + 1), "Vmin : charge verticale de calcul minimale " & _
             "(actions favorables)"
-        Commentaire ws.Cells(r0 + 1, cD + k), ChrW(934) & " " & Split("CARA,QP,FOND,ACC", ",")(k) & _
-            " : plus petit diamètre (B0 à B3) dont la portance maximale couvre la charge de la " & _
-            "combinaison " & entete(k)
         Commentaire ws.Cells(r0 + 2, cP + 2 * k), "Dmax : profondeur minimale pour reprendre Vmax"
         Commentaire ws.Cells(r0 + 2, cP + 2 * k + 1), "Dmin : profondeur minimale pour reprendre Vmin"
     Next k
-    Commentaire ws.Cells(r0 + 1, cD + 4), ChrW(934) & " PIEU : le plus grand des diamètres des " & _
-        "combinaisons"
-    Commentaire ws.Cells(r0 + 1, cD + 5), ChrW(934) & " MANUEL : diamètre imposé (à saisir)"
-    Commentaire ws.Cells(r0 + 1, cD + 6), ChrW(934) & " RETENU : max(" & ChrW(934) & " pieu ; " & _
-        ChrW(934) & " manuel)"
+    Commentaire ws.Cells(r0 + 1, cD), ChrW(934) & " MICROPIEU : premier diamètre saisi (B0) ; s'il ne " & _
+        "couvre pas les charges maximales de toutes les combinaisons, le suivant (B1, B2, B3)"
     Commentaire ws.Cells(r0 + 2, cR), "D : profondeur retenue, la plus grande des profondeurs requises"
     Commentaire ws.Cells(r0 + 1, cI), "Incliné : Oui si le micropieu est incliné (liste) ; les " & _
         "colonnes de l'angle et de la profondeur réelle s'affichent alors"
@@ -1123,43 +1118,34 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
                 CoefComb("GammaA", k, Choose(k + 1, 0, 0, 0, 1)) & "*M" & r & "+" & _
                 Choose(k + 1, "I", "H", "I", "J") & r
         Next k
-        For k = 0 To 3
-            ' Phi de la combinaison : charge verticale (plus grande de Vmax et Vmin) comparée
-            ' à la portance maximale de chaque diamètre (tableau de B0, B1, ...) ; le plus
-            ' petit diamètre qui vérifie la condition est retenu
-            charge = "MAX(" & Ad(ws, r, cC + 2 * k) & "," & Ad(ws, r, cC + 2 * k + 1) & ")"
-            fx = """Insuffisant"""
-            For kd = NB_DIAMETRES - 1 To 0 Step -1
+        ' Phi du micropieu : premier diamètre (B0, puis B1, B2, B3) dont la portance maximale
+        ' couvre, pour chaque combinaison, la charge verticale maximale (plus grande de Vmax
+        ' et Vmin) ; « Insuffisant » si aucun diamètre ne convient
+        fx = """Insuffisant"""
+        For kd = NB_DIAMETRES - 1 To 0 Step -1
+            charge = "ISNUMBER(" & DONNEES & "$D$" & LIGNE_DIAMETRES + kd & ")"
+            For k = 0 To 3
                 cap = ws.Range(ws.Cells(LIGNE_PROFIL, ws.Range(colCap(k) & "1").Column + kd * BLOC_PROFIL), _
                     ws.Cells(LIGNE_PROFIL + NbPas(ws) - 1, _
                     ws.Range(colCap(k) & "1").Column + kd * BLOC_PROFIL)).Address
-                fx = "IF(AND(ISNUMBER(" & DONNEES & "$G$" & LIGNE_PIEU + 9 + kd & "),MAX(" & cap & ")>=" & _
-                    charge & ")," & DONNEES & "$G$" & LIGNE_PIEU + 9 + kd & "," & fx & ")"
-            Next kd
-            ws.Cells(r, cD + k).Formula = "=IF(COUNT(" & phiT & ")=0,""""," & fx & ")"
-        Next k
-        ws.Cells(r, cD + 4).Formula = "=IF(COUNTIF(" & Ad(ws, r, cD) & ":" & Ad(ws, r, cD + 3) & _
-            ",""Insuffisant"")>0,""Insuffisant"",IF(COUNT(" & Ad(ws, r, cD) & ":" & Ad(ws, r, cD + 3) & _
-            ")=0,"""",MAX(" & Ad(ws, r, cD) & ":" & Ad(ws, r, cD + 3) & ")))"
-        If IsArray(mPhiManuel) Then
-            If i <= UBound(mPhiManuel) Then ws.Cells(r, cD + 5).Value = mPhiManuel(i)
-        End If
-        ws.Cells(r, cD + 6).Formula = "=IF(ISNUMBER(" & Ad(ws, r, cD + 4) & "),MAX(" & Ad(ws, r, cD + 4) & _
-            ",N(" & Ad(ws, r, cD + 5) & ")),IF(N(" & Ad(ws, r, cD + 5) & ")>0," & Ad(ws, r, cD + 5) & _
-            ",IF(" & Ad(ws, r, cD + 4) & "="""","""",""Insuffisant"")))"
+                charge = charge & ",MAX(" & cap & ")>=MAX(" & Ad(ws, r, cC + 2 * k) & "," & Ad(ws, r, cC + 2 * k + 1) & ")"
+            Next k
+            fx = "IF(AND(" & charge & ")," & DONNEES & "$D$" & LIGNE_DIAMETRES + kd & "," & fx & ")"
+        Next kd
+        ws.Cells(r, cD).Formula = "=IF(COUNT(" & phiT & ")=0,""""," & fx & ")"
         ' Profondeurs Dmax / Dmin avec Phi retenu : dans le tableau de ce diamètre (B0, B1,
         ' ...), sinon (Phi manuel hors du tableau des diamètres) tableau de B0 x Phi / B0
-        kb = "(MATCH(" & Ad(ws, r, cD + 6) & "," & phiT & ",0)-1)*" & BLOC_PROFIL
+        kb = "(MATCH(" & Ad(ws, r, cD) & "," & phiT & ",0)-1)*" & BLOC_PROFIL
         For k = 0 To 7
             cap = "$" & colCap(k \ 2) & "$" & LIGNE_PROFIL & ":$" & colCap(k \ 2) & "$" & _
                 LIGNE_PROFIL + NbPas(ws) - 1
             capk = "OFFSET(" & cap & ",0," & kb & ")"
             zk = "OFFSET(" & z & ",0," & kb & ")"
-            ws.Cells(r, cP + k).Formula = "=IF(NOT(ISNUMBER(" & Ad(ws, r, cD + 6) & ")),""Non atteinte""," & _
-                "IFERROR(IF(ISNUMBER(MATCH(" & Ad(ws, r, cD + 6) & "," & phiT & ",0)),INDEX(" & zk & _
+            ws.Cells(r, cP + k).Formula = "=IF(NOT(ISNUMBER(" & Ad(ws, r, cD) & ")),""Non atteinte""," & _
+                "IFERROR(IF(ISNUMBER(MATCH(" & Ad(ws, r, cD) & "," & phiT & ",0)),INDEX(" & zk & _
                 ",MATCH(1,INDEX(ISNUMBER(" & capk & ")*(" & capk & ">=" & Ad(ws, r, cC + k) & "),0),0))," & _
                 "INDEX(" & z & ",MATCH(1,INDEX(ISNUMBER(" & cap & ")*(" & cap & ">=" & Ad(ws, r, cC + k) & _
-                "*" & DONNEES & "$G$" & LIGNE_PIEU + 9 & "/" & Ad(ws, r, cD + 6) & "),0),0))),""Non atteinte""))"
+                "*" & DONNEES & "$D$" & LIGNE_DIAMETRES & "/" & Ad(ws, r, cD) & "),0),0))),""Non atteinte""))"
         Next k
         ws.Cells(r, cR).Formula = "=IF(COUNTIF(" & Ad(ws, r, cP) & ":" & Ad(ws, r, cP + 7) & _
             ",""Non atteinte"")>0,""Non atteinte"",MAX(" & Ad(ws, r, cP) & ":" & Ad(ws, r, cP + 7) & "))"
@@ -1196,7 +1182,7 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
         ws.Cells(r, cL + 1).Formula = "=IF(AND(ISNUMBER(" & Ad(ws, r, cL) & "),ISNUMBER(" & _
             Ad(ws, r, cRe) & "))," & Ad(ws, r, cL) & "-" & Ad(ws, r, cRe) & _
             ","""")"
-        ws.Cells(r, cL + 2).Formula = "=IF(ISNUMBER(" & Ad(ws, r, cD + 6) & "),3*" & Ad(ws, r, cD + 6) & ","""")"
+        ws.Cells(r, cL + 2).Formula = "=IF(ISNUMBER(" & Ad(ws, r, cD) & "),3*" & Ad(ws, r, cD) & ","""")"
         ws.Cells(r, cF).Formula = "=IF(OR(" & Ad(ws, r, cL + 1) & "=""""," & Ad(ws, r, cL + 2) & _
             "=""""),""-"",IF(" & Ad(ws, r, cL + 1) & ">=" & Ad(ws, r, cL + 2) & _
             ",""Vérifiée"",""Non vérifiée""))"
@@ -1211,8 +1197,8 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     If m > 0 Then
         ws.Range("B19").Value = "Diamètre final retenu du micropieu B (plus grand " & ChrW(934) & _
             " retenu, sinon B0)"
-        ws.Range("D19").Formula = "=IF(COUNT(" & ws.Range(ws.Cells(r0 + 3, cD + 6), ws.Cells(rt, cD + 6)).Address & _
-            ")>0,MAX(" & ws.Range(ws.Cells(r0 + 3, cD + 6), ws.Cells(rt, cD + 6)).Address & ")," & _
+        ws.Range("D19").Formula = "=IF(COUNT(" & ws.Range(ws.Cells(r0 + 3, cD), ws.Cells(rt, cD)).Address & _
+            ")>0,MAX(" & ws.Range(ws.Cells(r0 + 3, cD), ws.Cells(rt, cD)).Address & ")," & _
             DONNEES & "D" & LIGNE_PIEU + 15 & ")"
     End If
 
@@ -1231,12 +1217,11 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     If m > 0 Then
         ws.Range("A" & r0 + 3 & ":A" & rt).Font.Bold = True
         ws.Range(ws.Cells(r0 + 3, 2), ws.Cells(rt, cF)).Interior.Color = COUL_CALCUL
-        ws.Range(ws.Cells(r0 + 3, cD + 5), ws.Cells(rt, cD + 5)).Interior.Color = COUL_SAISIE ' Phi manuel
         ws.Range("F" & r0 + 3 & ":F" & rt & ",K" & r0 + 3 & ":M" & rt).Interior.Color = COUL_SAISIE ' actions
         ws.Range(ws.Cells(r0 + 3, 2), ws.Cells(rt, cD - 1)).NumberFormat = "0.0"
         ws.Range(ws.Cells(r0 + 3, cD), ws.Cells(rt, cP - 1)).NumberFormat = "0.000"
         ws.Range(ws.Cells(r0 + 3, cP), ws.Cells(rt, cL + 2)).NumberFormat = "0.00"
-        ws.Range(ws.Cells(r0 + 3, cD + 6), ws.Cells(rt, cD + 6)).Font.Bold = True
+        ws.Range(ws.Cells(r0 + 3, cD), ws.Cells(rt, cD)).Font.Bold = True
         ws.Range(ws.Cells(r0 + 3, cR), ws.Cells(rt, cL - 1)).Font.Bold = True
         ws.Range(ws.Cells(r0 + 3, cI), ws.Cells(rt, cI)).Interior.Color = COUL_SAISIE  ' inclinaison
         ws.Range(ws.Cells(r0 + 3, cA), ws.Cells(rt, cA)).Interior.Color = COUL_SAISIE  ' angle
@@ -1556,7 +1541,7 @@ Private Sub GraphiqueCapacite(ws As Worksheet, k As Long)
         End If
         .HasTitle = True
         .ChartTitle.Text = "Capacité portante en compression en fonction de la profondeur - diamètre B" & k & _
-            " = " & Format(ws.Parent.Worksheets("Données du projet").Range("G" & LIGNE_PIEU + 9 + k).Value, _
+            " = " & Format(ws.Parent.Worksheets("Données du projet").Range("D" & LIGNE_DIAMETRES + k).Value, _
             "0.000") & " m"
         .HasLegend = True
         .Legend.Position = xlLegendPositionBottom
@@ -1810,8 +1795,9 @@ Private Sub CoucheLigne(ws As Worksheet, r As Long, i As Long, ld As Long, cat A
     ' qs,i,k = qs / (gamma R;d1 x gamma R;d2) ; 0 si le terrain est neutralisé
     ws.Range("O" & r).Formula = "=IF(B" & r & "="""","""",IF(Q" & r & "=""Oui"",0," & _
         "IFERROR(M" & r & "/(" & gamma & "),""-"")))"
+    ' Rs,i,k = Ce x qs,i,k x As,i (Ce de l'effet de groupe en colonne S, 1 à défaut)
     ws.Range("P" & r).Formula = "=IF(AND(ISNUMBER(O" & r & "),ISNUMBER(N" & r & "))," & _
-        "IF(Q" & r & "=""Oui"",0,O" & r & "*N" & r & "),IF(B" & r & "="""","""",""-""))"
+        "IF(Q" & r & "=""Oui"",0,IF(ISNUMBER(S" & r & "),S" & r & ",1)*O" & r & "*N" & r & "),IF(B" & r & "="""","""",""-""))"
     ' terrain neutralisé : « Oui » saisi, ou catégorie de sol « Neutralisé »
     ws.Range("Q" & r).Formula = cond & "IF(" & DONNEES & "$D$" & ld & "=""Neutralisé"",""Oui""," & _
         DONNEES & "$O$" & ld & "))"

@@ -149,7 +149,7 @@ Public Sub CreerNoteDeCalcul()
             If colComb > 0 Then wsNote.Cells(lig, 3 + kk).Formula = "=MAX(N(" & CALCUL & wsCalc.Cells(ligCalc, colComb + 2 * kk).Address & "),N(" & CALCUL & wsCalc.Cells(ligCalc, colComb + 2 * kk + 1).Address & "))"
         Next kk
         If colIncl > 0 And colAng > 0 Then wsNote.Range("G" & lig).Formula = "=IF(" & CALCUL & wsCalc.Cells(ligCalc, colIncl).Address & "=""Oui"",""Oui - ""&" & "TEXT(N(" & CALCUL & wsCalc.Cells(ligCalc, colAng).Address & "),""0.0""),""Non"")"
-        If colDiam > 0 Then wsNote.Range("H" & lig).Formula = "=" & CALCUL & wsCalc.Cells(ligCalc, colDiam + 6).Address
+        If colDiam > 0 Then wsNote.Range("H" & lig).Formula = "=" & CALCUL & wsCalc.Cells(ligCalc, colDiam).Address
         If colRet > 0 Then wsNote.Range("I" & lig).Formula = "=" & CALCUL & wsCalc.Cells(ligCalc, colRet).Address
         If colReel > 0 Then wsNote.Range("J" & lig).Formula = "=" & CALCUL & wsCalc.Cells(ligCalc, colReel).Address
         If colAlt > 0 Then

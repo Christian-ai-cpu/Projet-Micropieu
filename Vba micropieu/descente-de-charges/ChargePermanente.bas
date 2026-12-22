@@ -42,16 +42,15 @@ Private Const COUL_CALCUL As Long = 16777215       ' RGB(255, 255, 255) : Blanc 
 ' Revêtement (au-dessus de chaque plancher) : charge permanente du revêtement de sol,
 ' sa valeur en kN/m² est mise en D (poids surfacique), voir ChargeRevetement.
 ' Sa charge se calcule par G = poids surfacique D × largeur b (kN/ml).
-' Plancher (épaisseur e à saisir en F) : poids surfacique selon le type
-'   dalle pleine      : 25 × e                    (C = 25, D vide)
-'   à poutrelles      : 0,05 × 25 + (e - 0,05) × 11  (C vide, D = cette formule)
-'   bois traditionnel : 1,5 kN/m²                 (C vide, D = 1,5)
+' Plancher : poids surfacique D écrit directement selon le type choisi (épaisseur dans
+' la désignation) : dalle pleine 10 à 30 cm : 25 x e ; poutrelles + hourdis 12+5, 13+4,
+' 16+4, 20+5 : valeurs usuelles ; bois traditionnel : 1,5 kN/m² ; G = D x l
 ' Ligne 74 : TOTAL G = somme des sous-totaux (G10 + G17 + ... + G73). Le sous-total
 ' d'un étage masqué vaut 0 (SOUS.TOTAL ignore les lignes masquées).
-' Pour un mur : le type se choisit en B, l'épaisseur en E (liste adaptée au type),
-' la hauteur h du mur se saisit en F, et :
-'   D = poids volumique × épaisseur E + 0,2   (0,2 kN/m² d'enduits et d'isolant
-'       thermique ou acoustique, voir ENDUIT_ISOLANT)
+' Pour un mur : le type et l'épaisseur se choisissent en B (« Agglos creux end+isol
+' 20 cm »), la hauteur h du mur se saisit en F, et :
+'   D = poids volumique × épaisseur + 0,2 si « end+isol » (0,2 kN/m² d'enduits et
+'       d'isolant, voir ENDUIT_ISOLANT ; murs du soubassement sans enduit ni isolant)
 '   G = (100 - % d'ouvertures I1) / 100 × D × h   (kN/ml ; I1 pour le mur 1,
 '       T1, AE1... pour les copies : chaque mur a son propre pourcentage)
 ' Pour une poutre ou un poteau : le poids volumique C est rempli selon le type.
@@ -65,22 +64,42 @@ Private Const TYPES_TOITURE As String = "Toiture fermettes industrielles + tuile
 Public Const LIGNE_POIDS_TOITURE As String = "Poids surfacique de la toiture"   ' ligne sous Toiture
 Private Const PENTES As String = "18,20,25,30,45"   ' pentes des versants (°)
 
-' Charte GEOSKILLS : saisies en vert émeraude clair, valeurs calculées en
-' bleu très clair (comme les autres feuilles)
-Private Const PLANCHERS As String = "Plancher dalle pleine,Plancher à poutrelles,Plancher bois traditionnel"
+' Charte GEOSKILLS : saisies en Vert Émeraude, valeurs calculées en blanc (module Charte)
+' Planchers : dalle pleine selon l'épaisseur (poids surfacique 25 x e) et poutrelles +
+' hourdis béton selon la composition (valeurs usuelles, à vérifier auprès du fabricant)
+Private Const PLANCHERS As String = "Plancher dalle pleine 10 cm,Plancher dalle pleine 12 cm,Plancher dalle pleine 13 cm,Plancher dalle pleine 15 cm,Plancher dalle pleine 16 cm,Plancher dalle pleine 18 cm,Plancher dalle pleine 20 cm,Plancher dalle pleine 22 cm,Plancher dalle pleine 24 cm,Plancher dalle pleine 25 cm,Plancher dalle pleine 30 cm," & _
+    "Plancher poutrelles hourdis 12+5,Plancher poutrelles hourdis 13+4,Plancher poutrelles hourdis 16+4,Plancher poutrelles hourdis 20+5,Plancher bois traditionnel"
 Private Const POUTRES As String = "Poutre BA,Poutre bois,Poutre métallique"
 Private Const POTEAUX As String = "Poteau BA,Poteau bois,Poteau métallique"
 Private Const SEMELLES As String = "Semelle BA,Semelle filante,Semelle béton non armé,Semelle gros béton," & _
     "Semelle maçonnerie de moellons"
 Private Const REVETEMENTS As String = "Carrelage grès cérame,Dalles épaisses (marbre),Parquet traditionnel,Sols minces"
 Private Const ENDUIT_ISOLANT As Double = 0.2   ' kN/m², enduits + isolant (ajouté aux murs)
-' Intitulé des murs : type + « + enduit et isolant » (0,2 kN/m² compris dans D).
-' La liste fait 255 caractères, le maximum accepté par Excel pour une liste.
-Private Const SUFFIXE_MUR As String = " + enduit et isolant"
-Private Const MURS As String = "Agglos béton creux + enduit et isolant," & _
-    "Agglos béton plein + enduit et isolant,Béton banché + enduit et isolant," & _
-    "Briques creuses + enduit et isolant,Briques Monomur + enduit et isolant," & _
-    "Briques pleines + enduit et isolant,Pierre de taille + enduit et isolant"
+' Murs : désignation = type + « end+isol » (enduits et isolant, 0,2 kN/m² ajoutés au
+' poids surfacique) + épaisseur (« 20 cm »), une autre épaisseur peut être saisie à la main
+' (ex. « Agglos creux end+isol 18 cm ») ; murs du soubassement : sans enduit ni isolant
+Private Const SUFFIXE_MUR As String = " end+isol"
+Private Const MURS As String = "Agglos creux end+isol 15 cm,Agglos creux end+isol 20 cm," & _
+    "Agglos creux end+isol 22 cm,Agglos pleins end+isol 15 cm," & _
+    "Agglos pleins end+isol 20 cm,Blocs à bancher end+isol 15 cm," & _
+    "Blocs à bancher end+isol 20 cm,Blocs à bancher end+isol 25 cm," & _
+    "Blocs à bancher end+isol 30 cm,Béton banché end+isol 15 cm," & _
+    "Béton banché end+isol 20 cm,Béton banché end+isol 25 cm," & _
+    "Béton banché end+isol 30 cm,Briques creuses end+isol 15 cm," & _
+    "Briques creuses end+isol 20 cm,Briques creuses end+isol 25 cm," & _
+    "Briques Monomur end+isol 30 cm,Briques Monomur end+isol 37 cm," & _
+    "Briques pleines end+isol 10 cm,Briques pleines end+isol 22 cm," & _
+    "Briques pleines end+isol 33 cm,Pierre de taille end+isol 30 cm," & _
+    "Pierre de taille end+isol 40 cm,Pierre de taille end+isol 50 cm," & _
+    "Pierre de taille end+isol 60 cm"
+Private Const MURS_SOUB As String = "Agglos creux 15 cm,Agglos creux 20 cm,Agglos creux 22 cm,Agglos pleins 15 cm," & _
+    "Agglos pleins 20 cm,Blocs à bancher 15 cm,Blocs à bancher 20 cm," & _
+    "Blocs à bancher 25 cm,Blocs à bancher 30 cm,Béton banché 15 cm," & _
+    "Béton banché 20 cm,Béton banché 25 cm,Béton banché 30 cm,Briques creuses 15 cm," & _
+    "Briques creuses 20 cm,Briques creuses 25 cm,Briques Monomur 30 cm," & _
+    "Briques Monomur 37 cm,Briques pleines 10 cm,Briques pleines 22 cm," & _
+    "Briques pleines 33 cm,Pierre de taille 30 cm,Pierre de taille 40 cm," & _
+    "Pierre de taille 50 cm,Pierre de taille 60 cm"
 
 ' Niveaux d'étage (liste en C1) : RDC à R+5, sans, avec 1 ou 2 niveaux sous le RDC
 ' (sous-sol ou vide sanitaire, liste du titre Sous-sol n / Vide sanitaire n)
@@ -131,7 +150,7 @@ Public Sub RemplirChargePermanente()
             listes = Array("Vide sanitaire", POTEAUX, MURS)
             nomBloc = "vide sanitaire"
         ElseIf e = -4 Then
-            listes = Array("Soubassement", POTEAUX, SEMELLES, MURS)
+            listes = Array("Soubassement", POTEAUX, SEMELLES, MURS_SOUB)
             nomBloc = "soubassement"
         Else
             listes = Array("Étage " & e, REVETEMENTS, PLANCHERS, POUTRES, POTEAUX, MURS)
@@ -215,14 +234,34 @@ End Sub
 ' Épaisseurs possibles (en cm) selon le type de mur ; "" si ce n'est pas un mur.
 ' (le suffixe « + enduit et isolant » de l'intitulé est ignoré)
 Public Function EpaisseursMur(typeMur As String) As String
-    Select Case Replace(typeMur, SUFFIXE_MUR, "")
-        Case "Agglos béton creux", "Agglos béton plein": EpaisseursMur = "15 cm,20 cm"
-        Case "Béton banché":    EpaisseursMur = "20 cm,25 cm,30 cm"
-        Case "Briques creuses": EpaisseursMur = "15 cm,20 cm,25 cm"
-        Case "Briques Monomur": EpaisseursMur = "30 cm,37 cm"
-        Case "Briques pleines": EpaisseursMur = "10 cm,21.5 cm,33 cm"
-        Case "Pierre de taille": EpaisseursMur = "30 cm,40 cm,50 cm,60 cm"
-    End Select
+    EpaisseursMur = ""                       ' épaisseur dans la désignation du mur (voir EstMur)
+End Function
+
+' Vrai si la désignation est un mur : type connu en tête et épaisseur « xx cm »
+Public Function EstMur(nom As String) As Boolean
+    EstMur = (TypeMur(nom) <> "" And EpaisseurMur(nom) > 0)
+End Function
+
+' Type de mur en tête de la désignation (« Agglos creux », « Blocs à bancher »...)
+Public Function TypeMur(nom As String) As String
+    Dim t As Variant
+    For Each t In Array("Agglos creux", "Agglos pleins", "Blocs à bancher", "Béton banché", "Briques creuses", _
+            "Briques Monomur", "Briques pleines", "Pierre de taille")
+        If Left(nom, Len(t)) = t Then TypeMur = t: Exit Function
+    Next t
+End Function
+
+' Épaisseur du mur (m) lue dans la désignation : nombre placé devant « cm »
+Public Function EpaisseurMur(nom As String) As Double
+    Dim k As Long, j As Long, t As String
+    k = InStr(1, nom, " cm", vbTextCompare)
+    If k = 0 Then Exit Function
+    j = k - 1
+    Do While j > 0
+        If Mid(nom, j, 1) Like "[0-9.,]" Then j = j - 1 Else Exit Do
+    Loop
+    t = Replace(Mid(nom, j + 1, k - j - 1), ",", ".")
+    If t <> "" Then EpaisseurMur = Val(t) / 100
 End Function
 
 ' Liste des toitures pour la désignation : chaque type de toiture en pente avec
@@ -324,14 +363,15 @@ End Function
 ' Poids volumique apparent (kN/m³) d'un mur, vides des blocs creux compris.
 ' Poids surfacique du mur = cette valeur × épaisseur (m).
 Public Function PoidsVolumiqueMur(typeMur As String) As Double
-    Select Case Replace(typeMur, SUFFIXE_MUR, "")
-        Case "Agglos béton creux": PoidsVolumiqueMur = 9      ' 15 cm -> 1,35 kN/m²
-        Case "Agglos béton plein": PoidsVolumiqueMur = 20     ' 20 cm -> 4,00 kN/m²
-        Case "Béton banché":       PoidsVolumiqueMur = 25     ' 20 cm -> 5,00 kN/m²
-        Case "Briques creuses":    PoidsVolumiqueMur = 9      ' 20 cm -> 1,80 kN/m²
-        Case "Briques Monomur":    PoidsVolumiqueMur = 8      ' 30 cm -> 2,40 kN/m²
-        Case "Briques pleines":    PoidsVolumiqueMur = 18     ' 21,5 cm -> 3,87 kN/m²
-        Case "Pierre de taille":   PoidsVolumiqueMur = 22     ' 30 cm -> 6,60 kN/m²
+    Select Case TypeMur(typeMur)
+        Case "Agglos creux":     PoidsVolumiqueMur = 9      ' 20 cm -> 1,80 kN/m²
+        Case "Agglos pleins":    PoidsVolumiqueMur = 20     ' 20 cm -> 4,00 kN/m²
+        Case "Blocs à bancher":  PoidsVolumiqueMur = 24     ' blocs remplis de béton : 20 cm -> 4,80 kN/m²
+        Case "Béton banché":     PoidsVolumiqueMur = 25     ' 20 cm -> 5,00 kN/m²
+        Case "Briques creuses":  PoidsVolumiqueMur = 9      ' 20 cm -> 1,80 kN/m²
+        Case "Briques Monomur":  PoidsVolumiqueMur = 8      ' 30 cm -> 2,40 kN/m²
+        Case "Briques pleines":  PoidsVolumiqueMur = 18     ' 22 cm -> 3,96 kN/m²
+        Case "Pierre de taille": PoidsVolumiqueMur = 22     ' 30 cm -> 6,60 kN/m²
     End Select
 End Function
 
@@ -365,12 +405,12 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
         AfficherEtages ws                    ' poids de la toiture ou plancher de toiture affichés
     ElseIf Left(typeElement, 3) = "RDC" Then
         AfficherEtages ws                    ' sous-sols / vide sanitaire affichés ou non
-    ElseIf EpaisseursMur(typeElement) <> "" Then
+    ElseIf EstMur(typeElement) Then
         MajEpaisseurMur ws, ligne, dc
     ElseIf Left(typeElement, 8) = "Plancher" Then
         MajPlancher ws, ligne, typeElement, dc
-        ' Plancher : gmax = L x (gamma x ep + g'), L = profondeur e (colonne G), ep = h
-        ' (colonne F) ; le revêtement (ligne au-dessus) ajoute g' x e
+        ' Plancher : gmax = l x g, l = linéaire (colonne G), g = poids surfacique du
+        ' plancher choisi (D) ; le revêtement (ligne au-dessus) ajoute g' x l
         ws.Cells(ligne, 9 + dc).FormulaR1C1 = _
             "=IF(RC[-7]="""","""",(N(RC[-6])*N(RC[-3])+N(RC[-5]))*N(RC[-2]))"
     ElseIf ChargeRevetement(typeElement) > 0 Then
@@ -410,46 +450,48 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
     End If
 End Sub
 
-' Poids du plancher selon son type ; la charge se calcule avec C × F + D (F = épaisseur).
+' Poids surfacique du plancher choisi, écrit directement en D (C vidé) : dalle pleine
+' 25 x e (e lue dans la désignation), poutrelles + hourdis béton (valeurs usuelles),
+' plancher bois 1,5 kN/m²
 Public Sub MajPlancher(ws As Worksheet, ligne As Long, typePlancher As String, _
         Optional dc As Long = 0)
-    Select Case typePlancher
-        Case "Plancher dalle pleine"            ' 25 × e
-            ws.Cells(ligne, 3 + dc).Value = PoidsVolumique(typePlancher)
-            ws.Cells(ligne, 4 + dc).ClearContents
-        Case "Plancher à poutrelles"            ' 0,05 × 25 + (e - 0,05) × 11
-            ws.Cells(ligne, 3 + dc).ClearContents
-            ws.Cells(ligne, 4 + dc).FormulaR1C1 = "=IF(RC[2]="""",0,0.05*" & _
-                PoidsVolumique(typePlancher) & "+(RC[2]-0.05)*11)"
-        Case "Plancher bois traditionnel"       ' 1,5 kN/m²
-            ws.Cells(ligne, 3 + dc).ClearContents
-            ws.Cells(ligne, 4 + dc).Value = 1.5
-    End Select
+    ws.Cells(ligne, 3 + dc).ClearContents
+    ws.Cells(ligne, 4 + dc).Value = PoidsPlancher(typePlancher)
 End Sub
 
-' Met en E la liste des épaisseurs du mur choisi en B, et la première en mètres.
-' Le poids surfacique D suit l'épaisseur E par formule (γ × E + 0,2 d'enduits et
-' isolant) ; C est vidé pour ne pas compter le poids du mur deux fois.
-' La hauteur h du mur se saisit en F. La charge G du mur tient compte du
-' pourcentage d'ouvertures de son tableau (I1, T1, AE1...) : G = (100 - I1) / 100 × D × h.
-Public Sub MajEpaisseurMur(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
-    Dim liste As String, typeMur As String
+' Poids surfacique (kN/m²) d'un plancher d'après sa désignation
+Public Function PoidsPlancher(nom As String) As Double
+    If InStr(1, nom, "dalle pleine", vbTextCompare) > 0 Then
+        PoidsPlancher = 25 * EpaisseurMur(nom)          ' béton armé 25 kN/m3 x épaisseur
+    ElseIf InStr(1, nom, "hourdis", vbTextCompare) > 0 Then
+        Select Case Trim(Mid(nom, InStrRev(nom, " ") + 1))
+            Case "12+5": PoidsPlancher = 2.75
+            Case "13+4": PoidsPlancher = 2.7
+            Case "16+4": PoidsPlancher = 2.85
+            Case "20+5": PoidsPlancher = 3.45
+            Case Else:   PoidsPlancher = 2.85
+        End Select
+    ElseIf InStr(1, nom, "bois", vbTextCompare) > 0 Then
+        PoidsPlancher = 1.5
+    End If
+End Function
 
+' Mur : poids surfacique D = poids volumique x épaisseur de la désignation (+ 0,2 kN/m²
+' d'enduits et d'isolant si « end+isol ») ; C et E (largeur) vidés : non utilisés. La
+' hauteur h du mur se saisit en F. La charge G du mur tient compte du pourcentage
+' d'ouvertures de son tableau (I1, T1, AE1...) : G = (100 - I1) / 100 x D x h.
+Public Sub MajEpaisseurMur(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
+    Dim typeMur As String, e As Double
     typeMur = CStr(ws.Cells(ligne, 2 + dc).Value)
-    liste = EpaisseursMur(typeMur)
-    If liste = "" Then Exit Sub
-    With ws.Cells(ligne, 5 + dc)            ' épaisseur en E
-        .Validation.Delete
-        .Validation.Add xlValidateList, xlValidAlertStop, , liste
-        .Validation.ShowError = False       ' autre épaisseur saisissable à la main
-        .Value = Val(liste) / 100           ' "15 cm" -> 0.15 m
-        .NumberFormat = "0.000"
-    End With
+    e = EpaisseurMur(typeMur)
+    If e <= 0 Then Exit Sub
+    ws.Cells(ligne, 5 + dc).Validation.Delete
+    ws.Cells(ligne, 5 + dc).ClearContents
     ws.Cells(ligne, 6 + dc).Validation.Delete   ' F : hauteur h du mur, saisie libre
     ws.Cells(ligne, 3 + dc).ClearContents
-    ws.Cells(ligne, 4 + dc).FormulaR1C1 = "=" & _
-        Replace(CStr(PoidsVolumiqueMur(typeMur)), ",", ".") & "*RC[1]+" & _
-        Replace(CStr(ENDUIT_ISOLANT), ",", ".")
+    ws.Cells(ligne, 4 + dc).Formula = "=" & Replace(CStr(PoidsVolumiqueMur(typeMur)), ",", ".") & "*" & _
+        Replace(CStr(e), ",", ".") & IIf(InStr(1, typeMur, SUFFIXE_MUR, vbTextCompare) > 0, "+" & _
+        Replace(CStr(ENDUIT_ISOLANT), ",", "."), "")
     ' G (kN/ml, colonne I) = (100 - % d'ouvertures en ligne 1, colonne I du même
     ' tableau) / 100 × D × h
     ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(RC[-7]="""","""",(100-R1C)/100*RC[-5]*RC[-3])"
@@ -564,6 +606,10 @@ Public Sub AfficherEtages(ws As Worksheet)
                         ws.Cells(r, 8 + k * PAS_MUR).Interior.Pattern = xlNone
                     End If
                 End If
+                ' Murs : largeur b non utilisée (épaisseur dans la désignation) ; planchers :
+                ' hauteur h non utilisée (épaisseur dans la désignation)
+                If EstMur(t) Then ws.Cells(r, 5 + k * PAS_MUR).Interior.Pattern = xlNone
+                If Left(t, 8) = "Plancher" Then ws.Cells(r, 6 + k * PAS_MUR).Interior.Pattern = xlNone
                 ' Toiture en pente (poids surfacique) : linéaire l à saisir, b et h non
                 ' utilisés (blancs)
                 If t = LIGNE_POIDS_TOITURE Then

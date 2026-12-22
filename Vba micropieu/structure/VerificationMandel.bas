@@ -77,7 +77,8 @@ Public Sub VerificationMandel()
         m = m + 1
     Loop
     For i = 1 To 80
-        If CStr(wc.Cells(r0 + 1, i).Value) = ChrW(934) & " RETENU" Then cPhi = i
+        If CStr(wc.Cells(r0 + 1, i).Value) = ChrW(934) & " MICROPIEU" Or CStr(wc.Cells(r0 + 1, i).Value) = _
+            ChrW(934) & " RETENU" Then cPhi = i
         If CStr(wc.Cells(r0, i).Value) = "PROFONDEUR RÉELLE (m)" Then cDr = i
         If cDr = 0 And CStr(wc.Cells(r0, i).Value) = "PROFONDEUR RETENUE (m)" Then cDr = i
         If CStr(wc.Cells(r0 + 1, i).Value) = "Incliné" Then cIn = i
@@ -120,19 +121,19 @@ Public Sub VerificationMandel()
     alp = "N(" & DONNEES & "$D$" & lm + 10 & ")"
     nat = DONNEES & "$D$" & lm + 7
     bet = "IF(OR(" & nat & "=""Tourbe""," & nat & "=""Argile""),12,IF(" & nat & "=""Limon"",7.5,4.5))"
-    b0 = "IF(N(" & DONNEES & "$D$" & lp + 22 & ")>0,N(" & DONNEES & "$D$" & lp + 22 & "),0.6)"
-    sol = DONNEES & "$D$" & lp + 21
+    b0 = "IF(N(" & DONNEES & "$D$" & lp + 24 & ")>0,N(" & DONNEES & "$D$" & lp + 24 & "),0.6)"
+    sol = DONNEES & "$D$" & lp + 23
     ' Condition en tête (« Vérification structurelle ») : encastrée -> courbe 2, libre ->
     ' courbe 4 ; à défaut, « Données du projet » (conditions en tête de la fondation)
     v = Application.Match("Condition en tête", ws.Range("B1:B500"), 0)
     If Not IsError(v) Then
         enc = "($D$" & CLng(v) & "=""Micropieu encastré en tête"")"
     Else
-        enc = "(" & DONNEES & "$D$" & lp + 18 & "=""Encastré en tête"")"
+        enc = "(" & DONNEES & "$D$" & lp + 20 & "=""Encastré en tête"")"
     End If
     ' Durée des charges (« Données du projet ») : seul le Kf de cette durée est calculé
-    longue = (CStr(ActiveWorkbook.Worksheets("Données du projet").Range("D" & lp + 23).Value) <> "Courte durée")
-    dur = "IF(" & DONNEES & "$D$" & lp + 23 & "=""Courte durée"",1,2)"
+    longue = (CStr(ActiveWorkbook.Worksheets("Données du projet").Range("D" & lp + 25).Value) <> "Courte durée")
+    dur = "IF(" & DONNEES & "$D$" & lp + 25 & "=""Courte durée"",1,2)"
     lt = "IF(" & enc & ",1.75,1)"             ' limite de la formule pour lambda voisin de 0
     coulis = "N(" & DONNEES & "D" & LIGNE_COULIS + 1 & ")>500,N(" & DONNEES & "D" & LIGNE_COULIS & ")>0,N(" & DONNEES & "D" & _
         LIGNE_COULIS & ")<0.5," & DONNEES & "D" & lp + 12 & "<>""Traction"""
@@ -191,7 +192,7 @@ Public Sub VerificationMandel()
         CELLULE_METHODE).Value) = "Méthode pénétrométrique", "Résistance de pointe qc de la couche molle " & _
         "(méthode pénétrométrique)", "Module pressiométrique EM de la couche molle"), _
         "Coefficient rhéologique " & ChrW(945) & " (ou " & ChrW(946) & ")", "Kf (durée des charges : " & _
-        LCase(CStr(ActiveWorkbook.Worksheets("Données du projet").Range("D" & lp + 23).Value)) & ")", "Profondeur réelle", "Demi-longueur", _
+        LCase(CStr(ActiveWorkbook.Worksheets("Données du projet").Range("D" & lp + 25).Value)) & ")", "Profondeur réelle", "Demi-longueur", _
         "Demi-longueur réduite", ChrW(966) & " (" & ChrW(955) & " voisin de 0)", ChrW(966) & " (" & ChrW(955) & _
         " assez grand)", ChrW(966) & " retenu", "Charge critique", "Charge critique admissible", _
         "Effort de compression ELS dans l'axe", "Rapport", "Vérification")
