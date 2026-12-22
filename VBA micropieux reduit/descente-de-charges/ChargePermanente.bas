@@ -334,6 +334,7 @@ Public Sub MajEpaisseurMur(ws As Worksheet, ligne As Long, Optional dc As Long =
     ws.Cells(ligne, 3 + dc).ClearContents
     ws.Cells(ligne, 4 + dc).Formula = "=" & Replace(CStr(PoidsVolumiqueMur(typeMur)), ",", ".") & "*" & Replace(CStr(e), ",", ".") & IIf(InStr(1, typeMur, SUFFIXE_MUR, vbTextCompare) > 0, "+" & Replace(CStr(ENDUIT_ISOLANT), ",", "."), "")
     ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(RC[-7]="""","""",(100-R1C)/100*RC[-5]*RC[-3])"
+    If Not enRemplissage Then FormulesSemelleIsolee ws
 End Sub
 Public Sub AfficherEtages(ws As Worksheet)
     Dim niveau As Long, rdc As String, terrasse As Boolean, nSS As Long, bloc As String

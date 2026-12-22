@@ -549,6 +549,8 @@ Public Sub MajEpaisseurMur(ws As Worksheet, ligne As Long, Optional dc As Long =
     ' G (kN/ml, colonne I) = (100 - % d'ouvertures en ligne 1, colonne I du même
     ' tableau) / 100 × D × h
     ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(RC[-7]="""","""",(100-R1C)/100*RC[-5]*RC[-3])"
+    ' soubassement (poteau et semelle à « Non ») et couleur du linéaire l : selon le niveau
+    If Not enRemplissage Then FormulesSemelleIsolee ws
 End Sub
 
 ' Affiche la toiture et les étages 1 à niveau (C1), masque les autres.
