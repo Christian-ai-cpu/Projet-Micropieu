@@ -109,11 +109,11 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
     nom = IIf(isolee, "Pot ", "Mur ")
     nL = IIf(isolee, 0, n)
     nP = IIf(typeF = "Semelle filante", 0, n)
-    nE = IIf(typeF = "Mixte", 5, 4)
+    nE = IIf(typeF = "Mixte", 6, 4)
     If isolee Then
         ws.Range("B" & L + 5 & ":D" & L + 5).Value = Array("POTEAU", "G (kN)", "Q (kN)")
-    ElseIf nE = 5 Then
-        ws.Range("B" & L + 5 & ":E" & L + 5).Value = Array("MUR", "G (kN/ml)", "Q (kN/ml)", "G poteaux (kN)")
+    ElseIf nE = 6 Then
+        ws.Range("B" & L + 5 & ":F" & L + 5).Value = Array("MUR", "G (kN/ml)", "Q (kN/ml)", "G poteaux (kN)", "Q poteaux (kN)")
     Else
         ws.Range("B" & L + 5 & ":D" & L + 5).Value = Array("MUR", "G (kN/ml)", "Q (kN/ml)")
     End If
@@ -123,7 +123,10 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
         If rG > 0 Then
             ws.Range("C" & r).Formula = "=N(" & ws.Cells(rG, 3 + (j - 1) * PAS_MUR).Address & ")"
             ws.Range("D" & r).Formula = "=N(" & ws.Cells(rG + 1, 3 + (j - 1) * PAS_MUR).Address & ")"
-            If nE = 5 Then ws.Range("E" & r).Formula = "=N(" & ws.Cells(rG + 2, 3 + (j - 1) * PAS_MUR).Address & ")"
+            If nE = 6 Then
+                ws.Range("E" & r).Formula = "=N(" & ws.Cells(rG + 2, 3 + (j - 1) * PAS_MUR).Address & ")"
+                ws.Range("F" & r).Formula = "=N(" & ws.Cells(rG + 3, 3 + (j - 1) * PAS_MUR).Address & ")"
+            End If
         End If
     Next j
     ws.Range(ws.Cells(L + 6, 3), ws.Cells(L + 5 + n, nE)).Interior.Color = COUL_CALCUL
@@ -189,7 +192,10 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
             fG = SommeProduits(ws, r, 3 + nL, n, "C", L + 6): fQ = SommeProduits(ws, r, 3 + nL, n, "D", L + 6)
         Else
             fG = SommeProduits(ws, r, 3, n, "C", L + 6): fQ = SommeProduits(ws, r, 3, n, "D", L + 6)
-            If nP > 0 Then fG = fG & "+" & SommeProduits(ws, r, 3 + nL, n, "E", L + 6)
+            If nP > 0 Then
+                fG = fG & "+" & SommeProduits(ws, r, 3 + nL, n, "E", L + 6)
+                fQ = fQ & "+" & SommeProduits(ws, r, 3 + nL, n, "F", L + 6)
+            End If
         End If
         ws.Cells(r, x0).Formula = "=IFERROR(" & fG & ","""")"
         ws.Cells(r, x0 + 1).Formula = "=IFERROR(" & fQ & ","""")"
