@@ -8,15 +8,15 @@ Private Const COUL_CALCUL As Long = 16777215
 Private Const NOM_FEUILLE As String = "Données du projet"
 Private Const CELLULE_PHASE As String = "C11"
 Private Const LIGNE_FONDATION As Long = 17
-Public Const LIGNE_DONNEES_FONDATION As Long = 39
-Public Const LIGNE_TN As Long = 35
+Public Const LIGNE_DONNEES_FONDATION As Long = 41
+Public Const LIGNE_TN As Long = 37
 Public Const CELLULE_CATEGORIE_BAT As String = "C18"
-Public Const CELLULE_METHODE As String = "D43"
-Public Const LIGNE_COUCHE_MOLLE As Long = 70
-Public Const CELLULE_NB_COUCHES As String = "C49"
-Public Const LIGNE_COUCHES As Long = 51
+Public Const CELLULE_METHODE As String = "D45"
+Public Const LIGNE_COUCHE_MOLLE As Long = 72
+Public Const CELLULE_NB_COUCHES As String = "C51"
+Public Const LIGNE_COUCHES As Long = 53
 Public Const MAX_COUCHES As Long = 15
-Public Const LIGNE_PIEU As Long = 85
+Public Const LIGNE_PIEU As Long = 87
 Public Const NB_DIAMETRES As Long = 4
 Public Const LIGNE_DIAMETRES As Long = LIGNE_PIEU + 15
 Public Const LIGNE_CE As Long = LIGNE_PIEU + 19
@@ -130,26 +130,26 @@ Public Sub CreerDonneesProjet()
     Liste ws.Range("C20"), "1,2,3,4,5"
     SousTitre ws, 24, "Références normatives"
     ws.Range("B25:D25").Value = Array("Référence", "Date", "Intitulé")
-    normes = Array( Array("NF EN 1990", "mars 2003", "Eurocode 0 - Bases de calcul des structures"), Array("NF EN 1992-1-1", "octobre 2005", "Eurocode 2 - Calcul des structures en béton - Partie 1-1 : règles générales et règles pour les bâtiments"), Array("NF P22-311-1", "octobre 2005", "Eurocode 3 (NF EN 1993-1-1) - Calcul des structures en acier - Partie 1-1 : règles générales et règles pour les bâtiments"), Array("NF P94-251-1", "juin 2005", "Eurocode 7 (NF EN 1997-1) - Calcul géotechnique - Partie 1 : règles générales"), Array("NF P94-262", "juillet 2012", "Justification des ouvrages géotechniques - Norme d'application nationale de l'Eurocode 7 - Fondations profondes"), Array("NF EN 1998-1", "septembre 2005", "Eurocode 8 - Calcul des structures pour leur résistance aux séismes - Partie 1 : règles générales, actions sismiques et règles pour les bâtiments"), _
-        Array("NF EN 1998-5", "septembre 2005", "Eurocode 8 - Partie 5 : fondations, ouvrages de soutènement et aspects géotechniques"))
+    normes = Array( Array("NF EN 1990", "mars 2003", "Eurocode 0 - Bases de calcul des structures"), Array("NF EN 1992-1-1", "octobre 2005", "Eurocode 2 - Calcul des structures en béton - Partie 1-1 : règles générales et règles pour les bâtiments"), Array("NF P22-311-1", "octobre 2005", "Eurocode 3 (NF EN 1993-1-1) - Calcul des structures en acier - Partie 1-1 : règles générales et règles pour les bâtiments"), Array("NF P94-251-1", "juin 2005", "Eurocode 7 (NF EN 1997-1) - Calcul géotechnique - Partie 1 : règles générales"), Array("NF P94-262", "juillet 2012", "Justification des ouvrages géotechniques - Norme d'application nationale de l'Eurocode 7 - Fondations profondes"), Array("NF P94-262/A1", "juillet 2018", "Justification des ouvrages géotechniques - Fondations profondes - Amendement A1 (additif 2018 à la NF P94-262)"), Array("NF EN 14199", "2015", _
+            "Exécution des travaux géotechniques spéciaux - Micropieux"), Array("NF EN 1998-1", "septembre 2005", "Eurocode 8 - Calcul des structures pour leur résistance aux séismes - Partie 1 : règles générales, actions sismiques et règles pour les bâtiments"), Array("NF EN 1998-5", "septembre 2005", "Eurocode 8 - Partie 5 : fondations, ouvrages de soutènement et aspects géotechniques"))
     For r = 0 To UBound(normes)
         ws.Range("B" & 26 + r & ":D" & 26 + r).Value = normes(r)
     Next r
-    For r = 25 To 32
+    For r = 25 To 34
         ws.Range("D" & r & ":I" & r).Merge
     Next r
-    ws.Range("B34").Value = "Référentiel altimétrique"
-    ws.Range("B35").Value = "Niveau du terrain naturel"
-    Liste ws.Range("D34"), "NGF-IGN69,NGF-IGN78,NVP,IGN,Local"
-    ws.Range("D35").NumberFormat = "0.00"
-    ws.Range("E35").Formula = "=IF(D34=""Local"",""m/TN"",""m ""&D34)"
-    ws.Range("D34:E35").HorizontalAlignment = xlCenter
-    ws.Range("B34:C34").Merge
-    ws.Range("B35:C35").Merge
+    ws.Range("B36").Value = "Référentiel altimétrique"
+    ws.Range("B37").Value = "Niveau du terrain naturel"
+    Liste ws.Range("D36"), "NGF-IGN69,NGF-IGN78,NVP,IGN,Local"
+    ws.Range("D37").NumberFormat = "0.00"
+    ws.Range("E37").Formula = "=IF(D36=""Local"",""m/TN"",""m ""&D36)"
+    ws.Range("D36:E37").HorizontalAlignment = xlCenter
+    ws.Range("B36:C36").Merge
+    ws.Range("B37:C37").Merge
     lm = LIGNE_DONNEES_FONDATION
     SousTitre ws, lm, "Données de la fondation existante"
     ws.Range("B" & lm + 1 & ":B" & lm + 5).Value = Application.Transpose(Array( "Cote de l'arase supérieure de la fondation", "Base du micropieu", "Présence de nappe phréatique", "Méthode de sondage", "Niveau de l'eau (affiché si nappe phréatique)"))
-    ws.Range("E" & lm + 1 & ":E" & lm + 2).Formula = "=$E$35"
+    ws.Range("E" & lm + 1 & ":E" & lm + 2).Formula = "=$E$" & LIGNE_TN
     ws.Range("E" & lm + 5).Value = "m"
     ws.Range("D" & lm + 1 & ":D" & lm + 2 & ",D" & lm + 5).NumberFormat = "0.00"
     ws.Range("D" & lm + 1 & ":E" & lm + 5).HorizontalAlignment = xlCenter
@@ -196,7 +196,7 @@ Public Sub CreerDonneesProjet()
         .HorizontalAlignment = xlCenter
     End With
     ws.Range("B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES - 1).Value = Array("N° de couche", "Nom de couche", "Catégorie de sol (NF P94-262)", "Courbe fsol (NF P94-262)", "Prof. bas", "Épaisseur (m)", "Pression limite pl* (MPa)", "Pression de fluage pf* (MPa)", "Module pressiométrique EM (MPa)", "Résistance de pointe qc (MPa)", "Poids volumique " & ChrW(947) & " (kN/m3)", "Cohésion c' (kPa)", "Angle de frottement " & ChrW(966) & "' (°)", "Terrain neutralisé", "Prise comme couche d'ancrage")
-    ws.Range("F" & LIGNE_COUCHES - 1).Formula = "=""Prof. bas (""&$E$35&"")"""
+    ws.Range("F" & LIGNE_COUCHES - 1).Formula = "=""Prof. bas (""&$E$" & LIGNE_TN & "&"")"""
     For r = LIGNE_COUCHES To LIGNE_COUCHES + MAX_COUCHES - 1
         ws.Range("B" & r).Value = r - LIGNE_COUCHES + 1
         ws.Range("C" & r).Validation.Delete
@@ -314,7 +314,7 @@ Public Sub CreerDonneesProjet()
     For r = la + 6 To LIGNE_ACIER + 21
         If r <= la + 9 Or r >= LIGNE_ACIER Then ws.Range("B" & r & ":C" & r).Merge
     Next r
-    With ws.Range("B16:C20,B25:I32,B34:E35,B" & LIGNE_COUCHES - 2 & ":C" & LIGNE_COUCHES - 2 & ",B" & LIGNE_COUCHES - 1 & ":P" & lc & ",B" & lm + 1 & ":E" & lm + 5 & ",B" & LIGNE_COUCHE_MOLLE & ":E" & LIGNE_COUCHE_MOLLE + 10 & ",B" & lp & ":D" & lp + 25 & ",B" & la + 6 & ":E" & la + 9 & ",B" & LIGNE_ACIER & ":E" & LIGNE_ACIER + 21)
+    With ws.Range("B16:C20,B25:I34,B36:E37,B" & LIGNE_COUCHES - 2 & ":C" & LIGNE_COUCHES - 2 & ",B" & LIGNE_COUCHES - 1 & ":P" & lc & ",B" & lm + 1 & ":E" & lm + 5 & ",B" & LIGNE_COUCHE_MOLLE & ":E" & LIGNE_COUCHE_MOLLE + 10 & ",B" & lp & ":D" & lp + 25 & ",B" & la + 6 & ":E" & la + 9 & ",B" & LIGNE_ACIER & ":E" & LIGNE_ACIER + 21)
         .Borders.LineStyle = xlContinuous
         .VerticalAlignment = xlCenter
         .WrapText = True
@@ -324,7 +324,7 @@ Public Sub CreerDonneesProjet()
     ws.Range("B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES - 1).HorizontalAlignment = xlCenter
     ws.Range("D" & lp & ":D" & lp + 4 & ",D" & lp + 6 & ":D" & lp + 7 & ",D" & lp + 12 & ",D" & lp + 15 & ":D" & lp + 18 & ",D" & lp + 20 & ":D" & lp + 25).Interior.Color = COUL_SAISIE
     ws.Range("D" & lp + 5 & ",D" & lp + 8 & ":D" & lp + 11 & ",D" & lp + 13 & ":D" & lp + 14 & ",D" & LIGNE_CE).Interior.Color = COUL_CALCUL
-    ws.Range("C16:C20,D34:D35," & CELLULE_NB_COUCHES & ",D" & la + 6 & ":D" & la + 7 & ",D" & la + 9 & ",D" & LIGNE_ACIER & ":D" & LIGNE_ACIER + 1 & ",D" & LIGNE_ACIER + 8 & ":D" & LIGNE_ACIER + 10 & ",D" & LIGNE_ACIER + 12 & ",D" & LIGNE_ACIER + 15 & ",D" & LIGNE_ACIER + 17 & ",D" & LIGNE_ACIER + 20 & ":D" & LIGNE_ACIER + 21).Interior.Color = COUL_SAISIE
+    ws.Range("C16:C20,D36:D37," & CELLULE_NB_COUCHES & ",D" & la + 6 & ":D" & la + 7 & ",D" & la + 9 & ",D" & LIGNE_ACIER & ":D" & LIGNE_ACIER + 1 & ",D" & LIGNE_ACIER + 8 & ":D" & LIGNE_ACIER + 10 & ",D" & LIGNE_ACIER + 12 & ",D" & LIGNE_ACIER + 15 & ",D" & LIGNE_ACIER + 17 & ",D" & LIGNE_ACIER + 20 & ":D" & LIGNE_ACIER + 21).Interior.Color = COUL_SAISIE
     ws.Range("D" & la + 8 & ",D" & LIGNE_ACIER + 2 & ":D" & LIGNE_ACIER + 7 & ",D" & LIGNE_ACIER + 11 & ":D" & LIGNE_ACIER + 14 & ",D" & LIGNE_ACIER + 16 & ",D" & LIGNE_ACIER + 18 & ":D" & LIGNE_ACIER + 19).Interior.Color = COUL_CALCUL
     ws.Columns("A").ColumnWidth = 3
     ws.Columns("B").ColumnWidth = 30

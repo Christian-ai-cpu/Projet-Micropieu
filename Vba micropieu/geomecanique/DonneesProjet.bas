@@ -61,15 +61,15 @@ Private Const COUL_CALCUL As Long = 16777215       ' RGB(255, 255, 255) : Blanc 
 Private Const NOM_FEUILLE As String = "Données du projet"
 Private Const CELLULE_PHASE As String = "C11"
 Private Const LIGNE_FONDATION As Long = 17
-Public Const LIGNE_DONNEES_FONDATION As Long = 39    ' données de la fondation existante : arase en +1, base +2, nappe +3 (sous-titre en +0)
-Public Const LIGNE_TN As Long = 35                   ' niveau du terrain naturel (D) et unité des cotes (E)
+Public Const LIGNE_DONNEES_FONDATION As Long = 41    ' données de la fondation existante : arase en +1, base +2, nappe +3 (sous-titre en +0)
+Public Const LIGNE_TN As Long = 37                   ' niveau du terrain naturel (D) et unité des cotes (E)
 Public Const CELLULE_CATEGORIE_BAT As String = "C18" ' catégorie de bâtiment
-Public Const CELLULE_METHODE As String = "D43"      ' méthode de calcul retenue
-Public Const LIGNE_COUCHE_MOLLE As Long = 70 ' caractéristiques de la couche molle (70 à 80)
-Public Const CELLULE_NB_COUCHES As String = "C49"   ' nombre de couches saisi
-Public Const LIGNE_COUCHES As Long = 51       ' première couche de sol
+Public Const CELLULE_METHODE As String = "D45"      ' méthode de calcul retenue
+Public Const LIGNE_COUCHE_MOLLE As Long = 72 ' caractéristiques de la couche molle (72 à 82)
+Public Const CELLULE_NB_COUCHES As String = "C51"   ' nombre de couches saisi
+Public Const LIGNE_COUCHES As Long = 53       ' première couche de sol
 Public Const MAX_COUCHES As Long = 15         ' lignes prévues (au-delà du nombre : masquées)
-Public Const LIGNE_PIEU As Long = 85          ' type de pieu (caractéristiques de la fondation)
+Public Const LIGNE_PIEU As Long = 87          ' type de pieu (caractéristiques de la fondation)
 Public Const NB_DIAMETRES As Long = 4         ' diamètres B0 à B3 (colonne D, LIGNE_DIAMETRES et suivantes)
 Public Const LIGNE_DIAMETRES As Long = LIGNE_PIEU + 15 ' diamètre B0 (puis B1 à B3) dans les caractéristiques de la fondation
 Public Const LIGNE_CE As Long = LIGNE_PIEU + 19 ' coefficient d'efficacité Ce (effet de groupe, NF P94-262 annexe J)
@@ -277,6 +277,10 @@ Public Sub CreerDonneesProjet()
             "Eurocode 7 (NF EN 1997-1) - Calcul géotechnique - Partie 1 : règles générales"), _
         Array("NF P94-262", "juillet 2012", _
             "Justification des ouvrages géotechniques - Norme d'application nationale de l'Eurocode 7 - Fondations profondes"), _
+        Array("NF P94-262/A1", "juillet 2018", _
+            "Justification des ouvrages géotechniques - Fondations profondes - Amendement A1 (additif 2018 à la NF P94-262)"), _
+        Array("NF EN 14199", "2015", _
+            "Exécution des travaux géotechniques spéciaux - Micropieux"), _
         Array("NF EN 1998-1", "septembre 2005", _
             "Eurocode 8 - Calcul des structures pour leur résistance aux séismes - Partie 1 : règles générales, actions sismiques et règles pour les bâtiments"), _
         Array("NF EN 1998-5", "septembre 2005", _
@@ -284,21 +288,21 @@ Public Sub CreerDonneesProjet()
     For r = 0 To UBound(normes)
         ws.Range("B" & 26 + r & ":D" & 26 + r).Value = normes(r)
     Next r
-    For r = 25 To 32
+    For r = 25 To 34
         ws.Range("D" & r & ":I" & r).Merge
     Next r
 
     ' --- Référentiel altimétrique et niveau du terrain naturel ---
     ' Intitulé sur B:C fusionnées, valeur en D, unité en E (m + référentiel choisi)
-    ws.Range("B34").Value = "Référentiel altimétrique"
-    ws.Range("B35").Value = "Niveau du terrain naturel"
-    Liste ws.Range("D34"), "NGF-IGN69,NGF-IGN78,NVP,IGN,Local"
-    ws.Range("D35").NumberFormat = "0.00"
+    ws.Range("B36").Value = "Référentiel altimétrique"
+    ws.Range("B37").Value = "Niveau du terrain naturel"
+    Liste ws.Range("D36"), "NGF-IGN69,NGF-IGN78,NVP,IGN,Local"
+    ws.Range("D37").NumberFormat = "0.00"
     ' Unité : m + référentiel, ou m/TN pour un référentiel local (cotes depuis le TN)
-    ws.Range("E35").Formula = "=IF(D34=""Local"",""m/TN"",""m ""&D34)"
-    ws.Range("D34:E35").HorizontalAlignment = xlCenter
-    ws.Range("B34:C34").Merge
-    ws.Range("B35:C35").Merge
+    ws.Range("E37").Formula = "=IF(D36=""Local"",""m/TN"",""m ""&D36)"
+    ws.Range("D36:E37").HorizontalAlignment = xlCenter
+    ws.Range("B36:C36").Merge
+    ws.Range("B37:C37").Merge
 
     ' --- Données de la fondation : intitulé sur B:C fusionnées, valeur en D, unité en E ---
     lm = LIGNE_DONNEES_FONDATION             ' sous-titre
@@ -307,9 +311,9 @@ Public Sub CreerDonneesProjet()
         "Cote de l'arase supérieure de la fondation", "Base du micropieu", _
         "Présence de nappe phréatique", "Méthode de sondage", _
         "Niveau de l'eau (affiché si nappe phréatique)"))
-    ' Unités des cotes et profondeurs : celle du niveau du terrain naturel (E35, m +
+    ' Unités des cotes et profondeurs : celle du niveau du terrain naturel (E37, m +
     ' référentiel altimétrique)
-    ws.Range("E" & lm + 1 & ":E" & lm + 2).Formula = "=$E$35"
+    ws.Range("E" & lm + 1 & ":E" & lm + 2).Formula = "=$E$" & LIGNE_TN
     ws.Range("E" & lm + 5).Value = "m"
     ws.Range("D" & lm + 1 & ":D" & lm + 2 & ",D" & lm + 5).NumberFormat = "0.00"
     ws.Range("D" & lm + 1 & ":E" & lm + 5).HorizontalAlignment = xlCenter
@@ -409,7 +413,7 @@ Public Sub CreerDonneesProjet()
         "Cohésion c' (kPa)", "Angle de frottement " & ChrW(966) & "' (°)", _
         "Terrain neutralisé", "Prise comme couche d'ancrage")
     ' Unité de la profondeur : celle du niveau du terrain naturel (m + référentiel)
-    ws.Range("F" & LIGNE_COUCHES - 1).Formula = "=""Prof. bas (""&$E$35&"")"""
+    ws.Range("F" & LIGNE_COUCHES - 1).Formula = "=""Prof. bas (""&$E$" & LIGNE_TN & "&"")"""
     For r = LIGNE_COUCHES To LIGNE_COUCHES + MAX_COUCHES - 1
         ws.Range("B" & r).Value = r - LIGNE_COUCHES + 1
         ws.Range("C" & r).Validation.Delete  ' nom de couche : saisie libre (majuscule initiale)
@@ -639,7 +643,7 @@ Public Sub CreerDonneesProjet()
     Next r
 
     ' --- Mise en forme ---
-    With ws.Range("B16:C20,B25:I32,B34:E35,B" & LIGNE_COUCHES - 2 & ":C" & LIGNE_COUCHES - 2 & _
+    With ws.Range("B16:C20,B25:I34,B36:E37,B" & LIGNE_COUCHES - 2 & ":C" & LIGNE_COUCHES - 2 & _
             ",B" & LIGNE_COUCHES - 1 & ":P" & lc & ",B" & lm + 1 & ":E" & lm + 5 & _
             ",B" & LIGNE_COUCHE_MOLLE & ":E" & LIGNE_COUCHE_MOLLE + 10 & ",B" & lp & ":D" & lp + 25 & _
             ",B" & la + 6 & ":E" & la + 9 & ",B" & LIGNE_ACIER & ":E" & LIGNE_ACIER + 21)
@@ -657,7 +661,7 @@ Public Sub CreerDonneesProjet()
         ":D" & lp + 18 & ",D" & lp + 20 & ":D" & lp + 25).Interior.Color = COUL_SAISIE
     ws.Range("D" & lp + 5 & ",D" & lp + 8 & ":D" & lp + 11 & ",D" & lp + 13 & ":D" & lp + 14 & ",D" & _
         LIGNE_CE).Interior.Color = COUL_CALCUL
-    ws.Range("C16:C20,D34:D35," & CELLULE_NB_COUCHES & ",D" & la + 6 & ":D" & la + 7 & _
+    ws.Range("C16:C20,D36:D37," & CELLULE_NB_COUCHES & ",D" & la + 6 & ":D" & la + 7 & _
         ",D" & la + 9 & _
         ",D" & LIGNE_ACIER & ":D" & LIGNE_ACIER + 1 & ",D" & LIGNE_ACIER + 8 & ":D" & _
         LIGNE_ACIER + 10 & ",D" & LIGNE_ACIER + 12 & ",D" & LIGNE_ACIER + 15 & ",D" & LIGNE_ACIER + 17 & ",D" & LIGNE_ACIER + 20 & ":D" & _

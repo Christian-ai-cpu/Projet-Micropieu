@@ -29,7 +29,7 @@ Private Const COUL_CALCUL As Long = 16777215       ' RGB(255, 255, 255) : Blanc 
 '               POIDS TOTAL ÉLÉMENTAIRE DDC : G = G des murs + massif + longrine, Q ;
 '               CHARGES DE L'EAU EB (basses eaux), EH (hautes eaux), EE (eaux
 '               exceptionnelles) en kN, à saisir : colonnes créées seulement s'il y a
-'               une nappe phréatique (« Données du projet », D42) ;
+'               une nappe phréatique (« Données du projet », D44) ;
 '               CHARGE DU TALUS en fin de tableau : H0 (kN) et M0 (kN.m) en tête de
 '               chaque micropieu, à saisir (repris dans « Vérification structurelle »).
 ' Les saisies (dimensions, longueurs de la matrice, choix M / L,
@@ -130,9 +130,9 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
     If derniere < L + 200 Then derniere = L + 200
     ws.Range(ws.Rows(L), ws.Rows(derniere)).Clear
 
-    ' --- Présence de nappe phréatique (« Données du projet », D42) : sinon eau = 0 ---
+    ' --- Présence de nappe phréatique (« Données du projet », D44) : sinon eau = 0 ---
     For Each f In ws.Parent.Worksheets
-        If f.Name = "Données du projet" Then nappe = (f.Range("D42").Value = "Oui")
+        If f.Name = "Données du projet" Then nappe = (f.Range("D44").Value = "Oui")
     Next f
 
     ' --- Ligne du récapitulatif G / Q des murs (sous le tableau de chaque mur) ---
@@ -289,7 +289,7 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
             ws.Cells(r, x0 + 3).Address(False, False) & "+" & ws.Cells(r, x0 + 4).Address(False, False)
         ws.Cells(r, x0 + 6).Formula = "=N(" & ws.Cells(r, x0 + 1).Address(False, False) & ")"
         ' Eau (basses eaux EB, hautes eaux EH, eaux exceptionnelles EE) : 0 sans nappe
-        ' phréatique (« Données du projet », D42) ; à saisir sinon
+        ' phréatique (« Données du projet », D44) ; à saisir sinon
         If nappe Then
             For j = 7 To 9
                 If Not IsEmpty(eau(i, j - 6)) Then ws.Cells(r, x0 + j).Value = eau(i, j - 6)   ' vide par défaut
