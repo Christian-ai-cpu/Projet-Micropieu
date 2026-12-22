@@ -1473,7 +1473,9 @@ Private Sub BorduresColonneE(ws As Worksheet)
     On Error Resume Next
     For r = 5 To LIGNE_ACIER + 21
         Set e = ws.Range("E" & r)
-        If Not e.MergeCells And e.Borders(xlEdgeLeft).LineStyle <> xlNone Then
+        If r >= LIGNE_COUCHES - 1 And r <= LIGNE_COUCHES + MAX_COUCHES - 1 Then
+            ' tableau des couches (colonne E = courbe fsol) : bordures gardées
+        ElseIf Not e.MergeCells And e.Borders(xlEdgeLeft).LineStyle <> xlNone Then
             vide = (Trim(CStr(e.Text)) = "") Or (e.Font.Color = RGB(255, 255, 255) And e.Interior.Pattern = xlNone)
             If vide And e.Interior.Pattern = xlNone Then
                 e.Borders(xlEdgeTop).LineStyle = xlNone
