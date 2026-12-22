@@ -77,6 +77,7 @@ Public Sub AppliquerCharte(ws As Worksheet, Optional colFin As Long = 0)
     PoliceBlanche ws, CH_BLEU_FONCE
     PoliceBlanche ws, CH_BLEU_OCEAN
     Application.FindFormat.Clear
+    MasquerQuadrillage ws                    ' zones sans données en blanc
     On Error GoTo 0
 End Sub
 
@@ -125,5 +126,23 @@ Public Sub UnitesDansValeurs(ws As Worksheet, r1 As Long, r2 As Long)
             End If
         End If
     Next r
+    On Error GoTo 0
+End Sub
+
+' Quadrillage d'Excel masqué : les parties de la feuille sans données apparaissent en
+' blanc (fond principal de la charte) ; seules les bordures des tableaux restent
+Public Sub MasquerQuadrillage(ws As Worksheet)
+    Dim w As Window, actif As Object
+    On Error Resume Next
+    For Each w In ws.Parent.Windows
+        w.SheetViews(ws.Name).DisplayGridlines = False
+    Next w
+    If Err.Number <> 0 Then                  ' Excel ancien : par la feuille active
+        Err.Clear
+        Set actif = ActiveSheet
+        ws.Activate
+        ActiveWindow.DisplayGridlines = False
+        actif.Activate
+    End If
     On Error GoTo 0
 End Sub

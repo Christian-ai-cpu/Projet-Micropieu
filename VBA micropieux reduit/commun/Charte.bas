@@ -51,6 +51,7 @@ Public Sub AppliquerCharte(ws As Worksheet, Optional colFin As Long = 0)
     PoliceBlanche ws, CH_BLEU_FONCE
     PoliceBlanche ws, CH_BLEU_OCEAN
     Application.FindFormat.Clear
+    MasquerQuadrillage ws
     On Error GoTo 0
 End Sub
 Private Sub PoliceBlanche(ws As Worksheet, coul As Long)
@@ -90,5 +91,20 @@ Public Sub UnitesDansValeurs(ws As Worksheet, r1 As Long, r2 As Long)
             End If
         End If
     Next r
+    On Error GoTo 0
+End Sub
+Public Sub MasquerQuadrillage(ws As Worksheet)
+    Dim w As Window, actif As Object
+    On Error Resume Next
+    For Each w In ws.Parent.Windows
+        w.SheetViews(ws.Name).DisplayGridlines = False
+    Next w
+    If Err.Number <> 0 Then
+        Err.Clear
+        Set actif = ActiveSheet
+        ws.Activate
+        ActiveWindow.DisplayGridlines = False
+        actif.Activate
+    End If
     On Error GoTo 0
 End Sub
