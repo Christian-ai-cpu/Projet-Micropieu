@@ -25,7 +25,7 @@ Public Function NiveauxEtage() As String
 End Function
 Public Sub RemplirChargePermanente()
     Dim listes As Variant, i As Long, e As Long, r As Long, debut As Long
-    Dim nomBloc As String, sousTotaux As String, k As Long, rPout As Long, rPot As Long
+    Dim nomBloc As String, sousTotaux As String, k As Long, rPout As Long, rPot As Long, rSem As Long
     If Trim(CStr(ActiveSheet.Range("H4").Value)) <> "Nombre de poutres / poteaux" Or InStr(1, CStr(ActiveSheet.Range("J3").Value), "G (kN)", vbTextCompare) = 0 Then
         CreerTableauChargesPermanentesComplet
     Else
@@ -62,7 +62,7 @@ Public Sub RemplirChargePermanente()
             nomBloc = "étage " & e
         End If
         debut = r
-        rPout = 0: rPot = 0
+        rPout = 0: rPot = 0: rSem = 0
         For i = 0 To UBound(listes)
             With ActiveSheet.Range("B" & r)
                 .Validation.Delete
@@ -87,12 +87,14 @@ Public Sub RemplirChargePermanente()
             End With
             If listes(i) = POUTRES Then rPout = r
             If listes(i) = POTEAUX Then rPot = r
+            If listes(i) = SEMELLES And rSem = 0 Then rSem = r
             r = r + 1
         Next i
         ActiveSheet.Range("I" & debut & ":J" & debut).ClearContents
         With ActiveSheet
             .Range("B" & r).Validation.Delete
             .Range("B" & r).Value = "Sous-total " & nomBloc
+            If rSem > 0 Then rPout = rSem
             If rPout > 0 Or rPot > 0 Then
                 .Range("I" & r).Formula = "=IF(AND($M$1=""Mixte""," & ExprPorteur(rPout, rPot, False) & "),0,SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1)))"
             Else
@@ -278,6 +280,7 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
                 ws.Cells(ligne, 7 + dc).Interior.Pattern = xlNone
             End If
         End If
+        If Left(typeElement, 7) = "Semelle" And Not enRemplissage Then FormulesSemelleIsolee ws
         If Left(typeElement, 6) = "Poutre" Or Left(typeElement, 6) = "Poteau" Then
             ws.Range(ws.Cells(ligne, 5 + dc), ws.Cells(ligne, 6 + dc)).Interior.Color = COUL_SAISIE
             ws.Range(ws.Cells(ligne, 7 + dc), ws.Cells(ligne, 8 + dc)).Interior.Color = COUL_SAISIE
@@ -427,7 +430,6 @@ Public Sub AfficherEtages(ws As Worksheet)
                     End If
                 End If
                 If EstMur(t) Then ws.Cells(r, 5 + k * PAS_MUR).Interior.Pattern = xlNone
-                If bloc = "B" And EstMur(CStr(ws.Cells(r, 2 + k * PAS_MUR).Value)) Then ws.Cells(r, 7 + k * PAS_MUR).Interior.Pattern = xlNone
                 If Left(t, 8) = "Plancher" Then ws.Cells(r, 6 + k * PAS_MUR).Interior.Pattern = xlNone
                 If Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or t = "Semelle isolée" Then
                     ws.Cells(r, 8 + k * PAS_MUR).Interior.Color = COUL_SAISIE
@@ -463,7 +465,7 @@ Public Sub AfficherEtages(ws As Worksheet)
 End Sub
 Public Sub FormulesSemelleIsolee(ws As Worksheet)
     Dim r As Long, r0 As Long, rFin As Long, rP As Long, i As Long, k As Long, nb As Long
-    Dim t As String, titre As Boolean, rPo As Long, porteur As Boolean, typeF As String, rM As Long
+    Dim t As String, titre As Boolean, rPo As Long, porteur As Boolean, typeF As String, rM As Long, rA As Long
     rFin = LigneMatrice(ws) - 1
     typeF = CStr(ws.Range("M1").Value)
     nb = Val(ws.Range("G1").Value)
@@ -482,15 +484,21 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
             For i = r0 + 1 To r - 1
                 If Left(TypeLigne(ws, i), 6) = "Poteau" Then rPo = i: Exit For
             Next i
+            rA = rP
+            If CStr(ws.Range("B" & r0).Value) = "Soubassement" Then
+                For i = r0 + 1 To r - 1
+                    If Left(TypeLigne(ws, i), 7) = "Semelle" Then rA = i: Exit For
+                Next i
+            End If
             rM = 0
             For i = r0 + 1 To r - 1
                 If EstMur(CStr(ws.Range("B" & i).Value)) Then rM = i: Exit For
             Next i
             For k = 0 To nb - 1
                 porteur = False
-                If rP > 0 Then porteur = (CStr(ws.Cells(rP, 2 + k * PAS_MUR).Value) <> "Non")
+                If rA > 0 Then porteur = (CStr(ws.Cells(rA, 2 + k * PAS_MUR).Value) <> "Non")
                 If rPo > 0 And Not porteur Then porteur = (CStr(ws.Cells(rPo, 2 + k * PAS_MUR).Value) <> "Non")
-                If typeF = "Semelle filante" Or CStr(ws.Range("B" & r0).Value) = "Soubassement" Then porteur = False
+                If typeF = "Semelle filante" Then porteur = False
                 For i = r0 + 1 To r - 1
                     If EstMur(CStr(ws.Cells(i, 2 + k * PAS_MUR).Value)) Then
                         If porteur Then
@@ -507,8 +515,8 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
                     If Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or t = "Semelle isolée" Then
                         ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(OR(RC[-8]="""",RC[-8]=""Non""),""""," & "N(RC[-7])*N(RC[-5])*N(RC[-4])*N(RC[-3])*IF(RC[-2]="""",1,N(RC[-2])))"
                     ElseIf t <> "" Then
-                        If rP > 0 Or rPo > 0 Then
-                            ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(OR(R1C13=""Semelle " & "isolée"",AND(R1C13=""Mixte""," & ExprPorteur(rP, rPo, True) & "))," & "N(RC[-1])*" & IIf(EstMur(t), "IF(N(RC[-3])>0,N(RC[-3])," & ExprLongueur(rP, rM, True) & ")", ExprLongueur(rP, rM, True)) & ",""""))"
+                        If rA > 0 Or rPo > 0 Then
+                            ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(OR(R1C13=""Semelle " & "isolée"",AND(R1C13=""Mixte""," & ExprPorteur(rA, rPo, True) & "))," & "N(RC[-1])*" & IIf(EstMur(t), "IF(N(RC[-3])>0,N(RC[-3])," & ExprLongueur(rP, rM, True) & ")", ExprLongueur(rP, rM, True)) & ",""""))"
                         Else
                             ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(R1C13=""Semelle " & "isolée"",0,""""))"
                         End If
