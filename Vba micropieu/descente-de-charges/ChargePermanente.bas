@@ -749,8 +749,16 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
                         ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(OR(RC[-8]="""",RC[-8]=""Non""),""""," & _
                             "N(RC[-7])*N(RC[-5])*N(RC[-4])*N(RC[-3])*IF(RC[-2]="""",1,N(RC[-2])))"
                     ElseIf t <> "" Then
-                        ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(R1C13=""Semelle " & _
-                            "isolée""," & IIf(rP > 0, "N(RC[-1])*N(R" & rP & "C[-3])", "0") & ",""""))"
+                        ' autres éléments : G (kN) = G (kN/ml) x l de la 1re poutre du niveau, en
+                        ' semelle isolée, et en mixte sur les murs dont la poutre existe (pas « Non »)
+                        If rP > 0 Then
+                            ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(OR(R1C13=""Semelle " & _
+                                "isolée"",AND(R1C13=""Mixte"",R" & rP & "C[-8]<>""Non"",R" & rP & "C[-8]<>""""))," & _
+                                "N(RC[-1])*N(R" & rP & "C[-3]),""""))"
+                        Else
+                            ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(R1C13=""Semelle " & _
+                                "isolée"",0,""""))"
+                        End If
                     End If
                 Next k
             Next i
