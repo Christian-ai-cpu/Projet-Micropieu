@@ -166,7 +166,7 @@ Public Sub RemplirChargePermanente()
                 .Validation.Delete
                 ' Liste déroulante seulement s'il y a plusieurs choix
                 If InStr(listes(i), ",") > 0 Then AjouterListe ActiveSheet.Range("B" & r), _
-                    CStr(listes(i)), "Liste " & nomBloc
+                    CStr(listes(i)), "Liste " & Split(listes(i), ",")(0)   ' une colonne par liste (planchers, murs...)
                 .Value = Split(listes(i), ",")(0)
                 .Font.Bold = (i = 0)          ' Toiture, Étage n, RDC et Soubassement en gras
                 .IndentLevel = IIf(listes(i) = REVETEMENTS, 1, 0)   ' revêtement rattaché au plancher

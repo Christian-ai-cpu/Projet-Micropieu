@@ -63,7 +63,7 @@ Public Sub RemplirChargePermanente()
         For i = 0 To UBound(listes)
             With ActiveSheet.Range("B" & r)
                 .Validation.Delete
-                If InStr(listes(i), ",") > 0 Then AjouterListe ActiveSheet.Range("B" & r), CStr(listes(i)), "Liste " & nomBloc
+                If InStr(listes(i), ",") > 0 Then AjouterListe ActiveSheet.Range("B" & r), CStr(listes(i)), "Liste " & Split(listes(i), ",")(0)
                 .Value = Split(listes(i), ",")(0)
                 .Font.Bold = (i = 0)
                 .IndentLevel = IIf(listes(i) = REVETEMENTS, 1, 0)
