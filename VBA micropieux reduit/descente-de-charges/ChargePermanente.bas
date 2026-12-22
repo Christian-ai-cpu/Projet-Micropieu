@@ -25,7 +25,7 @@ End Function
 Public Sub RemplirChargePermanente()
     Dim listes As Variant, i As Long, e As Long, r As Long, debut As Long
     Dim nomBloc As String, sousTotaux As String, k As Long
-    If CStr(ActiveSheet.Range("H4").Value) <> "Nombre n" Then
+    If CStr(ActiveSheet.Range("H4").Value) <> "Nombre de poutres / poteaux" Then
         CreerTableauChargesPermanentesComplet
     Else
         CreerLigneNiveau ActiveSheet
@@ -89,9 +89,9 @@ Public Sub RemplirChargePermanente()
             .Range("B" & r).Value = "Sous-total " & nomBloc
             .Range("I" & r).Formula = "=SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1))"
             .Range("J" & r).ClearContents
-            .Range("B" & r & ":N" & r).Font.Bold = True
+            .Range("B" & r & ":O" & r).Font.Bold = True
             .Range("B" & r).Font.Italic = True
-            .Range("I" & r & ":N" & r).Interior.Color = COUL_CALCUL
+            .Range("I" & r & ":O" & r).Interior.Color = COUL_CALCUL
         End With
         sousTotaux = sousTotaux & ",I" & r
         r = r + 1
@@ -100,8 +100,8 @@ Public Sub RemplirChargePermanente()
         .Range("B" & r).Value = "TOTAL (somme des sous-totaux)"
         .Range("I" & r).Formula = "=SUM(" & Mid(sousTotaux, 2) & ")"
         .Range("J" & r).Formula = "=SUBTOTAL(109,J5:INDEX(J:J,ROW()-1))"
-        .Range("B" & r & ":N" & r).Font.Bold = True
-        .Range("I" & r & ":N" & r).Interior.Color = COUL_CALCUL
+        .Range("B" & r & ":O" & r).Font.Bold = True
+        .Range("I" & r & ":O" & r).Interior.Color = COUL_CALCUL
     End With
     AfficherEtages ActiveSheet
     With ActiveSheet.Columns("I:J")
@@ -375,6 +375,12 @@ Public Sub AfficherEtages(ws As Worksheet)
                 End If
                 If EstMur(t) Then ws.Cells(r, 5 + k * PAS_MUR).Interior.Pattern = xlNone
                 If Left(t, 8) = "Plancher" Then ws.Cells(r, 6 + k * PAS_MUR).Interior.Pattern = xlNone
+                If Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Then
+                    ws.Cells(r, 8 + k * PAS_MUR).Interior.Color = COUL_SAISIE
+                Else
+                    ws.Cells(r, 8 + k * PAS_MUR).Interior.Pattern = xlNone
+                    ws.Cells(r, 8 + k * PAS_MUR).ClearContents
+                End If
                 If t = LIGNE_POIDS_TOITURE Then
                     ws.Range(ws.Cells(r, 5 + k * PAS_MUR), ws.Cells(r, 6 + k * PAS_MUR)).Interior.Pattern = xlNone
                     ws.Cells(r, 7 + k * PAS_MUR).Interior.Color = COUL_SAISIE

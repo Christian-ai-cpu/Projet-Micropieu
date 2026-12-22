@@ -119,7 +119,7 @@ Public Sub RemplirChargePermanente()
     ' Tableau à la disposition actuelle (colonnes B à N, en-tête « Charge des poteaux
     ' G (kN) » en J) : sinon recréé d'abord ; ligne 1 (niveau d'étage, nombre de murs,
     ' nombre de micropieux...) toujours remise en place
-    If CStr(ActiveSheet.Range("H4").Value) <> "Nombre n" Then
+    If CStr(ActiveSheet.Range("H4").Value) <> "Nombre de poutres / poteaux" Then
         CreerTableauChargesPermanentesComplet
     Else
         CreerLigneNiveau ActiveSheet
@@ -201,9 +201,9 @@ Public Sub RemplirChargePermanente()
             ' bloc, voir InsererElement, sont comptées)
             .Range("I" & r).Formula = "=SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1))"
             .Range("J" & r).ClearContents       ' pas de sous-total des G (kN) par étage
-            .Range("B" & r & ":N" & r).Font.Bold = True
+            .Range("B" & r & ":O" & r).Font.Bold = True
             .Range("B" & r).Font.Italic = True
-            .Range("I" & r & ":N" & r).Interior.Color = COUL_CALCUL   ' G, G poteaux, Q, ΣQ, αn, αn × ΣQ
+            .Range("I" & r & ":O" & r).Interior.Color = COUL_CALCUL   ' G, G poteaux, q, Q, ΣQ, αn, αn × ΣQ
         End With
         sousTotaux = sousTotaux & ",I" & r
         r = r + 1
@@ -216,8 +216,8 @@ Public Sub RemplirChargePermanente()
         ' G (kN) : somme directe des lignes affichées (poteaux en fondation mixte, tous les
         ' éléments en semelle isolée), sans sous-total par étage
         .Range("J" & r).Formula = "=SUBTOTAL(109,J5:INDEX(J:J,ROW()-1))"
-        .Range("B" & r & ":N" & r).Font.Bold = True
-        .Range("I" & r & ":N" & r).Interior.Color = COUL_CALCUL
+        .Range("B" & r & ":O" & r).Font.Bold = True
+        .Range("I" & r & ":O" & r).Interior.Color = COUL_CALCUL
     End With
 
     AfficherEtages ActiveSheet
@@ -610,6 +610,13 @@ Public Sub AfficherEtages(ws As Worksheet)
                 ' hauteur h non utilisée (épaisseur dans la désignation)
                 If EstMur(t) Then ws.Cells(r, 5 + k * PAS_MUR).Interior.Pattern = xlNone
                 If Left(t, 8) = "Plancher" Then ws.Cells(r, 6 + k * PAS_MUR).Interior.Pattern = xlNone
+                ' Nombre de poutres / poteaux (H) : seulement sur les lignes Poutre et Poteau
+                If Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Then
+                    ws.Cells(r, 8 + k * PAS_MUR).Interior.Color = COUL_SAISIE
+                Else
+                    ws.Cells(r, 8 + k * PAS_MUR).Interior.Pattern = xlNone
+                    ws.Cells(r, 8 + k * PAS_MUR).ClearContents
+                End If
                 ' Toiture en pente (poids surfacique) : linéaire l à saisir, b et h non
                 ' utilisés (blancs)
                 If t = LIGNE_POIDS_TOITURE Then
