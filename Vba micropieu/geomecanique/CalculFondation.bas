@@ -284,6 +284,8 @@ Private Sub Construire(activer As Boolean)
     End If
     For i = 1 To MAX_COUCHES
         CoucheLigne ws, r + 1 + i, i, lc + i - 1, "(" & cat & "-16)", gamma, zAlpha, zABC, zQs
+        ' N° et nom de couche de la couleur de la couche du profil en long (« Données du projet »)
+        ws.Range("B" & r + 1 + i & ":C" & r + 1 + i).Interior.Color = CouleurCouche(i - 1)
     Next i
     mCellule = ""
     lt = r + 1 + MAX_COUCHES                 ' dernière ligne du tableau
@@ -522,6 +524,14 @@ Private Sub Construire(activer As Boolean)
         .WrapText = True
     End With
     ws.Columns("ZA:ZG").Hidden = True
+    ' Tableau par pas de calcul : N° de couche de la couleur de la couche du profil en long
+    ' (« Données du projet »), par mise en forme conditionnelle (copiée avec le tableau)
+    With ws.Range("B" & LIGNE_PROFIL & ":B" & lt).FormatConditions
+        .Delete
+        For i = 1 To MAX_COUCHES
+            .Add(xlCellValue, xlEqual, "=" & i).Interior.Color = CouleurCouche(i - 1)
+        Next i
+    End With
 
     ' Tableaux des diamètres B1, B2, B3 de « Données du projet » : copie du
     ' tableau de B0 décalée de k x BLOC_PROFIL colonnes, mêmes calculs avec Phi = Bk

@@ -340,6 +340,7 @@ Public Sub CreerDonneesProjet()
     AjusterCellulesDonnees ws
     InsererLogo ws
     DessinerSchemas ws
+    EtendreEntete ws
     AfficherTypeFondation ws
     AfficherCouches ws
     AfficherMethode ws
@@ -736,7 +737,7 @@ End Sub
 Private Function SchHaut(ws As Worksheet, r1 As Long, r2 As Long) As Double
     SchHaut = ws.Rows(r2 + 1).Top - ws.Rows(r1).Top
 End Function
-Private Function CouleurCouche(i As Long) As Long
+Public Function CouleurCouche(i As Long) As Long
     CouleurCouche = Choose((i Mod 15) + 1, RGB(250, 225, 120), RGB(190, 150, 110), RGB(170, 200, 165), RGB(165, 185, 220), RGB(235, 175, 90), RGB(214, 186, 140), RGB(200, 170, 210), RGB(150, 200, 200), RGB(240, 160, 150), RGB(165, 170, 190), RGB(220, 235, 150), RGB(150, 120, 100), RGB(240, 200, 220), RGB(180, 210, 120), RGB(210, 210, 175))
 End Function
 Private Sub SchemaProfil(ws As Worksheet)
@@ -870,6 +871,33 @@ Private Sub SchemaPlan(ws As Worksheet)
     If tube Then SchTexte ws, "Legende3", xc + df / 2 + 15, yc - 6, 130, "d int = " & Format(dInt, "0.0") & " mm", 8, False, 0, 1
     If tube Then SchTexte ws, "Legende4", xc + df / 2 + 15, yc + 8, 130, "e = " & Format(SchNum(ws.Range("D" & LIGNE_ACIER + 3).Value), "0.0") & " mm", 8, False, 0, 1
     SchTexte ws, "Legende5", xc + df / 2 + 15, yc + 26, 130, "Coulis : forage B0", 8, False, RGB(110, 110, 110), 1
+End Sub
+Private Sub EtendreEntete(ws As Worksheet)
+    Dim x As Double, cf As Long, r As Long, coul As Long, rv As Variant
+    On Error Resume Next
+    x = ws.Columns("F").Left + 10 + 340
+    cf = 16
+    Do While ws.Cells(1, cf + 1).Left < x And cf < 60
+        cf = cf + 1
+    Loop
+    For Each rv In Array(3, 7)
+        r = CLng(rv)
+        coul = ws.Range("B" & r).Interior.Color
+        ws.Range("B" & r).MergeArea.UnMerge
+        With ws.Range(ws.Cells(r, 2), ws.Cells(r, cf))
+            .Merge
+            .Interior.Color = coul
+            .HorizontalAlignment = xlCenter
+            .VerticalAlignment = xlCenter
+        End With
+    Next rv
+    For r = 8 To LIGNE_ACIER + 25
+        coul = ws.Range("B" & r).Interior.Color
+        If ws.Range("B" & r).Interior.Pattern <> xlNone And (coul = 5898259 Or coul = 8139520) Then
+            ws.Range(ws.Cells(r, 2), ws.Cells(r, cf)).Interior.Color = coul
+        End If
+    Next r
+    On Error GoTo 0
 End Sub
 Private Sub SchemaPlatine(ws As Worksheet)
     Dim f As String, sh As Shape, ext As Variant, x0 As Double, y0 As Double, h As Double

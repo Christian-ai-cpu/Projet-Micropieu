@@ -157,6 +157,7 @@ Private Sub Construire(activer As Boolean)
     End If
     For i = 1 To MAX_COUCHES
         CoucheLigne ws, r + 1 + i, i, lc + i - 1, "(" & cat & "-16)", gamma, zAlpha, zABC, zQs
+        ws.Range("B" & r + 1 + i & ":C" & r + 1 + i).Interior.Color = CouleurCouche(i - 1)
     Next i
     mCellule = ""
     lt = r + 1 + MAX_COUCHES
@@ -307,6 +308,12 @@ Private Sub Construire(activer As Boolean)
         .WrapText = True
     End With
     ws.Columns("ZA:ZG").Hidden = True
+    With ws.Range("B" & LIGNE_PROFIL & ":B" & lt).FormatConditions
+        .Delete
+        For i = 1 To MAX_COUCHES
+            .Add(xlCellValue, xlEqual, "=" & i).Interior.Color = CouleurCouche(i - 1)
+        Next i
+    End With
     etape = "capacité portante des autres diamètres"
     For kd = 1 To NB_DIAMETRES - 1
         If True Then

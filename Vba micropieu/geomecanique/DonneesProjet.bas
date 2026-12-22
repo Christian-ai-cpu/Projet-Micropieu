@@ -680,6 +680,7 @@ Public Sub CreerDonneesProjet()
     AjusterCellulesDonnees ws                ' colonnes et lignes élargies là où un texte dépasse
     InsererLogo ws                           ' logo GEOSKILLS (synthèse du projet), colonnes à leur largeur
     DessinerSchemas ws                       ' profil en long, vue en plan, schéma de la platine
+    EtendreEntete ws                         ' en-tête et titres prolongés jusqu'au bord de la platine
 
     AfficherTypeFondation ws
     AfficherCouches ws
@@ -1248,7 +1249,7 @@ End Function
 ' (lignes LIGNE_PIEU à LIGNE_PIEU + 25), colonne H
 ' Couleur de la couche de rang i (0 à MAX_COUCHES - 1) pour le profil lithologique :
 ' une teinte différente par couche
-Private Function CouleurCouche(i As Long) As Long
+Public Function CouleurCouche(i As Long) As Long
     CouleurCouche = Choose((i Mod 15) + 1, RGB(250, 225, 120), RGB(190, 150, 110), RGB(170, 200, 165), _
         RGB(165, 185, 220), RGB(235, 175, 90), RGB(214, 186, 140), RGB(200, 170, 210), _
         RGB(150, 200, 200), RGB(240, 160, 150), RGB(165, 170, 190), RGB(220, 235, 150), _
@@ -1425,6 +1426,37 @@ End Sub
 ' Schéma de la platine : image schema_platine.png du dossier du classeur (comme le logo),
 ' dans la hauteur des lignes de la platine (LIGNE_ACIER + 15 à + 21), à droite du bloc
 ' de l'acier ; à défaut, cadre indiquant le fichier attendu
+' En-tête (titre « HYPOTHÈSES GÉNÉRALES », « SYNTHÈSE DU PROJET ») et bandeaux des
+' titres prolongés jusqu'à la colonne du bord droit du schéma de la platine (colonne F +
+' 350 points), au moins jusqu'à la colonne P
+Private Sub EtendreEntete(ws As Worksheet)
+    Dim x As Double, cf As Long, r As Long, coul As Long, rv As Variant
+    On Error Resume Next
+    x = ws.Columns("F").Left + 10 + 340
+    cf = 16
+    Do While ws.Cells(1, cf + 1).Left < x And cf < 60
+        cf = cf + 1
+    Loop
+    For Each rv In Array(3, 7)
+        r = CLng(rv)
+        coul = ws.Range("B" & r).Interior.Color
+        ws.Range("B" & r).MergeArea.UnMerge
+        With ws.Range(ws.Cells(r, 2), ws.Cells(r, cf))
+            .Merge
+            .Interior.Color = coul
+            .HorizontalAlignment = xlCenter
+            .VerticalAlignment = xlCenter
+        End With
+    Next rv
+    For r = 8 To LIGNE_ACIER + 25
+        coul = ws.Range("B" & r).Interior.Color
+        If ws.Range("B" & r).Interior.Pattern <> xlNone And (coul = 5898259 Or coul = 8139520) Then
+            ws.Range(ws.Cells(r, 2), ws.Cells(r, cf)).Interior.Color = coul
+        End If
+    Next r
+    On Error GoTo 0
+End Sub
+
 Private Sub SchemaPlatine(ws As Worksheet)
     Dim f As String, sh As Shape, ext As Variant, x0 As Double, y0 As Double, h As Double
     x0 = ws.Columns("F").Left + 10
