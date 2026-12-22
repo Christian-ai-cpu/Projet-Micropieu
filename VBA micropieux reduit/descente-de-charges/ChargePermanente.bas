@@ -25,7 +25,7 @@ End Function
 Public Sub RemplirChargePermanente()
     Dim listes As Variant, i As Long, e As Long, r As Long, debut As Long
     Dim nomBloc As String, sousTotaux As String, k As Long
-    If CStr(ActiveSheet.Range("H4").Value) <> "Nombre de poutres / poteaux" Then
+    If CStr(ActiveSheet.Range("H4").Value) <> "Nombre de poutres / poteaux" Or CStr(ActiveSheet.Range("J3").Value) <> "Charge permanente G (kN)" Then
         CreerTableauChargesPermanentesComplet
     Else
         CreerLigneNiveau ActiveSheet
@@ -88,7 +88,7 @@ Public Sub RemplirChargePermanente()
             .Range("B" & r).Validation.Delete
             .Range("B" & r).Value = "Sous-total " & nomBloc
             .Range("I" & r).Formula = "=SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1))"
-            .Range("O" & r).ClearContents
+            .Range("J" & r).ClearContents
             .Range("B" & r & ":P" & r).Font.Bold = True
             .Range("B" & r).Font.Italic = True
             .Range("I" & r & ":P" & r).Interior.Color = COUL_CALCUL
@@ -99,7 +99,7 @@ Public Sub RemplirChargePermanente()
     With ActiveSheet
         .Range("B" & r).Value = "TOTAL (somme des sous-totaux)"
         .Range("I" & r).Formula = "=SUM(" & Mid(sousTotaux, 2) & ")"
-        .Range("O" & r).Formula = "=SUBTOTAL(109,O5:INDEX(O:O,ROW()-1))"
+        .Range("J" & r).Formula = "=SUBTOTAL(109,J5:INDEX(J:J,ROW()-1))"
         .Range("B" & r & ":P" & r).Font.Bold = True
         .Range("I" & r & ":P" & r).Interior.Color = COUL_CALCUL
     End With
@@ -223,7 +223,7 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
     typeElement = CStr(ws.Cells(ligne, 2 + dc).Value)
     If Left(typeElement, 7) = "Toiture" Then
         ws.Range(ws.Cells(ligne, 3 + dc), ws.Cells(ligne, 4 + dc)).ClearContents
-        ws.Range(ws.Cells(ligne, 9 + dc), ws.Cells(ligne, 10 + dc)).ClearContents
+        ws.Range(ws.Cells(ligne, 9 + dc), ws.Cells(ligne, 11 + dc)).ClearContents
         ws.Cells(ligne + 1, 3 + dc).ClearContents
         If ChargeToiture(typeElement) > 0 Then
             ws.Cells(ligne + 1, 4 + dc).Formula = "=" & Replace(CStr(ChargeToiture(typeElement)), ",", ".") & "/COS(RADIANS(" & PenteToiture(typeElement) & "))"
@@ -405,8 +405,9 @@ Public Sub AfficherEtages(ws As Worksheet)
     Next r
     For k = 0 To nb - 1
         ws.Columns(9 + k * PAS_MUR).Hidden = False
-        ws.Columns(10 + k * PAS_MUR).Hidden = False
-        ws.Columns(15 + k * PAS_MUR).Resize(, 2).Hidden = (typeF = "Semelle filante")
+        ws.Columns(11 + k * PAS_MUR).Hidden = False
+        ws.Columns(10 + k * PAS_MUR).Hidden = (typeF = "Semelle filante")
+        ws.Columns(13 + k * PAS_MUR).Hidden = (typeF = "Semelle filante")
     Next k
     FormulesSemelleIsolee ws
     AjusterCellules ws
@@ -432,11 +433,11 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
                 t = CStr(ws.Range("B" & i).Value)
                 For k = 0 To nb - 1
                     If t = "Semelle isolée" Then
-                        ws.Cells(i, 15 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-13]="""","""",IF(R1C13=""Mixte""," & "N(RC[-12])*N(RC[-10])^2*N(RC[-9]),IF(R1C13=""Semelle isolée""," & IIf(rP > 0, "N(RC[-6])*N(R" & rP & "C[-8])", "0") & ","""")))"
+                        ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(R1C13=""Mixte""," & "N(RC[-7])*N(RC[-5])^2*N(RC[-4]),IF(R1C13=""Semelle isolée""," & IIf(rP > 0, "N(RC[-1])*N(R" & rP & "C[-3])", "0") & ","""")))"
                     ElseIf Left(t, 6) = "Poteau" Then
-                        ws.Cells(i, 15 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-13]="""","""",IF(R1C13=""Semelle " & "filante"","""",N(RC[-12])*N(RC[-10])*N(RC[-9])*N(RC[-8])*IF(RC[-7]="""",1,N(RC[-7]))))"
+                        ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(R1C13=""Semelle " & "filante"","""",N(RC[-7])*N(RC[-5])*N(RC[-4])*N(RC[-3])*IF(RC[-2]="""",1,N(RC[-2]))))"
                     ElseIf t <> "" Then
-                        ws.Cells(i, 15 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-13]="""","""",IF(R1C13=""Semelle " & "isolée""," & IIf(rP > 0, "N(RC[-6])*N(R" & rP & "C[-8])", "0") & ",""""))"
+                        ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(R1C13=""Semelle " & "isolée""," & IIf(rP > 0, "N(RC[-1])*N(R" & rP & "C[-3])", "0") & ",""""))"
                     End If
                 Next k
             Next i

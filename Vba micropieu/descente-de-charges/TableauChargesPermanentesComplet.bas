@@ -57,9 +57,9 @@ Public Sub CreerTableauChargesPermanentesComplet()
     ' --- Titres (ligne 1) et sous-titres (ligne 2) remplis par boucle ---
     titres = Array("Désignation de l'ouvrage", "Poids volumique (kN/m3)", _
         "Poids Surfacique (kN/m²)", "Dimensions", "", "", "", "Charges permanentes G (kN/ml)", _
-        "Charge d'exploitation q (kN/m²)", "Charge d'exploitation Q (kN/ml)", ChrW(931) & "Q (kN/ml)", _
-        ChrW(945) & "n", ChrW(945) & "n × " & ChrW(931) & "Q (kN/ml)", "Charge permanente G (kN)", _
-        "Charge d'exploitation Q (kN)")
+        "Charge permanente G (kN)", "Charge d'exploitation q (kN/m²)", "Charge d'exploitation Q (kN/ml)", _
+        "Charge d'exploitation Q (kN)", ChrW(931) & "Q (kN/ml)", ChrW(945) & "n", _
+        ChrW(945) & "n × " & ChrW(931) & "Q (kN/ml)")
     sousTitres = Array("", "", "", "Largeur b (m)", "Hauteur h (m)", "Linéaire l (m)", _
         "Nombre de poutres / poteaux", "", "", "", "", "", "", "", "")
     For r = 1 To 2

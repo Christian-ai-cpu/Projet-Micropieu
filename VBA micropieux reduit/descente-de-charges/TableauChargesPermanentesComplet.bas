@@ -21,7 +21,7 @@ Public Sub CreerTableauChargesPermanentesComplet()
     ws.Cells.Clear
     ws.Columns.ColumnWidth = ws.StandardWidth
     CreerLigneNiveau ws
-    titres = Array("Désignation de l'ouvrage", "Poids volumique (kN/m3)", "Poids Surfacique (kN/m²)", "Dimensions", "", "", "", "Charges permanentes G (kN/ml)", "Charge d'exploitation q (kN/m²)", "Charge d'exploitation Q (kN/ml)", ChrW(931) & "Q (kN/ml)", ChrW(945) & "n", ChrW(945) & "n × " & ChrW(931) & "Q (kN/ml)", "Charge permanente G (kN)", "Charge d'exploitation Q (kN)")
+    titres = Array("Désignation de l'ouvrage", "Poids volumique (kN/m3)", "Poids Surfacique (kN/m²)", "Dimensions", "", "", "", "Charges permanentes G (kN/ml)", "Charge permanente G (kN)", "Charge d'exploitation q (kN/m²)", "Charge d'exploitation Q (kN/ml)", "Charge d'exploitation Q (kN)", ChrW(931) & "Q (kN/ml)", ChrW(945) & "n", ChrW(945) & "n × " & ChrW(931) & "Q (kN/ml)")
     sousTitres = Array("", "", "", "Largeur b (m)", "Hauteur h (m)", "Linéaire l (m)", "Nombre de poutres / poteaux", "", "", "", "", "", "", "", "")
     For r = 1 To 2
         For c = 1 To 15

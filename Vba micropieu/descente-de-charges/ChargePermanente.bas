@@ -120,7 +120,8 @@ Public Sub RemplirChargePermanente()
     ' Tableau à la disposition actuelle (colonnes B à N, en-tête « Charge des poteaux
     ' G (kN) » en J) : sinon recréé d'abord ; ligne 1 (niveau d'étage, nombre de murs,
     ' nombre de micropieux...) toujours remise en place
-    If CStr(ActiveSheet.Range("H4").Value) <> "Nombre de poutres / poteaux" Then
+    If CStr(ActiveSheet.Range("H4").Value) <> "Nombre de poutres / poteaux" Or _
+        CStr(ActiveSheet.Range("J3").Value) <> "Charge permanente G (kN)" Then
         CreerTableauChargesPermanentesComplet
     Else
         CreerLigneNiveau ActiveSheet
@@ -201,10 +202,10 @@ Public Sub RemplirChargePermanente()
             ' (plage jusqu'à la ligne au-dessus du sous-total : les lignes insérées dans le
             ' bloc, voir InsererElement, sont comptées)
             .Range("I" & r).Formula = "=SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1))"
-            .Range("O" & r).ClearContents       ' pas de sous-total des G (kN) par étage
+            .Range("J" & r).ClearContents       ' pas de sous-total des G (kN) par étage
             .Range("B" & r & ":P" & r).Font.Bold = True
             .Range("B" & r).Font.Italic = True
-            .Range("I" & r & ":P" & r).Interior.Color = COUL_CALCUL   ' G, q, Q, ΣQ, αn, αn × ΣQ, G (kN), Q (kN)
+            .Range("I" & r & ":P" & r).Interior.Color = COUL_CALCUL   ' G, G (kN), q, Q, Q (kN), ΣQ, αn, αn × ΣQ
         End With
         sousTotaux = sousTotaux & ",I" & r
         r = r + 1
@@ -216,7 +217,7 @@ Public Sub RemplirChargePermanente()
         .Range("I" & r).Formula = "=SUM(" & Mid(sousTotaux, 2) & ")"
         ' G (kN) : somme directe des lignes affichées (poteaux en fondation mixte, tous les
         ' éléments en semelle isolée)
-        .Range("O" & r).Formula = "=SUBTOTAL(109,O5:INDEX(O:O,ROW()-1))"
+        .Range("J" & r).Formula = "=SUBTOTAL(109,J5:INDEX(J:J,ROW()-1))"
         .Range("B" & r & ":P" & r).Font.Bold = True
         .Range("I" & r & ":P" & r).Interior.Color = COUL_CALCUL
     End With
@@ -391,7 +392,7 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
         ' (kN/ml), l saisi en G ; toiture terrasse : cette ligne masquée, charge sur les
         ' lignes Revêtement et Plancher. Rien sur la ligne de titre.
         ws.Range(ws.Cells(ligne, 3 + dc), ws.Cells(ligne, 4 + dc)).ClearContents
-        ws.Range(ws.Cells(ligne, 9 + dc), ws.Cells(ligne, 10 + dc)).ClearContents
+        ws.Range(ws.Cells(ligne, 9 + dc), ws.Cells(ligne, 11 + dc)).ClearContents
         ws.Cells(ligne + 1, 3 + dc).ClearContents
         If ChargeToiture(typeElement) > 0 Then
             ws.Cells(ligne + 1, 4 + dc).Formula = "=" & _
@@ -649,12 +650,13 @@ Public Sub AfficherEtages(ws As Worksheet)
         End If
         If Left(t, 10) = "Sous-total" Then bloc = ""
     Next r
-    ' Colonnes G (kN/ml) et q toujours affichées ; G (kN) et Q (kN) (O et P) affichées en
+    ' Colonnes G (kN/ml) et q toujours affichées ; G (kN) et Q (kN) (J et M) affichées en
     ' semelle isolée et en fondation mixte, masquées en semelle filante
     For k = 0 To nb - 1
         ws.Columns(9 + k * PAS_MUR).Hidden = False
-        ws.Columns(10 + k * PAS_MUR).Hidden = False
-        ws.Columns(15 + k * PAS_MUR).Resize(, 2).Hidden = (typeF = "Semelle filante")
+        ws.Columns(11 + k * PAS_MUR).Hidden = False
+        ws.Columns(10 + k * PAS_MUR).Hidden = (typeF = "Semelle filante")   ' G (kN)
+        ws.Columns(13 + k * PAS_MUR).Hidden = (typeF = "Semelle filante")   ' Q (kN)
     Next k
     FormulesSemelleIsolee ws                 ' G (kN) des éléments (semelle isolée) et des poteaux
     AjusterCellules ws                       ' colonnes et lignes élargies là où un texte dépasse
@@ -667,7 +669,7 @@ End Sub
 ' inchangée ; autres types de fondation : J vide (sauf poteaux). Formules en R1C1 :
 ' justes dans le tableau d'origine et dans ses copies (même ligne de poutre).
 Public Sub FormulesSemelleIsolee(ws As Worksheet)
-    ' Colonne O, G (kN) : poteaux (semelle isolée et mixte) = gamma x b x h x l x n ;
+    ' Colonne J, G (kN) : poteaux (semelle isolée et mixte) = gamma x b x h x l x n ;
     ' autres éléments (semelle isolée) = G (kN/ml) x l de la 1re poutre du bloc ; vide
     ' en semelle filante (R1C13 : type de fondation en M1, absolu pour les copies)
     Dim r As Long, r0 As Long, rFin As Long, rP As Long, i As Long, k As Long, nb As Long
@@ -692,15 +694,15 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
                 For k = 0 To nb - 1
                     If t = "Semelle isolée" Then
                         ' mixte : gamma x b² x h (semelle carrée) ; semelle isolée : comme les autres
-                        ws.Cells(i, 15 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-13]="""","""",IF(R1C13=""Mixte""," & _
-                            "N(RC[-12])*N(RC[-10])^2*N(RC[-9]),IF(R1C13=""Semelle isolée""," & _
-                            IIf(rP > 0, "N(RC[-6])*N(R" & rP & "C[-8])", "0") & ","""")))"
+                        ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(R1C13=""Mixte""," & _
+                            "N(RC[-7])*N(RC[-5])^2*N(RC[-4]),IF(R1C13=""Semelle isolée""," & _
+                            IIf(rP > 0, "N(RC[-1])*N(R" & rP & "C[-3])", "0") & ","""")))"
                     ElseIf Left(t, 6) = "Poteau" Then
-                        ws.Cells(i, 15 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-13]="""","""",IF(R1C13=""Semelle " & _
-                            "filante"","""",N(RC[-12])*N(RC[-10])*N(RC[-9])*N(RC[-8])*IF(RC[-7]="""",1,N(RC[-7]))))"
+                        ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(R1C13=""Semelle " & _
+                            "filante"","""",N(RC[-7])*N(RC[-5])*N(RC[-4])*N(RC[-3])*IF(RC[-2]="""",1,N(RC[-2]))))"
                     ElseIf t <> "" Then
-                        ws.Cells(i, 15 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-13]="""","""",IF(R1C13=""Semelle " & _
-                            "isolée""," & IIf(rP > 0, "N(RC[-6])*N(R" & rP & "C[-8])", "0") & ",""""))"
+                        ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(R1C13=""Semelle " & _
+                            "isolée""," & IIf(rP > 0, "N(RC[-1])*N(R" & rP & "C[-3])", "0") & ",""""))"
                     End If
                 Next k
             Next i
