@@ -686,6 +686,7 @@ Public Sub CreerDonneesProjet()
     InsererLogo ws                           ' logo GEOSKILLS (synthèse du projet), colonnes à leur largeur
     DessinerSchemas ws                       ' profil en long, vue en plan, schéma de la platine
     EtendreEntete ws                         ' en-tête et titres prolongés jusqu'au bord de la platine
+    BorduresColonneE ws                      ' colonne E sans données : sans bordure
 
     AfficherTypeFondation ws
     AfficherCouches ws
@@ -1461,6 +1462,26 @@ Public Sub FormatsCotes(ws As Worksheet)
     For Each r In Array(LIGNE_TN - 1, LIGNE_TN, lm + 1, lm + 2, lm + 3, lm + 4, lm + 5)
         ws.Range("E" & r).Interior.Pattern = xlNone
         ws.Range("B" & r & ":E" & r).Borders.LineStyle = xlContinuous
+    Next r
+    On Error GoTo 0
+End Sub
+
+' Colonne E (anciennes unités) : cellules sans données (vides, ou unité calculée du TN
+' écrite en blanc) sans bordure ; la bordure droite de la valeur (colonne D) est gardée
+Private Sub BorduresColonneE(ws As Worksheet)
+    Dim r As Long, e As Range, vide As Boolean
+    On Error Resume Next
+    For r = 5 To LIGNE_ACIER + 21
+        Set e = ws.Range("E" & r)
+        If Not e.MergeCells And e.Borders(xlEdgeLeft).LineStyle <> xlNone Then
+            vide = (Trim(CStr(e.Text)) = "") Or (e.Font.Color = RGB(255, 255, 255) And e.Interior.Pattern = xlNone)
+            If vide And e.Interior.Pattern = xlNone Then
+                e.Borders(xlEdgeTop).LineStyle = xlNone
+                e.Borders(xlEdgeBottom).LineStyle = xlNone
+                e.Borders(xlEdgeRight).LineStyle = xlNone
+                ws.Range("D" & r).Borders(xlEdgeRight).LineStyle = xlContinuous
+            End If
+        End If
     Next r
     On Error GoTo 0
 End Sub

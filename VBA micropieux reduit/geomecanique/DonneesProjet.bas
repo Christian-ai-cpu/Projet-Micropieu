@@ -342,6 +342,7 @@ Public Sub CreerDonneesProjet()
     InsererLogo ws
     DessinerSchemas ws
     EtendreEntete ws
+    BorduresColonneE ws
     AfficherTypeFondation ws
     AfficherCouches ws
     AfficherMethode ws
@@ -893,6 +894,23 @@ Public Sub FormatsCotes(ws As Worksheet)
     For Each r In Array(LIGNE_TN - 1, LIGNE_TN, lm + 1, lm + 2, lm + 3, lm + 4, lm + 5)
         ws.Range("E" & r).Interior.Pattern = xlNone
         ws.Range("B" & r & ":E" & r).Borders.LineStyle = xlContinuous
+    Next r
+    On Error GoTo 0
+End Sub
+Private Sub BorduresColonneE(ws As Worksheet)
+    Dim r As Long, e As Range, vide As Boolean
+    On Error Resume Next
+    For r = 5 To LIGNE_ACIER + 21
+        Set e = ws.Range("E" & r)
+        If Not e.MergeCells And e.Borders(xlEdgeLeft).LineStyle <> xlNone Then
+            vide = (Trim(CStr(e.Text)) = "") Or (e.Font.Color = RGB(255, 255, 255) And e.Interior.Pattern = xlNone)
+            If vide And e.Interior.Pattern = xlNone Then
+                e.Borders(xlEdgeTop).LineStyle = xlNone
+                e.Borders(xlEdgeBottom).LineStyle = xlNone
+                e.Borders(xlEdgeRight).LineStyle = xlNone
+                ws.Range("D" & r).Borders(xlEdgeRight).LineStyle = xlContinuous
+            End If
+        End If
     Next r
     On Error GoTo 0
 End Sub
