@@ -201,9 +201,9 @@ Public Sub RemplirChargePermanente()
             ' bloc, voir InsererElement, sont comptées)
             .Range("I" & r).Formula = "=SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1))"
             .Range("J" & r).ClearContents       ' pas de sous-total des G (kN) par étage
-            .Range("B" & r & ":O" & r).Font.Bold = True
+            .Range("B" & r & ":N" & r).Font.Bold = True
             .Range("B" & r).Font.Italic = True
-            .Range("I" & r & ":O" & r).Interior.Color = COUL_CALCUL   ' G, G poteaux, q, Q, ΣQ, αn, αn × ΣQ
+            .Range("I" & r & ":N" & r).Interior.Color = COUL_CALCUL   ' G, G poteaux, Q, ΣQ, αn, αn × ΣQ
         End With
         sousTotaux = sousTotaux & ",I" & r
         r = r + 1
@@ -213,11 +213,8 @@ Public Sub RemplirChargePermanente()
     With ActiveSheet
         .Range("B" & r).Value = "TOTAL (somme des sous-totaux)"
         .Range("I" & r).Formula = "=SUM(" & Mid(sousTotaux, 2) & ")"
-        ' G (kN) : somme directe des lignes affichées (poteaux en fondation mixte, tous les
-        ' éléments en semelle isolée), sans sous-total par étage
-        .Range("J" & r).Formula = "=SUBTOTAL(109,J5:INDEX(J:J,ROW()-1))"
-        .Range("B" & r & ":O" & r).Font.Bold = True
-        .Range("I" & r & ":O" & r).Interior.Color = COUL_CALCUL
+        .Range("B" & r & ":N" & r).Font.Bold = True
+        .Range("I" & r & ":N" & r).Interior.Color = COUL_CALCUL
     End With
 
     AfficherEtages ActiveSheet
@@ -422,12 +419,9 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
     ElseIf PoidsVolumique(typeElement) > 0 Then
         ws.Cells(ligne, 3 + dc).Value = PoidsVolumique(typeElement)
         ws.Cells(ligne, 4 + dc).ClearContents
-        ' Poteau : fondation mixte : pas de G en kN/ml (I vide), G (kN) séparé en J =
-        ' gamma x b x h x e x n ; semelle filante ou isolée : G calculé comme les autres
-        ' éléments de l'étage (I = gamma x b x h, J en kN en semelle isolée) ; type de
-        ' fondation en M1 (R1C13, absolu : vaut pour les copies)
+        ' Poteau : G calculé comme les autres éléments de l'étage (I = gamma x b x h)
         If Left(typeElement, 6) = "Poteau" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = _
-            "=IF(R1C13=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4]))"
+            "=IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4])"
         ' Rappel sur l'épaisseur h d'une poutre (commentaire sur la cellule F)
         If Left(typeElement, 6) = "Poutre" Then
             ' Commentaire Excel (module CommentaireImage), pas de note
@@ -633,7 +627,6 @@ Public Sub AfficherEtages(ws As Worksheet)
         ws.Columns(9 + k * PAS_MUR).Hidden = False
         ws.Columns(10 + k * PAS_MUR).Hidden = False
     Next k
-    FormulesSemelleIsolee ws                 ' G (kN) = G (kN/ml) x L de la poutre de l'étage
     AjusterCellules ws                       ' colonnes et lignes élargies là où un texte dépasse
     MasquerLignePoteaux ws                   ' ligne « G poteaux (kN) » masquée en semelle filante
 End Sub

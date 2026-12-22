@@ -89,9 +89,9 @@ Public Sub RemplirChargePermanente()
             .Range("B" & r).Value = "Sous-total " & nomBloc
             .Range("I" & r).Formula = "=SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1))"
             .Range("J" & r).ClearContents
-            .Range("B" & r & ":O" & r).Font.Bold = True
+            .Range("B" & r & ":N" & r).Font.Bold = True
             .Range("B" & r).Font.Italic = True
-            .Range("I" & r & ":O" & r).Interior.Color = COUL_CALCUL
+            .Range("I" & r & ":N" & r).Interior.Color = COUL_CALCUL
         End With
         sousTotaux = sousTotaux & ",I" & r
         r = r + 1
@@ -99,9 +99,8 @@ Public Sub RemplirChargePermanente()
     With ActiveSheet
         .Range("B" & r).Value = "TOTAL (somme des sous-totaux)"
         .Range("I" & r).Formula = "=SUM(" & Mid(sousTotaux, 2) & ")"
-        .Range("J" & r).Formula = "=SUBTOTAL(109,J5:INDEX(J:J,ROW()-1))"
-        .Range("B" & r & ":O" & r).Font.Bold = True
-        .Range("I" & r & ":O" & r).Interior.Color = COUL_CALCUL
+        .Range("B" & r & ":N" & r).Font.Bold = True
+        .Range("I" & r & ":N" & r).Interior.Color = COUL_CALCUL
     End With
     AfficherEtages ActiveSheet
     With ActiveSheet.Columns("I:J")
@@ -246,7 +245,7 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
     ElseIf PoidsVolumique(typeElement) > 0 Then
         ws.Cells(ligne, 3 + dc).Value = PoidsVolumique(typeElement)
         ws.Cells(ligne, 4 + dc).ClearContents
-        If Left(typeElement, 6) = "Poteau" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(R1C13=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4]))"
+        If Left(typeElement, 6) = "Poteau" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4])"
         If Left(typeElement, 6) = "Poutre" Then
             texteNote = "Hauteur h de la poutre : si une dalle est présente, prendre " & "h = hauteur totale de la poutre - épaisseur de la dalle " & "(retombée seule), pour ne pas compter deux fois le béton de la dalle."
             On Error Resume Next
@@ -393,7 +392,6 @@ Public Sub AfficherEtages(ws As Worksheet)
         ws.Columns(9 + k * PAS_MUR).Hidden = False
         ws.Columns(10 + k * PAS_MUR).Hidden = False
     Next k
-    FormulesSemelleIsolee ws
     AjusterCellules ws
     MasquerLignePoteaux ws
 End Sub
