@@ -12,8 +12,8 @@ Private Const SEMELLES As String = "Semelle BA,Semelle filante,Semelle isolée,S
 Private Const REVETEMENTS As String = "Carrelage grès cérame,Dalles épaisses (marbre),Parquet traditionnel,Sols minces"
 Private Const ENDUIT_ISOLANT As Double = 0.2
 Private Const SUFFIXE_MUR As String = " end+isol"
-Private Const MURS As String = "Agglos creux end+isol 15 cm,Agglos creux end+isol 20 cm," & "Agglos creux end+isol 22 cm,Agglos pleins end+isol 15 cm," & "Agglos pleins end+isol 20 cm,Blocs à bancher end+isol 15 cm," & "Blocs à bancher end+isol 20 cm,Blocs à bancher end+isol 25 cm," & "Blocs à bancher end+isol 30 cm,Béton banché end+isol 15 cm," & "Béton banché end+isol 20 cm,Béton banché end+isol 25 cm," & "Béton banché end+isol 30 cm,Briques creuses end+isol 15 cm," & "Briques creuses end+isol 20 cm,Briques creuses end+isol 25 cm," & "Briques Monomur end+isol 30 cm,Briques Monomur end+isol 37 cm," & "Briques pleines end+isol 10 cm,Briques pleines end+isol 22 cm," & "Briques pleines end+isol 33 cm,Pierre de taille end+isol 30 cm," & "Pierre de taille end+isol 40 cm,Pierre de taille end+isol 50 cm," & "Pierre de taille end+isol 60 cm,Oui"
-Private Const MURS_SOUB As String = "Agglos creux 15 cm,Agglos creux 20 cm,Agglos creux 22 cm,Agglos pleins 15 cm," & "Agglos pleins 20 cm,Blocs à bancher 15 cm,Blocs à bancher 20 cm," & "Blocs à bancher 25 cm,Blocs à bancher 30 cm,Béton banché 15 cm," & "Béton banché 20 cm,Béton banché 25 cm,Béton banché 30 cm,Briques creuses 15 cm," & "Briques creuses 20 cm,Briques creuses 25 cm,Briques Monomur 30 cm," & "Briques Monomur 37 cm,Briques pleines 10 cm,Briques pleines 22 cm," & "Briques pleines 33 cm,Pierre de taille 30 cm,Pierre de taille 40 cm," & "Pierre de taille 50 cm,Pierre de taille 60 cm,Oui"
+Private Const MURS As String = "Agglos creux end+isol 15 cm,Agglos creux end+isol 20 cm," & "Agglos creux end+isol 22 cm,Agglos pleins end+isol 15 cm," & "Agglos pleins end+isol 20 cm,Blocs à bancher end+isol 15 cm," & "Blocs à bancher end+isol 20 cm,Blocs à bancher end+isol 25 cm," & "Blocs à bancher end+isol 30 cm,Béton banché end+isol 15 cm," & "Béton banché end+isol 20 cm,Béton banché end+isol 25 cm," & "Béton banché end+isol 30 cm,Briques creuses end+isol 15 cm," & "Briques creuses end+isol 20 cm,Briques creuses end+isol 25 cm," & "Briques Monomur end+isol 30 cm,Briques Monomur end+isol 37 cm," & "Briques pleines end+isol 10 cm,Briques pleines end+isol 22 cm," & "Briques pleines end+isol 33 cm,Pierre de taille end+isol 30 cm," & "Pierre de taille end+isol 40 cm,Pierre de taille end+isol 50 cm," & "Pierre de taille end+isol 60 cm"
+Private Const MURS_SOUB As String = "Agglos creux 15 cm,Agglos creux 20 cm,Agglos creux 22 cm,Agglos pleins 15 cm," & "Agglos pleins 20 cm,Blocs à bancher 15 cm,Blocs à bancher 20 cm," & "Blocs à bancher 25 cm,Blocs à bancher 30 cm,Béton banché 15 cm," & "Béton banché 20 cm,Béton banché 25 cm,Béton banché 30 cm,Briques creuses 15 cm," & "Briques creuses 20 cm,Briques creuses 25 cm,Briques Monomur 30 cm," & "Briques Monomur 37 cm,Briques pleines 10 cm,Briques pleines 22 cm," & "Briques pleines 33 cm,Pierre de taille 30 cm,Pierre de taille 40 cm," & "Pierre de taille 50 cm,Pierre de taille 60 cm"
 Public Function NiveauxEtage() As String
     Dim k As Long, s As String, base As String
     For k = 0 To 5
@@ -228,10 +228,6 @@ End Function
 Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
     Dim typeElement As String, texteNote As String
     typeElement = CStr(ws.Cells(ligne, 2 + dc).Value)
-    If typeElement = "Oui" Then
-        MajMurKN ws, ligne, dc
-        Exit Sub
-    End If
     If typeElement = "Non" Then
         ws.Range(ws.Cells(ligne, 3 + dc), ws.Cells(ligne, 4 + dc)).ClearContents
         ws.Cells(ligne, 9 + dc).ClearContents
@@ -329,18 +325,6 @@ Public Sub MajEpaisseurMur(ws As Worksheet, ligne As Long, Optional dc As Long =
     ws.Cells(ligne, 3 + dc).ClearContents
     ws.Cells(ligne, 4 + dc).Formula = "=" & Replace(CStr(PoidsVolumiqueMur(typeMur)), ",", ".") & "*" & Replace(CStr(e), ",", ".") & IIf(InStr(1, typeMur, SUFFIXE_MUR, vbTextCompare) > 0, "+" & Replace(CStr(ENDUIT_ISOLANT), ",", "."), "")
     ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(RC[-7]="""","""",(100-R1C)/100*RC[-5]*RC[-3])"
-    ws.Cells(ligne, 4 + dc).Interior.Color = COUL_CALCUL
-    ws.Cells(ligne, 5 + dc).Interior.Pattern = xlNone
-    ws.Cells(ligne, 6 + dc).Interior.Color = COUL_SAISIE
-    ws.Cells(ligne, 7 + dc).Interior.Pattern = xlNone
-End Sub
-Public Sub MajMurKN(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
-    ws.Cells(ligne, 3 + dc).ClearContents
-    ws.Cells(ligne, 4 + dc).Interior.Color = COUL_SAISIE
-    ws.Cells(ligne, 5 + dc).Interior.Pattern = xlNone
-    ws.Range(ws.Cells(ligne, 6 + dc), ws.Cells(ligne, 7 + dc)).Interior.Color = COUL_SAISIE
-    ws.Cells(ligne, 8 + dc).Interior.Pattern = xlNone
-    ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(R1C13=""Semelle filante"",(100-R1C)/100*N(RC[-5])*N(RC[-3]),"""")"
 End Sub
 Public Sub AfficherEtages(ws As Worksheet)
     Dim niveau As Long, rdc As String, terrasse As Boolean, nSS As Long, bloc As String
@@ -437,24 +421,17 @@ Public Sub AfficherEtages(ws As Worksheet)
                     End If
                 End If
                 If EstMur(t) Then ws.Cells(r, 5 + k * PAS_MUR).Interior.Pattern = xlNone
+                If bloc = "B" And EstMur(CStr(ws.Cells(r, 2 + k * PAS_MUR).Value)) Then ws.Cells(r, 7 + k * PAS_MUR).Interior.Pattern = xlNone
                 If Left(t, 8) = "Plancher" Then ws.Cells(r, 6 + k * PAS_MUR).Interior.Pattern = xlNone
                 If Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or t = "Semelle isolée" Then
                     ws.Cells(r, 8 + k * PAS_MUR).Interior.Color = COUL_SAISIE
-                    ws.Cells(r, 8 + k * PAS_MUR).Validation.Delete
                 Else
                     ws.Cells(r, 8 + k * PAS_MUR).Interior.Pattern = xlNone
                     ws.Cells(r, 8 + k * PAS_MUR).ClearContents
-                    ws.Cells(r, 8 + k * PAS_MUR).Validation.Delete
                 End If
                 If t = LIGNE_POIDS_TOITURE Then
                     ws.Range(ws.Cells(r, 5 + k * PAS_MUR), ws.Cells(r, 6 + k * PAS_MUR)).Interior.Pattern = xlNone
                     ws.Cells(r, 7 + k * PAS_MUR).Interior.Color = COUL_SAISIE
-                End If
-                If CStr(ws.Cells(r, 2 + k * PAS_MUR).Value) = "Oui" Then
-                    ws.Cells(r, 4 + k * PAS_MUR).Interior.Color = COUL_SAISIE
-                    ws.Cells(r, 5 + k * PAS_MUR).Interior.Pattern = xlNone
-                    ws.Range(ws.Cells(r, 6 + k * PAS_MUR), ws.Cells(r, 7 + k * PAS_MUR)).Interior.Color = COUL_SAISIE
-                    ws.Cells(r, 8 + k * PAS_MUR).Interior.Pattern = xlNone
                 End If
                 If CStr(ws.Cells(r, 2 + k * PAS_MUR).Value) = "Non" Then ws.Range(ws.Cells(r, 5 + k * PAS_MUR), ws.Cells(r, 8 + k * PAS_MUR)).Interior.Pattern = xlNone
             Next k
@@ -480,7 +457,7 @@ Public Sub AfficherEtages(ws As Worksheet)
 End Sub
 Public Sub FormulesSemelleIsolee(ws As Worksheet)
     Dim r As Long, r0 As Long, rFin As Long, rP As Long, i As Long, k As Long, nb As Long
-    Dim t As String, titre As Boolean, f As String
+    Dim t As String, titre As Boolean
     rFin = LigneMatrice(ws) - 1
     nb = Val(ws.Range("G1").Value)
     If nb < 1 Then nb = 1
@@ -501,12 +478,10 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
                         ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(OR(RC[-8]="""",RC[-8]=""Non""),""""," & "N(RC[-7])*N(RC[-5])*N(RC[-4])*N(RC[-3])*IF(RC[-2]="""",1,N(RC[-2])))"
                     ElseIf t <> "" Then
                         If rP > 0 Then
-                            f = "IF(OR(R1C13=""Semelle isolée"",AND(R1C13=""Mixte"",R" & rP & "C[-8]<>""Non"",R" & rP & "C[-8]<>""""))," & "N(RC[-1])*N(R" & rP & "C[-3]),"""")"
+                            ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(OR(R1C13=""Semelle " & "isolée"",AND(R1C13=""Mixte"",R" & rP & "C[-8]<>""Non"",R" & rP & "C[-8]<>""""))," & "N(RC[-1])*N(R" & rP & "C[-3]),""""))"
                         Else
-                            f = "IF(R1C13=""Semelle isolée"",0,"""")"
+                            ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(R1C13=""Semelle " & "isolée"",0,""""))"
                         End If
-                        If EstMur(t) Or t = "Oui" Then f = "IF(RC[-8]=""Oui"",IF(R1C13<>""Semelle filante""," & "(100-R1C[-1])/100*N(RC[-6])*N(RC[-4])*N(RC[-3]),"""")," & f & ")"
-                        ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""",""""," & f & ")"
                     End If
                 Next k
             Next i
