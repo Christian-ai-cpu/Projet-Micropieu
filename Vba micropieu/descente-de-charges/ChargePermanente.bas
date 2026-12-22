@@ -180,7 +180,7 @@ Public Sub RemplirChargePermanente()
                 If i > 0 Then
                     .Range("C" & r & ":D" & r & ",I" & r).Interior.Color = COUL_CALCUL
                     .Range("E" & r & ":F" & r).Interior.Color = COUL_SAISIE
-                    If listes(i) = POTEAUX Then
+                    If listes(i) = POTEAUX Or listes(i) = POUTRES Then   ' b, h, l, n à saisir
                         .Range("G" & r & ":H" & r).Interior.Color = COUL_SAISIE
                         .Range("J" & r).Interior.Color = COUL_CALCUL
                     ElseIf e = -4 Then          ' soubassement : profondeur e de la semelle
@@ -441,7 +441,9 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
         ' couleurs des saisies
         If Left(typeElement, 6) = "Poutre" Or Left(typeElement, 7) = "Semelle" Then _
             ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4])"
-        If Left(typeElement, 7) = "Semelle" Then
+        If typeElement = "Semelle isolée" Then
+            ws.Range(ws.Cells(ligne, 5 + dc), ws.Cells(ligne, 8 + dc)).Interior.Color = COUL_SAISIE
+        ElseIf Left(typeElement, 7) = "Semelle" Then
             ' b et h à saisir ; l (profondeur, vérification) seulement hors filante et mixte
             ws.Range(ws.Cells(ligne, 5 + dc), ws.Cells(ligne, 6 + dc)).Interior.Color = COUL_SAISIE
             ws.Cells(ligne, 8 + dc).Interior.Pattern = xlNone
@@ -453,16 +455,10 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
         End If
         If Left(typeElement, 6) = "Poutre" Or Left(typeElement, 6) = "Poteau" Then
             ws.Range(ws.Cells(ligne, 5 + dc), ws.Cells(ligne, 6 + dc)).Interior.Color = COUL_SAISIE
-            ws.Cells(ligne, 8 + dc).Interior.Color = COUL_SAISIE
-            If CStr(ws.Range("M1").Value) = "Semelle isolée" Or (CStr(ws.Range("M1").Value) = "Mixte" And _
-                    Left(typeElement, 6) = "Poteau") Then
-                ws.Cells(ligne, 7 + dc).Interior.Color = COUL_SAISIE
-            Else
-                ws.Cells(ligne, 7 + dc).Interior.Pattern = xlNone
-            End If
+            ws.Range(ws.Cells(ligne, 7 + dc), ws.Cells(ligne, 8 + dc)).Interior.Color = COUL_SAISIE   ' l et n
         End If
-        ' Semelle isolée en fondation mixte : charge ponctuelle G (kN) en O (gamma x b² x h,
-        ' semelle carrée), pas de G en kN/ml
+        ' Semelle isolée en fondation mixte : charge ponctuelle G (kN) en J (gamma x b x h x
+        ' l x n, voir FormulesSemelleIsolee), pas de G en kN/ml
         If typeElement = "Semelle isolée" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = _
             "=IF(R1C13=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]))"
         ' Rappel sur l'épaisseur h d'une poutre (commentaire sur la cellule F)
@@ -611,7 +607,7 @@ Public Sub AfficherEtages(ws As Worksheet)
             If nSem = 1 And (t = "Semelle BA" Or t = "Semelle filante" Or t = "Semelle isolée") Then
                 For k = 0 To nb - 1
                     If Left(CStr(ws.Cells(r, 2 + k * PAS_MUR).Value), 7) = "Semelle" Then _
-                        ws.Cells(r, 2 + k * PAS_MUR).Value = IIf(typeF = "Semelle isolée", "Semelle BA", "Semelle filante")
+                        ws.Cells(r, 2 + k * PAS_MUR).Value = IIf(typeF = "Semelle isolée", "Semelle isolée", "Semelle filante")
                 Next k
                 t = TypeLigne(ws, r)
             End If
@@ -632,7 +628,12 @@ Public Sub AfficherEtages(ws As Worksheet)
         If ws.Range("C" & r).Interior.Pattern <> xlNone Then   ' C rempli (valeur calculée)
             For k = 0 To nb - 1
                 With ws.Range(ws.Cells(r, 7 + k * PAS_MUR), ws.Cells(r, 8 + k * PAS_MUR))
-                    If sem And typeF = "Mixte" Then
+                    If Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or t = "Semelle isolée" Then
+                        ' poutres, poteaux et semelles isolées : b, h, l et n à saisir (G en kN
+                        ' calculé), quel que soit le type de fondation
+                        .Interior.Color = COUL_SAISIE
+                        ws.Range(ws.Cells(r, 5 + k * PAS_MUR), ws.Cells(r, 6 + k * PAS_MUR)).Interior.Color = COUL_SAISIE
+                    ElseIf sem And typeF = "Mixte" Then
                         ' fondation mixte : semelles filante et isolée, seules la largeur b et
                         ' la hauteur h sont saisies (l et n blancs)
                         .Interior.Pattern = xlNone
@@ -665,8 +666,8 @@ Public Sub AfficherEtages(ws As Worksheet)
                 ' hauteur h non utilisée (épaisseur dans la désignation)
                 If EstMur(t) Then ws.Cells(r, 5 + k * PAS_MUR).Interior.Pattern = xlNone
                 If Left(t, 8) = "Plancher" Then ws.Cells(r, 6 + k * PAS_MUR).Interior.Pattern = xlNone
-                ' Nombre de poutres / poteaux (H) : seulement sur les lignes Poutre et Poteau
-                If Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Then
+                ' Nombre n (H) : seulement sur les lignes Poutre, Poteau et Semelle isolée
+                If Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or t = "Semelle isolée" Then
                     ws.Cells(r, 8 + k * PAS_MUR).Interior.Color = COUL_SAISIE
                 Else
                     ws.Cells(r, 8 + k * PAS_MUR).Interior.Pattern = xlNone
@@ -683,9 +684,9 @@ Public Sub AfficherEtages(ws As Worksheet)
                     ws.Range(ws.Cells(r, 5 + k * PAS_MUR), ws.Cells(r, 8 + k * PAS_MUR)).Interior.Pattern = xlNone
             Next k
         End If
-        ' Semelles (filante, BA, isolée...) : nombre n (colonne H) jamais utilisé, blanc et
+        ' Semelles (filante, BA...) sauf isolée : nombre n (colonne H) non utilisé, blanc et
         ' vide quel que soit le type de fondation, sur chaque mur
-        If Left(t, 7) = "Semelle" Then
+        If Left(t, 7) = "Semelle" And t <> "Semelle isolée" Then
             For k = 0 To nb - 1
                 ws.Cells(r, 8 + k * PAS_MUR).Interior.Pattern = xlNone
                 ws.Cells(r, 8 + k * PAS_MUR).ClearContents
@@ -698,7 +699,7 @@ Public Sub AfficherEtages(ws As Worksheet)
     For k = 0 To nb - 1
         ws.Columns(9 + k * PAS_MUR).Hidden = False
         ws.Columns(11 + k * PAS_MUR).Hidden = False
-        ws.Columns(10 + k * PAS_MUR).Hidden = (typeF = "Semelle filante")   ' G (kN)
+        ws.Columns(10 + k * PAS_MUR).Hidden = False   ' G (kN) : toujours affiché
         ws.Columns(13 + k * PAS_MUR).Hidden = (typeF = "Semelle filante")   ' Q (kN)
         ws.Columns(17 + k * PAS_MUR).Hidden = (typeF = "Semelle filante")   ' ΣQ (kN)
     Next k
@@ -736,14 +737,11 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
             For i = r0 + 1 To r - 1
                 t = TypeLigne(ws, i)
                 For k = 0 To nb - 1
-                    If t = "Semelle isolée" Then
-                        ' mixte : gamma x b² x h (semelle carrée) ; semelle isolée : comme les autres
-                        ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(R1C13=""Mixte""," & _
-                            "N(RC[-7])*N(RC[-5])^2*N(RC[-4]),IF(R1C13=""Semelle isolée""," & _
-                            IIf(rP > 0, "N(RC[-1])*N(R" & rP & "C[-3])", "0") & ","""")))"
-                    ElseIf Left(t, 6) = "Poteau" Then
-                        ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(R1C13=""Semelle " & _
-                            "filante"","""",N(RC[-7])*N(RC[-5])*N(RC[-4])*N(RC[-3])*IF(RC[-2]="""",1,N(RC[-2]))))"
+                    If Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or t = "Semelle isolée" Then
+                        ' poutres, poteaux et semelles isolées : G (kN) = gamma x b x h x l x n,
+                        ' quel que soit le type de fondation (vide pour « Non »)
+                        ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(OR(RC[-8]="""",RC[-8]=""Non""),""""," & _
+                            "N(RC[-7])*N(RC[-5])*N(RC[-4])*N(RC[-3])*IF(RC[-2]="""",1,N(RC[-2])))"
                     ElseIf t <> "" Then
                         ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(R1C13=""Semelle " & _
                             "isolée""," & IIf(rP > 0, "N(RC[-1])*N(R" & rP & "C[-3])", "0") & ",""""))"
