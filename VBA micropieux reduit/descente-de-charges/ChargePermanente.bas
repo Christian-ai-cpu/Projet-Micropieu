@@ -501,6 +501,7 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
                 If typeF = "Semelle filante" Then porteur = False
                 For i = r0 + 1 To r - 1
                     If EstMur(CStr(ws.Cells(i, 2 + k * PAS_MUR).Value)) Then
+                        If CStr(ws.Range("B" & r0).Value) = "Soubassement" And (rA > 0 Or rPo > 0) Then ws.Cells(i, 9 + k * PAS_MUR).FormulaR1C1 = "=IF(OR(RC[-7]="""",NOT(" & ExprPorteur(rA, rPo, True, -7) & ")),"""",(100-R1C)/100*RC[-5]*RC[-3])"
                         If porteur Then
                             ws.Cells(i, 7 + k * PAS_MUR).Interior.Color = COUL_SAISIE
                         Else
@@ -596,11 +597,11 @@ Public Function TypeLigne(ws As Worksheet, r As Long) As String
     On Error GoTo 0
     If f <> "" And Left(f, 1) <> "=" Then TypeLigne = Split(f, ",")(0)
 End Function
-Public Function ExprPorteur(rP As Long, rPo As Long, enR1C1 As Boolean) As String
+Public Function ExprPorteur(rP As Long, rPo As Long, enR1C1 As Boolean, Optional decB As Long = -8) As String
     Dim s As String, r As Variant, b As String
     For Each r In Array(rP, rPo)
         If CLng(r) > 0 Then
-            b = IIf(enR1C1, "R" & r & "C[-8]", "B" & r)
+            b = IIf(enR1C1, "R" & r & "C[" & decB & "]", "B" & r)
             s = s & ",AND(" & b & "<>""Non""," & b & "<>"""")"
         End If
     Next r
