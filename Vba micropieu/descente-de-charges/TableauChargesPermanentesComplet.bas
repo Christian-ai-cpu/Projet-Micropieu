@@ -1,8 +1,8 @@
 Attribute VB_Name = "TableauChargesPermanentesComplet"
 Option Explicit
-' Couleurs de la charte graphique GEOSKILLS (bleu nuit, bleu océan, vert émeraude)
-Private Const COUL_SAISIE As Long = 15201485       ' RGB(205, 244, 231) : Vert Émeraude éclairci
-Private Const COUL_CALCUL As Long = 15590349       ' RGB(205, 227, 237) : Bleu Océan clair (valeurs calculées)
+' Couleurs de la charte graphique GEOSKILLS (Bleu Nuit, Bleu Foncé, Bleu Océan, Vert Émeraude ; module Charte)
+Private Const COUL_SAISIE As Long = 8964355        ' RGB(3, 201, 136) : Vert Émeraude (cellules à saisir)
+Private Const COUL_CALCUL As Long = 16777215       ' RGB(255, 255, 255) : Blanc (valeurs calculées)
 
 ' Crée l'en-tête du tableau de descente de charges (colonnes B à N) :
 '   B : Désignation de l'ouvrage
@@ -146,6 +146,14 @@ Public Sub CreerTableauChargesPermanentesComplet()
         .VerticalAlignment = xlCenter
         .Rows.AutoFit
     End With
+    ' En-tête du tableau rempli de la 1re couleur de la charte (Bleu Nuit, texte blanc)
+    With ws.Range("B" & LIGNE_TITRE & ":N" & LIGNE_SOUS_TITRE)
+        .Interior.Color = 5898259
+        .Font.Color = RGB(255, 255, 255)
+    End With
+    On Error Resume Next                     ' charte graphique : police 10
+    Application.Run "AppliquerCharte", ws, 14
+    On Error GoTo 0
     ws.Cells.Font.Name = "CheGuevara Text Sans"   ' police principale de la charte graphique GEOSKILLS
     AjusterTextes ws                      ' colonnes élargies pour la police de la charte
 

@@ -1,9 +1,9 @@
 Attribute VB_Name = "MatriceMicropieux"
 Option Explicit
-' Couleurs de la charte graphique GEOSKILLS (bleu nuit, bleu océan, vert émeraude)
-Private Const COUL_ENTETE As Long = 14337945       ' RGB(153, 199, 218) : Bleu Océan moyen (en-têtes)
-Private Const COUL_SAISIE As Long = 15201485       ' RGB(205, 244, 231) : Vert Émeraude éclairci
-Private Const COUL_CALCUL As Long = 15590349       ' RGB(205, 227, 237) : Bleu Océan clair (valeurs calculées)
+' Couleurs de la charte graphique GEOSKILLS (Bleu Nuit, Bleu Foncé, Bleu Océan, Vert Émeraude ; module Charte)
+Private Const COUL_ENTETE As Long = 5898259        ' RGB(19, 0, 90) : Bleu Nuit, 1re couleur de la charte (en-têtes, texte blanc)
+Private Const COUL_SAISIE As Long = 8964355        ' RGB(3, 201, 136) : Vert Émeraude (cellules à saisir)
+Private Const COUL_CALCUL As Long = 16777215       ' RGB(255, 255, 255) : Blanc (valeurs calculées)
 
 ' Module « Matrice des micropieux » : sous les tableaux de descente de charges des murs
 ' (à partir de la ligne LIGNE_MATRICE), répartition des charges des murs sur les
@@ -354,6 +354,8 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
     ' puis « Vérification structurelle » recréée avec le nouveau nombre de micropieux
     ' (module VerificationStructurelle ; pas pendant une création de « Calcul Portance »)
     If Not CBool(Application.Run("ReconstructionMatriceEnCours")) Then Application.Run "ActualiserVerificationStructurelle"
+    On Error Resume Next                     ' charte graphique : texte blanc des en-têtes, police 10
+    Application.Run "AppliquerCharte", ws, 14
 
 Fin:
     Application.EnableEvents = evenements

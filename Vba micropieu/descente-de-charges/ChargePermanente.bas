@@ -1,8 +1,8 @@
 Attribute VB_Name = "ChargePermanente"
 Option Explicit
-' Couleurs de la charte graphique GEOSKILLS (bleu nuit, bleu océan, vert émeraude)
-Private Const COUL_SAISIE As Long = 15201485       ' RGB(205, 244, 231) : Vert Émeraude éclairci
-Private Const COUL_CALCUL As Long = 15590349       ' RGB(205, 227, 237) : Bleu Océan clair (valeurs calculées)
+' Couleurs de la charte graphique GEOSKILLS (Bleu Nuit, Bleu Foncé, Bleu Océan, Vert Émeraude ; module Charte)
+Private Const COUL_SAISIE As Long = 8964355        ' RGB(3, 201, 136) : Vert Émeraude (cellules à saisir)
+Private Const COUL_CALCUL As Long = 16777215       ' RGB(255, 255, 255) : Blanc (valeurs calculées)
 
 ' Module « Charge permanente » : remplissage du tableau des charges permanentes G.
 ' Listes déroulantes sous « Désignation de l'ouvrage », à partir de B5.
@@ -537,7 +537,7 @@ Public Sub AfficherEtages(ws As Worksheet)
         If cache Then ws.Rows(r).Hidden = True
         ' Cases e et n (colonnes G et H) à saisir selon le type de fondation (lignes
         ' d'élément : poids en C coloré)
-        If ws.Range("C" & r).Interior.Color = COUL_CALCUL Then
+        If ws.Range("C" & r).Interior.Pattern <> xlNone Then   ' C rempli (valeur calculée)
             For k = 0 To nb - 1
                 With ws.Range(ws.Cells(r, 7 + k * PAS_MUR), ws.Cells(r, 8 + k * PAS_MUR))
                     If typeF = "Semelle isolée" Or (typeF = "Mixte" And Left(t, 6) = "Poteau") Then

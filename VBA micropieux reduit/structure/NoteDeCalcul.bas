@@ -1,9 +1,9 @@
 Attribute VB_Name = "NoteDeCalcul"
 Option Explicit
 Private Const COUL_TITRE As Long = 5898259
-Private Const COUL_ENTETE As Long = 14337945
-Private Const COUL_CALCUL As Long = 15590349
-Private Const COUL_SOUS_TITRE As Long = 6919680
+Private Const COUL_ENTETE As Long = 11371036
+Private Const COUL_CALCUL As Long = 16777215
+Private Const COUL_SOUS_TITRE As Long = 8964355
 Private Const NOM_FEUILLE As String = "Note de calcul"
 Private Const DONNEES As String = "'Données du projet'!"
 Private Const CALCUL As String = "'Calcul Portance'!"
@@ -199,7 +199,9 @@ Public Sub CreerNoteDeCalcul()
     wsNote.Columns("C").ColumnWidth = 14
     wsNote.Columns("D").ColumnWidth = 30
     wsNote.Columns("E:Q").ColumnWidth = 14
-    wsNote.Cells.Font.Name = "CheGuevara Text Sans"
+    On Error Resume Next
+    Application.Run "AppliquerCharte", wsNote, 17
+    On Error GoTo Erreur
     On Error Resume Next
     Application.Run "InsererLogo", wsNote
     With wsNote.PageSetup

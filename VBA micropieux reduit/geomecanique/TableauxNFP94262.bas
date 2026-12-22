@@ -1,7 +1,7 @@
 Attribute VB_Name = "TableauxNFP94262"
 Option Explicit
 Private Const COUL_TITRE As Long = 5898259
-Private Const COUL_ENTETE As Long = 14337945
+Private Const COUL_ENTETE As Long = 11371036
 Private Const NOM_FEUILLE As String = "Tableaux NF P94-262"
 Private Const SOLS5 As String = "Argile % CaCO3 < 30 % / Limon / Sols intermédiaires|" & "Sols intermédiaires / Sable / Grave|Craie|Marne et calcaire-marneux|" & "Roche altérée ou fragmentée"
 Private Const SOLS6 As String = "Argile % CaCO3 < 30 % / Limon|Sols intermédiaires|" & "Sable / Grave|Craie|Marne et calcaire-marneux|Roche altérée ou fragmentée"
@@ -106,7 +106,9 @@ Public Sub CreerTableauxNFP94262()
         ws.Columns(3 + c * LARGEUR_EMPL).Resize(, LARGEUR_EMPL - 2).ColumnWidth = 12
         ws.Columns(1 + (c + 1) * LARGEUR_EMPL).ColumnWidth = 3
     Next c
-    ws.Cells.Font.Name = "CheGuevara Text Sans"
+    On Error Resume Next
+    Application.Run "AppliquerCharte", ws, 0
+    On Error GoTo Erreur
     AjusterTextes ws
     ws.Activate
 Fin:
@@ -130,8 +132,8 @@ Private Sub NouveauGroupe(ws As Worksheet, titre As String, niveau As Long)
             .Interior.Color = COUL_TITRE
         Else
             .Font.Size = 11
-            .Font.Underline = xlUnderlineStyleSingle
-            .Font.Color = COUL_TITRE
+            .Font.Color = RGB(255, 255, 255)
+            .Interior.Color = 8139520
         End If
     End With
     mHaut = mHaut + 1
@@ -163,8 +165,8 @@ Private Function EcrireTableau(ws As Worksheet, ByVal r As Long, c0 As Long, tit
         .Merge
         .Value = titre
         .Font.Bold = True
-        .Font.Underline = xlUnderlineStyleSingle
-        .Font.Color = COUL_TITRE
+        .Font.Color = RGB(255, 255, 255)
+        .Interior.Color = 8139520
         .WrapText = True
         .VerticalAlignment = xlBottom
     End With

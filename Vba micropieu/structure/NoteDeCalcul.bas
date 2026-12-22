@@ -1,10 +1,10 @@
 Attribute VB_Name = "NoteDeCalcul"
 Option Explicit
-' Couleurs de la charte graphique GEOSKILLS (bleu nuit, bleu océan, vert émeraude)
+' Couleurs de la charte graphique GEOSKILLS (Bleu Nuit, Bleu Foncé, Bleu Océan, Vert Émeraude ; module Charte)
 Private Const COUL_TITRE As Long = 5898259         ' RGB(19, 0, 90) : Bleu Nuit (charte GEOSKILLS)
-Private Const COUL_ENTETE As Long = 14337945       ' RGB(153, 199, 218) : Bleu Océan moyen (en-têtes)
-Private Const COUL_CALCUL As Long = 15590349       ' RGB(205, 227, 237) : Bleu Océan clair (valeurs reprises)
-Private Const COUL_SOUS_TITRE As Long = 6919680    ' RGB(0, 150, 105) : vert émeraude (titres secondaires)
+Private Const COUL_ENTETE As Long = 11371036       ' RGB(28, 130, 173) : Bleu Océan (en-têtes, texte blanc)
+Private Const COUL_CALCUL As Long = 16777215       ' RGB(255, 255, 255) : Blanc (valeurs calculées)
+Private Const COUL_SOUS_TITRE As Long = 8964355    ' RGB(3, 201, 136) : Vert Émeraude (titres de tableaux, remplis en Bleu Foncé par AppliquerCharte)
 
 ' Module « Note de calcul » : feuille de synthèse des micropieux, à joindre à la note de
 ' calcul. Toutes les valeurs sont des formules liées aux feuilles « Données du projet »,
@@ -251,7 +251,9 @@ Public Sub CreerNoteDeCalcul()
     wsNote.Columns("C").ColumnWidth = 14
     wsNote.Columns("D").ColumnWidth = 30
     wsNote.Columns("E:Q").ColumnWidth = 14
-    wsNote.Cells.Font.Name = "CheGuevara Text Sans"   ' police principale de la charte graphique GEOSKILLS
+    On Error Resume Next                     ' charte graphique : titres remplis, couleurs, police 10
+    Application.Run "AppliquerCharte", wsNote, 17
+    On Error GoTo Erreur
     On Error Resume Next
     Application.Run "InsererLogo", wsNote          ' logo GEOSKILLS en haut à gauche (module DonneesProjet)
     With wsNote.PageSetup

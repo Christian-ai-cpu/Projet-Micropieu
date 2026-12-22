@@ -1,8 +1,8 @@
 Attribute VB_Name = "TableauxNFP94262"
 Option Explicit
-' Couleurs de la charte graphique GEOSKILLS (bleu nuit, bleu océan, vert émeraude)
+' Couleurs de la charte graphique GEOSKILLS (Bleu Nuit, Bleu Foncé, Bleu Océan, Vert Émeraude ; module Charte)
 Private Const COUL_TITRE As Long = 5898259         ' RGB(19, 0, 90) : Bleu Nuit (charte GEOSKILLS)
-Private Const COUL_ENTETE As Long = 14337945       ' RGB(153, 199, 218) : Bleu Océan moyen (en-têtes)
+Private Const COUL_ENTETE As Long = 11371036       ' RGB(28, 130, 173) : Bleu Océan (en-têtes, texte blanc)
 
 ' Module « Tableaux NF P94-262 » : crée (ou recrée) la feuille « Tableaux NF P94-262 »
 ' avec les tableaux de la norme NF P94-262 (juillet 2012) utiles au calcul des
@@ -316,7 +316,9 @@ Public Sub CreerTableauxNFP94262()
         ws.Columns(3 + c * LARGEUR_EMPL).Resize(, LARGEUR_EMPL - 2).ColumnWidth = 12
         ws.Columns(1 + (c + 1) * LARGEUR_EMPL).ColumnWidth = 3
     Next c
-    ws.Cells.Font.Name = "CheGuevara Text Sans"   ' police principale de la charte graphique GEOSKILLS
+    On Error Resume Next                     ' charte graphique : titres remplis, couleurs, police 10
+    Application.Run "AppliquerCharte", ws, 0
+    On Error GoTo Erreur
     AjusterTextes ws                      ' colonnes élargies pour la police de la charte
     ws.Activate
 Fin:
@@ -343,10 +345,10 @@ Private Sub NouveauGroupe(ws As Worksheet, titre As String, niveau As Long)
             .Font.Size = 13
             .Font.Color = RGB(255, 255, 255)
             .Interior.Color = COUL_TITRE
-        Else
+        Else                                  ' sous-groupe : rempli en Bleu Foncé (charte)
             .Font.Size = 11
-            .Font.Underline = xlUnderlineStyleSingle
-            .Font.Color = COUL_TITRE
+            .Font.Color = RGB(255, 255, 255)
+            .Interior.Color = 8139520
         End If
     End With
     mHaut = mHaut + 1                        ' titre collé au contenu
@@ -398,8 +400,8 @@ Private Function EcrireTableau(ws As Worksheet, ByVal r As Long, c0 As Long, tit
         .Merge
         .Value = titre
         .Font.Bold = True
-        .Font.Underline = xlUnderlineStyleSingle
-        .Font.Color = COUL_TITRE
+        .Font.Color = RGB(255, 255, 255)     ' titre du tableau rempli en Bleu Foncé (charte)
+        .Interior.Color = 8139520
         .WrapText = True
         .VerticalAlignment = xlBottom
     End With

@@ -1,11 +1,11 @@
 Attribute VB_Name = "DonneesProjet"
 Option Explicit
-' Couleurs de la charte graphique GEOSKILLS (bleu nuit, bleu océan, vert émeraude)
+' Couleurs de la charte graphique GEOSKILLS (Bleu Nuit, Bleu Foncé, Bleu Océan, Vert Émeraude ; module Charte)
 Private Const COUL_TITRE As Long = 5898259         ' RGB(19, 0, 90) : Bleu Nuit (charte GEOSKILLS)
-Private Const COUL_ENTETE As Long = 14337945       ' RGB(153, 199, 218) : Bleu Océan moyen (en-têtes)
-Private Const COUL_SAISIE As Long = 15201485       ' RGB(205, 244, 231) : Vert Émeraude éclairci
-Private Const COUL_SOUS_TITRE As Long = 6919680    ' RGB(0, 150, 105) : vert émeraude (titres secondaires)
-Private Const COUL_CALCUL As Long = 15590349       ' RGB(205, 227, 237) : Bleu Océan clair (valeurs calculées)
+Private Const COUL_ENTETE As Long = 11371036       ' RGB(28, 130, 173) : Bleu Océan (en-têtes, texte blanc)
+Private Const COUL_SAISIE As Long = 8964355        ' RGB(3, 201, 136) : Vert Émeraude (cellules à saisir)
+Private Const COUL_SOUS_TITRE As Long = 8964355    ' RGB(3, 201, 136) : Vert Émeraude (titres de tableaux, remplis en Bleu Foncé par AppliquerCharte)
+Private Const COUL_CALCUL As Long = 16777215       ' RGB(255, 255, 255) : Blanc (valeurs calculées)
 
 ' Module « Données du projet » : crée (ou recrée) la feuille « Données du projet »
 ' avec les hypothèses générales du projet.
@@ -669,7 +669,9 @@ Public Sub CreerDonneesProjet()
     ws.Columns("D").ColumnWidth = 28         ' valeurs de la fondation, catégorie de sol
     ws.Columns("E:P").ColumnWidth = 14
     ws.Rows("25:" & LIGNE_ACIER + 21).AutoFit
-    ws.Cells.Font.Name = "CheGuevara Text Sans"   ' police principale de la charte graphique GEOSKILLS
+    On Error Resume Next                     ' charte graphique : titres remplis, couleurs, police 10
+    Application.Run "AppliquerCharte", ws, 16
+    On Error GoTo 0
     AjusterTextes ws                      ' colonnes élargies pour la police de la charte
     AjusterCellulesDonnees ws                ' colonnes et lignes élargies là où un texte dépasse
     InsererLogo ws                           ' logo GEOSKILLS (synthèse du projet), colonnes à leur largeur

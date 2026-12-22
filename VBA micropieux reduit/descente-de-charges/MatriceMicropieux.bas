@@ -1,8 +1,8 @@
 Attribute VB_Name = "MatriceMicropieux"
 Option Explicit
-Private Const COUL_ENTETE As Long = 14337945
-Private Const COUL_SAISIE As Long = 15201485
-Private Const COUL_CALCUL As Long = 15590349
+Private Const COUL_ENTETE As Long = 5898259
+Private Const COUL_SAISIE As Long = 8964355
+Private Const COUL_CALCUL As Long = 16777215
 Public Const LIGNE_MATRICE As Long = 80
 Public Const TITRE_MATRICE As String = "RÉPARTITION DES CHARGES DES MURS SUR LES MICROPIEUX"
 Public Const CELLULE_NB_MICROPIEUX As String = "K1"
@@ -252,6 +252,8 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
     On Error Resume Next
     Application.Run "ActualiserVerificationProfondeur"
     If Not CBool(Application.Run("ReconstructionMatriceEnCours")) Then Application.Run "ActualiserVerificationStructurelle"
+    On Error Resume Next
+    Application.Run "AppliquerCharte", ws, 14
 Fin:
     Application.EnableEvents = evenements
     Application.ScreenUpdating = True

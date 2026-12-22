@@ -1,7 +1,7 @@
 Attribute VB_Name = "ChargePermanente"
 Option Explicit
-Private Const COUL_SAISIE As Long = 15201485
-Private Const COUL_CALCUL As Long = 15590349
+Private Const COUL_SAISIE As Long = 8964355
+Private Const COUL_CALCUL As Long = 16777215
 Private Const TYPES_TOITURE As String = "Toiture fermettes industrielles + tuiles," & "Toiture fermettes industrielles + ardoises,Toiture charpente traditionnelle bois massif"
 Public Const LIGNE_POIDS_TOITURE As String = "Poids surfacique de la toiture"
 Private Const PENTES As String = "18,20,25,30,45"
@@ -335,7 +335,7 @@ Public Sub AfficherEtages(ws As Worksheet)
         End If
         If typeF = "Semelle filante" And (Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau") Then cache = True
         If cache Then ws.Rows(r).Hidden = True
-        If ws.Range("C" & r).Interior.Color = COUL_CALCUL Then
+        If ws.Range("C" & r).Interior.Pattern <> xlNone Then
             For k = 0 To nb - 1
                 With ws.Range(ws.Cells(r, 7 + k * PAS_MUR), ws.Cells(r, 8 + k * PAS_MUR))
                     If typeF = "Semelle isolée" Or (typeF = "Mixte" And Left(t, 6) = "Poteau") Then

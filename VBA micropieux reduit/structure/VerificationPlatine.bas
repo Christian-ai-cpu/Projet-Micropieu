@@ -1,9 +1,9 @@
 Attribute VB_Name = "VerificationPlatine"
 Option Explicit
 Private Const COUL_TITRE As Long = 5898259
-Private Const COUL_ENTETE As Long = 14337945
-Private Const COUL_SAISIE As Long = 15201485
-Private Const COUL_CALCUL As Long = 15590349
+Private Const COUL_ENTETE As Long = 11371036
+Private Const COUL_SAISIE As Long = 8964355
+Private Const COUL_CALCUL As Long = 16777215
 Private Const COUL_ALERTE As Long = 192
 Public Const TITRE_PLATINE As String = "DIMENSIONNEMENT DES PLATINES DE LIAISON MICROPIEU / MASSIF (CHARGE DE CHAQUE MICROPIEU)"
 Private Const NOM_FEUILLE As String = "Vérification structurelle"
@@ -167,7 +167,12 @@ Public Sub VerificationPlatine()
         .Delete
         .Add(xlTextString, String:="Non vérifiée", TextOperator:=xlContains).Font.Color = COUL_ALERTE
     End With
-    If Not VerificationStructurelle.CreationVerificationEnCours Then VerificationStructurelle.EspacerTitres ws
+    If Not VerificationStructurelle.CreationVerificationEnCours Then
+        VerificationStructurelle.EspacerTitres ws
+        On Error Resume Next
+        Application.Run "AppliquerCharte", ws, 0
+        On Error GoTo 0
+    End If
     Exit Sub
 Erreur:
     MsgBox "Erreur pendant le dimensionnement des platines, partie « " & etape & " » : " & Err.Description & " (n° " & Err.Number & ")", vbExclamation

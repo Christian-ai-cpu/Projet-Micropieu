@@ -1,10 +1,10 @@
 Attribute VB_Name = "VerificationArmature"
 Option Explicit
 Private Const COUL_TITRE As Long = 5898259
-Private Const COUL_ENTETE As Long = 14337945
-Private Const COUL_SAISIE As Long = 15201485
-Private Const COUL_CALCUL As Long = 15590349
-Private Const COUL_SOUS_TITRE As Long = 16117988
+Private Const COUL_ENTETE As Long = 11371036
+Private Const COUL_SAISIE As Long = 8964355
+Private Const COUL_CALCUL As Long = 16777215
+Private Const COUL_SOUS_TITRE As Long = 11371036
 Private Const COUL_ALERTE As Long = 192
 Private Const NOM_FEUILLE As String = "Vérification structurelle"
 Private Const DONNEES As String = "'Données du projet'!"

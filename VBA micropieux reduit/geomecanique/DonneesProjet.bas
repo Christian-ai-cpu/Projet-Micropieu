@@ -1,10 +1,10 @@
 Attribute VB_Name = "DonneesProjet"
 Option Explicit
 Private Const COUL_TITRE As Long = 5898259
-Private Const COUL_ENTETE As Long = 14337945
-Private Const COUL_SAISIE As Long = 15201485
-Private Const COUL_SOUS_TITRE As Long = 6919680
-Private Const COUL_CALCUL As Long = 15590349
+Private Const COUL_ENTETE As Long = 11371036
+Private Const COUL_SAISIE As Long = 8964355
+Private Const COUL_SOUS_TITRE As Long = 8964355
+Private Const COUL_CALCUL As Long = 16777215
 Private Const NOM_FEUILLE As String = "Données du projet"
 Private Const CELLULE_PHASE As String = "C11"
 Private Const LIGNE_FONDATION As Long = 17
@@ -341,7 +341,9 @@ Public Sub CreerDonneesProjet()
     ws.Columns("D").ColumnWidth = 28
     ws.Columns("E:P").ColumnWidth = 14
     ws.Rows("25:" & LIGNE_ACIER + 21).AutoFit
-    ws.Cells.Font.Name = "CheGuevara Text Sans"
+    On Error Resume Next
+    Application.Run "AppliquerCharte", ws, 16
+    On Error GoTo 0
     AjusterTextes ws
     AjusterCellulesDonnees ws
     InsererLogo ws

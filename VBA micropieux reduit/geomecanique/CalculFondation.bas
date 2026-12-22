@@ -1,9 +1,9 @@
 Attribute VB_Name = "CalculFondation"
 Option Explicit
 Private Const COUL_TITRE As Long = 5898259
-Private Const COUL_ENTETE As Long = 14337945
-Private Const COUL_SAISIE As Long = 15201485
-Private Const COUL_CALCUL As Long = 15590349
+Private Const COUL_ENTETE As Long = 11371036
+Private Const COUL_SAISIE As Long = 8964355
+Private Const COUL_CALCUL As Long = 16777215
 Private Const COUL_ALERTE As Long = 192
 Private Const NOM_FEUILLE As String = "Calcul Portance"
 Private Const DONNEES As String = "'Données du projet'!"
@@ -347,7 +347,9 @@ Private Sub Construire(activer As Boolean)
     AfficherGroupe ws
     AfficherCouchesCalcul ws
     InstallerCodeFeuille ws
-    ws.Cells.Font.Name = "CheGuevara Text Sans"
+    On Error Resume Next
+    Application.Run "AppliquerCharte", ws, 25
+    On Error GoTo Erreur
     AjusterTextes ws
     If activer Then ws.Activate
 Fin:
@@ -1129,7 +1131,7 @@ Private Sub SousTitre(ws As Worksheet, r As Long, texte As String, Optional col 
         .Font.Bold = True
         .Font.Underline = xlUnderlineStyleSingle
         .Font.Size = 14
-        .Font.Color = 6919680
+        .Font.Color = 8964355
     End With
 End Sub
 Private Function Rang6(sol As String) As String

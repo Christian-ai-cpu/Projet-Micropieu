@@ -1,7 +1,7 @@
 Attribute VB_Name = "TableauChargesPermanentesComplet"
 Option Explicit
-Private Const COUL_SAISIE As Long = 15201485
-Private Const COUL_CALCUL As Long = 15590349
+Private Const COUL_SAISIE As Long = 8964355
+Private Const COUL_CALCUL As Long = 16777215
 Private Const LIGNE_NIVEAU As Long = 1
 Private Const LIGNE_TITRE As Long = 3
 Private Const LIGNE_SOUS_TITRE As Long = 4
@@ -78,6 +78,13 @@ Public Sub CreerTableauChargesPermanentesComplet()
         .VerticalAlignment = xlCenter
         .Rows.AutoFit
     End With
+    With ws.Range("B" & LIGNE_TITRE & ":N" & LIGNE_SOUS_TITRE)
+        .Interior.Color = 5898259
+        .Font.Color = RGB(255, 255, 255)
+    End With
+    On Error Resume Next
+    Application.Run "AppliquerCharte", ws, 14
+    On Error GoTo 0
     ws.Cells.Font.Name = "CheGuevara Text Sans"
     AjusterTextes ws
     Application.EnableEvents = True

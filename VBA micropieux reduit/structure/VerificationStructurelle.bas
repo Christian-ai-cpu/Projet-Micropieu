@@ -1,9 +1,9 @@
 Attribute VB_Name = "VerificationStructurelle"
 Option Explicit
 Private Const COUL_TITRE As Long = 5898259
-Private Const COUL_ENTETE As Long = 14337945
-Private Const COUL_SAISIE As Long = 15201485
-Private Const COUL_CALCUL As Long = 15590349
+Private Const COUL_ENTETE As Long = 11371036
+Private Const COUL_SAISIE As Long = 8964355
+Private Const COUL_CALCUL As Long = 16777215
 Private Const COUL_ALERTE As Long = 192
 Private Const NOM_FEUILLE As String = "Vérification structurelle"
 Private Const DONNEES As String = "'Données du projet'!"
@@ -575,7 +575,9 @@ MiseEnForme:
         LancerVerification "VerificationPlatine", "dimensionnement des platines"
     End If
     EspacerTitres ws
-    ws.Cells.Font.Name = "CheGuevara Text Sans"
+    On Error Resume Next
+    Application.Run "AppliquerCharte", ws, 0
+    On Error GoTo Erreur
     AjusterTextes ws
     If Not wd Is Nothing Then
         On Error Resume Next
@@ -684,7 +686,7 @@ Private Sub SousTitre(ws As Worksheet, r As Long, texte As String)
         .Font.Bold = True
         .Font.Underline = xlUnderlineStyleSingle
         .Font.Size = 14
-        .Font.Color = 6919680
+        .Font.Color = 8964355
     End With
 End Sub
 Public Function CreationVerificationEnCours() As Boolean
@@ -784,7 +786,7 @@ Public Sub EspacerTitres(ws As Worksheet)
         For k = 1 To 2
             Set c = ws.Cells(r, k)
             If Not titre And Not IsEmpty(c.Value) Then
-                If c.Font.Bold = True And c.Font.Size >= 12 And c.Interior.ColorIndex = xlNone And (c.Font.Color = COUL_TITRE Or c.Font.Color = 6919680) Then titre = (Application.WorksheetFunction.CountA(ws.Rows(r)) = 1)
+                If c.Font.Bold = True And c.Font.Size >= 12 And c.Interior.ColorIndex = xlNone And (c.Font.Color = COUL_TITRE Or c.Font.Color = 6919680 Or c.Font.Color = 8964355) Then titre = (Application.WorksheetFunction.CountA(ws.Rows(r)) = 1)
             End If
         Next k
         If titre Then
