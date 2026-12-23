@@ -288,56 +288,8 @@ Public Sub CreerNoteDeCalcul()
     Application.Run "AppliquerCharte", wsNote, 20
     On Error GoTo Erreur
     On Error Resume Next
-    Application.Run "InsererLogo", wsNote
-    If ligLogo > 0 Then
-        Dim shSrc As Shape, diag As String, k2 As Long
-        For k2 = wsNote.Shapes.Count To 1 Step -1
-            If wsNote.Shapes(k2).Name = "LogoTableau" Then wsNote.Shapes(k2).Delete
-        Next k2
-        Set shSrc = LogoExistant(wsNote)
-        Set shL = Nothing
-        txt = ""
-        Err.Clear
-        txt = ChercherLogo(DossierClasseur())
-        If Err.Number <> 0 Then diag = diag & " recherche du fichier : " & Err.Description & " ;": Err.Clear
-        If txt <> "" Then
-            Set shL = wsNote.Shapes.AddPicture(txt, msoFalse, msoTrue, wsNote.Range("B" & ligLogo).Left, wsNote.Range("B" & ligLogo).Top, -1, -1)
-            If Err.Number <> 0 Then diag = diag & " insertion de " & txt & " : " & Err.Description & " ;": Err.Clear
-        Else
-            diag = diag & " aucun fichier (dossier : " & DossierClasseur() & ") ;"
-        End If
-        If shL Is Nothing And Not shSrc Is Nothing Then
-            wsNote.Activate
-            shSrc.CopyPicture xlScreen, xlPicture
-            wsNote.Range("B" & ligLogo).Select
-            wsNote.Paste
-            If Err.Number <> 0 Then
-                diag = diag & " copie du logo de « " & shSrc.Parent.Name & " » : " & Err.Description & " ;": Err.Clear
-            Else
-                Set shL = wsNote.Shapes(Selection.Name)
-            End If
-        ElseIf shL Is Nothing Then
-            diag = diag & " aucun logo dans les autres feuilles ;"
-        End If
-        If Not shL Is Nothing Then
-            shL.Name = "LogoTableau"
-            shL.LockAspectRatio = msoTrue
-            shL.Height = wsNote.Rows(ligLogo).Height - 10
-            If shL.Width > wsNote.Range("B" & ligLogo & ":D" & ligLogo).Width - 10 Then shL.Width = wsNote.Range("B" & ligLogo & ":D" & ligLogo).Width - 10
-            shL.Left = wsNote.Range("B" & ligLogo).Left + 5
-            shL.Top = wsNote.Range("B" & ligLogo).Top + (wsNote.Rows(ligLogo).Height - shL.Height) / 2
-            shL.Placement = xlMove
-            wsNote.Range("B" & ligLogo).ClearContents
-        Else
-            With wsNote.Range("B" & ligLogo)
-                .Value = "Logo non inséré :" & diag
-                .Font.Size = 8
-                .Font.Italic = True
-                .WrapText = True
-            End With
-        End If
-        Application.CutCopyMode = False
-    End If
+    PoserLogo wsNote, wsNote.Range("B1:B2"), "LogoNote"
+    If ligLogo > 0 Then PoserLogo wsNote, wsNote.Range("B" & ligLogo & ":D" & ligLogo), "LogoTableau"
     With wsNote.PageSetup
         .Orientation = xlLandscape
         .Zoom = False
@@ -399,3 +351,54 @@ Private Function LogoExistant(sauf As Worksheet) As Shape
         Next w
     Next passe
 End Function
+Private Sub PoserLogo(ws As Worksheet, zone As Range, nomLogo As String)
+    Dim sh As Shape, src As Shape, f As String, diag As String, k As Long
+    On Error Resume Next
+    For k = ws.Shapes.Count To 1 Step -1
+        If ws.Shapes(k).Name = nomLogo Then ws.Shapes(k).Delete
+    Next k
+    If zone.Height < 40 Then zone.Rows.RowHeight = 30
+    Err.Clear
+    f = ChercherLogo(DossierClasseur())
+    If Err.Number <> 0 Then diag = diag & " recherche du fichier : " & Err.Description & " ;": Err.Clear
+    If f <> "" Then
+        Set sh = ws.Shapes.AddPicture(f, msoFalse, msoTrue, zone.Left, zone.Top, -1, -1)
+        If Err.Number <> 0 Then diag = diag & " insertion de " & f & " : " & Err.Description & " ;": Err.Clear
+    Else
+        diag = diag & " aucun fichier (dossier : " & DossierClasseur() & ") ;"
+    End If
+    If sh Is Nothing Then
+        Set src = LogoExistant(ws)
+        If src Is Nothing Then
+            diag = diag & " aucun logo dans les autres feuilles ;"
+        Else
+            ws.Activate
+            src.CopyPicture xlScreen, xlPicture
+            zone.Cells(1, 1).Select
+            ws.Paste
+            If Err.Number <> 0 Then
+                diag = diag & " copie du logo de « " & src.Parent.Name & " » : " & Err.Description & " ;": Err.Clear
+            Else
+                Set sh = ws.Shapes(Selection.Name)
+            End If
+            Application.CutCopyMode = False
+        End If
+    End If
+    If Not sh Is Nothing Then
+        sh.Name = nomLogo
+        sh.LockAspectRatio = msoTrue
+        sh.Height = zone.Height - 10
+        If sh.Width > zone.Width - 10 Then sh.Width = zone.Width - 10
+        sh.Left = zone.Left + 5
+        sh.Top = zone.Top + (zone.Height - sh.Height) / 2
+        sh.Placement = xlMove
+        zone.Cells(1, 1).ClearContents
+    Else
+        With zone.Cells(1, 1)
+            .Value = "Logo non inséré :" & diag
+            .Font.Size = 8
+            .Font.Italic = True
+            .WrapText = True
+        End With
+    End If
+End Sub
