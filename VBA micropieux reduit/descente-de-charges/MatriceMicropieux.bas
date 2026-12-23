@@ -189,7 +189,7 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
         Next j
         For j = 1 To nP
             With ws.Cells(r, 2 + nL + j)
-                If Not IsEmpty(pot(i, j)) Then .Value = pot(i, j)
+                .Value = IIf(IsEmpty(pot(i, j)) Or CStr(pot(i, j)) = "", 0, pot(i, j))
                 .Validation.Delete
                 .Validation.Add xlValidateList, xlValidAlertStop, , "0,1"
             End With

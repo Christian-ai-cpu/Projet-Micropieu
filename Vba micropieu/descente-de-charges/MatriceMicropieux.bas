@@ -266,10 +266,10 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
             ' vide par défaut (saisie conservée sinon)
             If Not IsEmpty(mat(i, j)) Then ws.Cells(r, 2 + j).Value = mat(i, j)
         Next j
-        ' Identification des poteaux (0 / 1, saisie conservée ; vide par défaut = 0)
+        ' Identification des poteaux (0 / 1, saisie conservée ; 0 par défaut)
         For j = 1 To nP
             With ws.Cells(r, 2 + nL + j)
-                If Not IsEmpty(pot(i, j)) Then .Value = pot(i, j)
+                .Value = IIf(IsEmpty(pot(i, j)) Or CStr(pot(i, j)) = "", 0, pot(i, j))   ' 0 par défaut
                 .Validation.Delete
                 .Validation.Add xlValidateList, xlValidAlertStop, , "0,1"
             End With
