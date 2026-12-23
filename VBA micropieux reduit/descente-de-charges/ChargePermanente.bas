@@ -466,7 +466,7 @@ End Sub
 Public Sub FormulesSemelleIsolee(ws As Worksheet)
     Dim r As Long, r0 As Long, rFin As Long, rP As Long, i As Long, k As Long, nb As Long
     Dim t As String, titre As Boolean, rPo As Long, porteur As Boolean, typeF As String, rM As Long, rA As Long
-    Dim soub As Boolean, rS As Long, fJ As String
+    Dim soub As Boolean, rS As Long, fJ As String, zone As Range, colB As String, revPl As Boolean
     rFin = LigneMatrice(ws) - 1
     typeF = CStr(ws.Range("M1").Value)
     nb = Val(ws.Range("G1").Value)
@@ -513,15 +513,24 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
                     End If
                 Next i
             Next k
+            For k = 0 To nb - 1
+                Set zone = ws.Range(ws.Cells(r0 + 1, 9 + k * PAS_MUR), ws.Cells(r, 9 + k * PAS_MUR))
+                zone.FormatConditions.Delete
+                If rPo > 0 Then
+                    colB = Split(ws.Cells(1, 2 + k * PAS_MUR).Address(True, True), "$")(1)
+                    zone.FormatConditions.Add(xlExpression, Formula1:="=($M$1<>""Semelle filante"")*($" & colB & "$" & rPo & "<>""Non"")*($" & colB & "$" & rPo & "<>"""")").NumberFormat = ";;;"
+                End If
+            Next k
             For i = r0 + 1 To r - 1
                 t = TypeLigne(ws, i)
+                revPl = (InStr("," & REVETEMENTS & ",", "," & t & ",") > 0 Or Left(t, 8) = "Plancher")
                 For k = 0 To nb - 1
                     fJ = ""
                     If Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or t = "Semelle isolée" Then
                         fJ = "IF(OR(RC[-8]="""",RC[-8]=""Non""),""""," & "N(RC[-7])*N(RC[-5])*N(RC[-4])*N(RC[-3])*IF(RC[-2]="""",1,N(RC[-2])))"
                     ElseIf t <> "" Then
                         If rA > 0 Or rPo > 0 Then
-                            fJ = "IF(RC[-8]="""","""",IF(OR(R1C13=""Semelle " & "isolée"",AND(R1C13=""Mixte""," & ExprPorteur(rA, rPo, True) & "))," & "N(RC[-1])*" & IIf(EstMur(t), "IF(N(RC[-3])>0,N(RC[-3])," & ExprLongueur(rP, rM, True) & ")", ExprLongueur(rP, rM, True)) & ",""""))"
+                            fJ = "IF(RC[-8]="""","""",IF(OR(R1C13=""Semelle " & "isolée"",AND(R1C13=""Mixte""," & ExprPorteur(rA, rPo, True) & "))," & "N(RC[-1])*" & IIf(EstMur(t), "IF(N(RC[-3])>0,N(RC[-3])," & ExprLongueur(rP, rM, True) & ")", IIf(revPl, IIf(rP > 0, "N(R" & rP & "C[-3])", "0"), ExprLongueur(rP, rM, True))) & ",""""))"
                         Else
                             fJ = "IF(RC[-8]="""","""",IF(R1C13=""Semelle isolée"",0,""""))"
                         End If
