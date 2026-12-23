@@ -658,7 +658,7 @@ Public Sub AfficherEtages(ws As Worksheet)
                         ws.Range(ws.Cells(r, 5 + k * PAS_MUR), ws.Cells(r, 6 + k * PAS_MUR)).Interior.Color = COUL_SAISIE
                     ElseIf TypeTableau(ws, k * PAS_MUR) = "Semelle isolée" Or (typeF = "Mixte" And Left(t, 6) = "Poteau") Then
                         .Interior.Color = COUL_SAISIE
-                    ElseIf bloc = "B" And typeF = "Semelle filante" Then
+                    ElseIf bloc = "B" And TypeTableau(ws, k * PAS_MUR) = "Semelle filante" Then
                         ' semelle filante : profondeur e non utilisée pour la semelle filante et
                         ' les agglos du soubassement : sans couleur (blanche), comme les autres
                         ' cellules sans donnée
@@ -794,6 +794,9 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet, Optional seule As Long = 0)
                         End If
                     ElseIf Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or t = "Semelle isolée" Then
                         ws.Range(ws.Cells(i, 5 + k * PAS_MUR), ws.Cells(i, 8 + k * PAS_MUR)).Interior.Color = COUL_SAISIE
+                    ElseIf Left(t, 7) = "Semelle" And Not kN Then
+                        ' semelle filante : linéaire l non utilisé pour G (kN/ml), blanc
+                        ws.Cells(i, 7 + k * PAS_MUR).Interior.Pattern = xlNone
                     End If
 Suivante:
                 Next i
