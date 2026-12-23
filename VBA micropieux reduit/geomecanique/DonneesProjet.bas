@@ -541,17 +541,23 @@ Public Sub InsererLogo(ws As Worksheet)
     zone.UnMerge
     zone.ClearContents
     zone.Borders.LineStyle = xlNone
-    If ActiveWorkbook.Path <> "" And LCase(Left(ActiveWorkbook.Path, 4)) <> "http" Then
-        For Each nom In Array("logo_officiel", "logo_officiel_geoskills", "logo_geoskills_officiel", "logo_geoskills")
-            For Each ext In Array("png", "jpg", "jpeg")
-                f = ActiveWorkbook.Path & Application.PathSeparator & nom & "." & ext
-                If Len(Dir(f)) > 0 Then Exit For
-                f = ""
-            Next ext
-            If f <> "" Then Exit For
-        Next nom
+    f = ChercherLogo(DossierClasseur())
+    If f = "" Then
+        Set sh = Nothing
+        For k = 1 To ws.Parent.Worksheets.Count
+            If Not ws.Parent.Worksheets(k) Is ws Then
+                Set sh = ws.Parent.Worksheets(k).Shapes("LogoGeoskills")
+                If Not sh Is Nothing Then Exit For
+            End If
+        Next k
+        If Not sh Is Nothing Then
+            sh.Copy
+            ws.Paste zone
+            Set sh = ws.Shapes(ws.Shapes.Count)
+            If Not sh Is Nothing Then f = "(copie)"
+        End If
     End If
-    If f <> "" Then
+    If f <> "" And f <> "(copie)" Then
         Set sh = Nothing
         Set sh = ws.Shapes.AddPicture(f, msoFalse, msoTrue, zone.Left, zone.Top, -1, -1)
         If sh Is Nothing Then f = ""
@@ -583,6 +589,52 @@ Public Sub InsererLogo(ws As Worksheet)
     End If
     On Error GoTo 0
 End Sub
+Public Function DossierClasseur() As String
+    Dim p As String, v As Variant, k As Long, i As Long, reste As String
+    p = ActiveWorkbook.Path
+    If LCase(Left(p, 4)) <> "http" Then DossierClasseur = p: Exit Function
+    For Each v In Array("OneDriveCommercial", "OneDrive", "OneDriveConsumer")
+        If Environ(CStr(v)) <> "" Then
+            k = InStr(1, p, "/Documents/", vbTextCompare)
+            If k > 0 Then
+                reste = Mid(p, k + Len("/Documents/"))
+            Else
+                k = InStr(9, p, "/")
+                If k > 0 Then k = InStr(k + 1, p, "/")
+                If k > 0 Then reste = Mid(p, k + 1)
+            End If
+            reste = Replace(reste, "/", Application.PathSeparator)
+            reste = Replace(reste, "%20", " ")
+            If Len(Dir(Environ(CStr(v)) & Application.PathSeparator & reste, vbDirectory)) > 0 Then
+                DossierClasseur = Environ(CStr(v)) & Application.PathSeparator & reste
+                Exit Function
+            End If
+        End If
+    Next v
+End Function
+Public Function ChercherLogo(d As String) As String
+    Dim nom As Variant, ext As Variant, f As String, autre As String
+    If d = "" Then Exit Function
+    On Error Resume Next
+    For Each nom In Array("logo_officiel", "logo_officiel_geoskills", "logo_geoskills_officiel")
+        For Each ext In Array("png", "jpg", "jpeg")
+            f = d & Application.PathSeparator & nom & "." & ext
+            If Len(Dir(f)) > 0 Then ChercherLogo = f: Exit Function
+        Next ext
+    Next nom
+    For Each ext In Array("png", "jpg", "jpeg")
+        f = Dir(d & Application.PathSeparator & "*logo*." & ext)
+        Do While f <> ""
+            If InStr(1, f, "geoskills", vbTextCompare) > 0 And InStr(1, f, "officiel", vbTextCompare) = 0 Then
+                If autre = "" Then autre = d & Application.PathSeparator & f
+            Else
+                ChercherLogo = d & Application.PathSeparator & f: Exit Function
+            End If
+            f = Dir()
+        Loop
+    Next ext
+    ChercherLogo = autre
+End Function
 Public Sub InsererLogoDonnees()
     InsererLogo ActiveWorkbook.Worksheets(NOM_FEUILLE)
 End Sub

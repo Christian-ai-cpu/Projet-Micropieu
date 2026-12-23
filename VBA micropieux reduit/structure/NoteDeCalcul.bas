@@ -11,7 +11,7 @@ Private Const VERIF As String = "'Vérification structurelle'!"
 Public Sub CreerNoteDeCalcul()
     Dim wsNote As Worksheet, wsCalc As Worksheet, wsVerif As Worksheet, res As Variant, etape As String
     Dim lig As Long, ligEnt As Long, nbMP As Long, iMic As Long, kk As Long, col As Long, ligCalc As Long
-    Dim colMin As Long
+    Dim colMin As Long, ligLogo As Long, shL As Shape
     Dim colComb As Long, colDiam As Long, colRet As Long, colReel As Long, colAlt As Long, colVerif As Long, colIncl As Long, colAng As Long
     Dim ligPlat As Long, ligTitreP As Long, ligAcier As Long, ligPieu As Long, ligTab As Long, txt As String
     On Error GoTo Erreur
@@ -140,14 +140,19 @@ Public Sub CreerNoteDeCalcul()
     Cadre wsNote, lig, lig + 3
     etape = "tableau des micropieux"
     lig = lig + 6
-    With wsNote.Range("B" & lig & ":R" & lig)
+    ligLogo = lig
+    wsNote.Rows(lig).RowHeight = 70
+    wsNote.Range("B" & lig & ":D" & lig).Merge
+    With wsNote.Range("E" & lig & ":R" & lig)
         .Merge
         .Value = "TABLEAU DE DÉFINITION DES MICROPIEUX"
-        .Font.Bold = True
-        .Font.Size = 14
+        .Font.Size = 16
+        .Font.Underline = xlUnderlineStyleSingle
         .HorizontalAlignment = xlCenter
+        .VerticalAlignment = xlCenter
     End With
-    lig = lig + 2
+    wsNote.Range("B" & lig & ":R" & lig).BorderAround xlDouble
+    lig = lig + 1
     wsNote.Range("B" & lig).Value = "Date :"
     wsNote.Range("C" & lig & ":D" & lig).Merge
     wsNote.Range("C" & lig).Formula = "=" & DONNEES & "$H$4"
@@ -158,10 +163,9 @@ Public Sub CreerNoteDeCalcul()
         .Formula = "=UPPER(" & DONNEES & "$C$9)&IF(" & DONNEES & "$C$8<>"""","" - ""&" & DONNEES & "$C$8,"""")"
         .HorizontalAlignment = xlCenter
     End With
-    With wsNote.Range("B" & lig & ":R" & lig).Borders
-        .Item(xlEdgeTop).LineStyle = xlContinuous
-        .Item(xlEdgeBottom).LineStyle = xlContinuous
-    End With
+    wsNote.Rows(lig).RowHeight = 24
+    wsNote.Range("B" & lig & ":R" & lig).VerticalAlignment = xlCenter
+    wsNote.Range("B" & lig & ":R" & lig).BorderAround xlDouble
     Dim ligCoef As Long, kCoulis As String, kFois As String, ligT As Long
     ligTab = lig + 2
     ligCoef = ligTab + 2 + Application.Max(nbMP, 1) + 6
@@ -282,6 +286,19 @@ Public Sub CreerNoteDeCalcul()
     On Error GoTo Erreur
     On Error Resume Next
     Application.Run "InsererLogo", wsNote
+    Set shL = Nothing
+    Set shL = wsNote.Shapes("LogoGeoskills")
+    If Not shL Is Nothing And ligLogo > 0 Then
+        With shL.Duplicate
+            .Name = "LogoTableau"
+            .LockAspectRatio = msoTrue
+            .Height = wsNote.Rows(ligLogo).Height - 10
+            If .Width > wsNote.Range("B" & ligLogo & ":D" & ligLogo).Width - 10 Then .Width = wsNote.Range("B" & ligLogo & ":D" & ligLogo).Width - 10
+            .Left = wsNote.Range("B" & ligLogo).Left + 5
+            .Top = wsNote.Range("B" & ligLogo).Top + (wsNote.Rows(ligLogo).Height - .Height) / 2
+            .Placement = xlMove
+        End With
+    End If
     With wsNote.PageSetup
         .Orientation = xlLandscape
         .Zoom = False
