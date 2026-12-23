@@ -380,16 +380,21 @@ Public Sub CreerNoteDeCalcul()
                 If Not shL Is Nothing Then Exit For
             Next kk
         End If
+        ' 1) fichier du logo (le plus fiable) ; 2) copie d'un logo déjà inséré (feuille active)
         txt = ""
-        If Not shL Is Nothing Then
+        txt = Application.Run("ChercherLogo", Application.Run("DossierClasseur"))
+        If txt <> "" Then
+            Set shL = Nothing
+            Set shL = wsNote.Shapes.AddPicture(txt, msoFalse, msoTrue, _
+                wsNote.Range("B" & ligLogo).Left, wsNote.Range("B" & ligLogo).Top, -1, -1)
+        ElseIf Not shL Is Nothing Then
+            wsNote.Activate
             shL.Copy
-            wsNote.Paste wsNote.Range("B" & ligLogo)
+            wsNote.Range("B" & ligLogo).Select
+            wsNote.Paste
             Set shL = Nothing
             Set shL = wsNote.Shapes(wsNote.Shapes.Count)
-        Else
-            txt = Application.Run("ChercherLogo", Application.Run("DossierClasseur"))
-            If txt <> "" Then Set shL = wsNote.Shapes.AddPicture(txt, msoFalse, msoTrue, _
-                wsNote.Range("B" & ligLogo).Left, wsNote.Range("B" & ligLogo).Top, -1, -1)
+            If shL.Name = "LogoGeoskills" Then Set shL = Nothing
         End If
         If Not shL Is Nothing Then
             shL.Name = "LogoTableau"
