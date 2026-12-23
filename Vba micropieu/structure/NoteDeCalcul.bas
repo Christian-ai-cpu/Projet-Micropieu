@@ -180,10 +180,10 @@ Public Sub CreerNoteDeCalcul()
 
     ' --- Tableau de définition des micropieux (charte : en-têtes Bleu Foncé, texte blanc) ---
     ' colonnes : B n°, C type, D:I charges (G, Q, V ELS car, ELS QP, ELU fond, ELU acc),
-    ' J diamètre, K longueur forée (Lmax), L:M tube, N platine, O:Q terrassement (volumes)
+    ' J diamètre, K longueur forée, L:M tube, N:O platine (dimensions, masse), P:R terrassement (volumes)
     etape = "tableau des micropieux"
     lig = lig + 6
-    With wsNote.Range("B" & lig & ":Q" & lig)
+    With wsNote.Range("B" & lig & ":R" & lig)
         .Merge
         .Value = "TABLEAU DE DÉFINITION DES MICROPIEUX"
         .Font.Bold = True
@@ -196,12 +196,12 @@ Public Sub CreerNoteDeCalcul()
     wsNote.Range("C" & lig).Formula = "=" & DONNEES & "$H$4"
     wsNote.Range("C" & lig).NumberFormat = "dd/mm/yyyy"
     wsNote.Range("C" & lig).HorizontalAlignment = xlCenter
-    With wsNote.Range("E" & lig & ":Q" & lig)
+    With wsNote.Range("E" & lig & ":R" & lig)
         .Merge
         .Formula = "=UPPER(" & DONNEES & "$C$9)&IF(" & DONNEES & "$C$8<>"""","" - ""&" & DONNEES & "$C$8,"""")"
         .HorizontalAlignment = xlCenter
     End With
-    With wsNote.Range("B" & lig & ":Q" & lig).Borders
+    With wsNote.Range("B" & lig & ":R" & lig).Borders
         .Item(xlEdgeTop).LineStyle = xlContinuous
         .Item(xlEdgeBottom).LineStyle = xlContinuous
     End With
@@ -220,12 +220,13 @@ Public Sub CreerNoteDeCalcul()
         .Range("K" & ligTab).Value = "Longueur forée (/PFT)"
         .Range("L" & ligTab).Value = "Tube métallique"
         .Range("N" & ligTab).Value = "Platine"
-        .Range("O" & ligTab).Value = "Terrassement"
+        .Range("P" & ligTab).Value = "Terrassement"
         .Range("D" & ligTab + 1 & ":I" & ligTab + 1).Value = Array("G", "Q", "V(ELS Car)", "V(ELS QP)", "V(ELU Fond)", "V(ELU Acc)")
         .Range("L" & ligTab + 1 & ":M" & ligTab + 1).Value = Array(ChrW(934) & "ext [mm]", "épaisseur [mm]")
-        .Range("O" & ligTab + 1 & ":Q" & ligTab + 1).Value = Array("Volume coulis", "Volume déblais", "Volume foisonné")
-        .Range("D" & ligTab + 2 & ":Q" & ligTab + 2).Value = Array("kN", "kN", "kN", "kN", "kN", "kN", "[m]", "[m]", _
-            "", "", "[mm]", "[m³]", "[m³]", "[m³]")
+        .Range("N" & ligTab + 1 & ":O" & ligTab + 1).Value = Array("Dimensions", "Masse")
+        .Range("P" & ligTab + 1 & ":R" & ligTab + 1).Value = Array("Volume coulis", "Volume déblais", "Volume foisonné")
+        .Range("D" & ligTab + 2 & ":R" & ligTab + 2).Value = Array("kN", "kN", "kN", "kN", "kN", "kN", "[m]", "[m]", _
+            "", "", "[mm]", "[t]", "[m³]", "[m³]", "[m³]")
         .Range("B" & ligTab & ":B" & ligTab + 2).Merge
         .Range("C" & ligTab & ":C" & ligTab + 2).Merge
         .Range("D" & ligTab & ":I" & ligTab).Merge
@@ -234,14 +235,14 @@ Public Sub CreerNoteDeCalcul()
         .Range("L" & ligTab & ":M" & ligTab).Merge
         .Range("L" & ligTab + 1 & ":L" & ligTab + 2).Merge
         .Range("M" & ligTab + 1 & ":M" & ligTab + 2).Merge
-        .Range("N" & ligTab & ":N" & ligTab + 1).Merge
-        .Range("O" & ligTab & ":Q" & ligTab).Merge
+        .Range("N" & ligTab & ":O" & ligTab).Merge
+        .Range("P" & ligTab & ":R" & ligTab).Merge
         For kk = 0 To 3                      ' V en indice : (ELS Car), (ELS QP), (ELU Fond), (ELU Acc)
             With .Range("F" & ligTab + 1).Offset(0, kk)
                 .Characters(2, Len(.Value) - 1).Font.Subscript = True
             End With
         Next kk
-        With .Range("B" & ligTab & ":Q" & ligTab + 2)
+        With .Range("B" & ligTab & ":R" & ligTab + 2)
             .Font.Bold = True
             .Font.Color = RGB(255, 255, 255)
             .Interior.Color = 8139520        ' Bleu Foncé (charte)
@@ -286,13 +287,16 @@ Public Sub CreerNoteDeCalcul()
             txt & "&"""")"
         ' volumes : déblais = pi Phi² / 4 x L ; coulis = (forage - section d'acier As) x L x
         ' coefficient de surconsommation ; foisonné = déblais x coefficient de foisonnement
-        wsNote.Range("P" & lig).Formula = "=PI()*N(J" & lig & ")^2/4*N(K" & lig & ")"
-        wsNote.Range("O" & lig).Formula = "=MAX(PI()*N(J" & lig & ")^2/4-N(" & DONNEES & "$D$" & ligAcier + 5 & _
+        ' masse de la platine (t) : a x a x ép. (mm) x 7,85 t/m3 (dimensions « axaxép »)
+        wsNote.Range("O" & lig).Formula = "=IFERROR(VALUE(LEFT(N" & lig & ",FIND(""x"",N" & lig & ")-1))^2*VALUE(MID(N" & lig & _
+            ",FIND(""x"",N" & lig & ",FIND(""x"",N" & lig & ")+1)+1,6))*7.85/1000000000,"""")"
+        wsNote.Range("Q" & lig).Formula = "=PI()*N(J" & lig & ")^2/4*N(K" & lig & ")"
+        wsNote.Range("P" & lig).Formula = "=MAX(PI()*N(J" & lig & ")^2/4-N(" & DONNEES & "$D$" & ligAcier + 5 & _
             ")/1000000,0)*N(K" & lig & ")*N(" & kCoulis & ")"
-        wsNote.Range("Q" & lig).Formula = "=P" & lig & "*N(" & kFois & ")"
+        wsNote.Range("R" & lig).Formula = "=Q" & lig & "*N(" & kFois & ")"
     Next iMic
     lig = ligTab + 2 + Application.Max(nbMP, 1)
-    With wsNote.Range("B" & ligTab + 3 & ":Q" & lig)
+    With wsNote.Range("B" & ligTab + 3 & ":R" & lig)
         .Borders.LineStyle = xlContinuous
         .HorizontalAlignment = xlCenter
         .VerticalAlignment = xlCenter
@@ -302,22 +306,25 @@ Public Sub CreerNoteDeCalcul()
     wsNote.Range("D" & ligTab + 3 & ":I" & lig).NumberFormat = "0"
     wsNote.Range("J" & ligTab + 3 & ":J" & lig).NumberFormat = "0.00"
     wsNote.Range("K" & ligTab + 3 & ":M" & lig).NumberFormat = "0.0"
-    wsNote.Range("O" & ligTab + 3 & ":Q" & lig).NumberFormat = "0.00"
-    wsNote.Range("B" & ligTab & ":Q" & lig).BorderAround xlContinuous, xlMedium
+    wsNote.Range("O" & ligTab + 3 & ":O" & lig).NumberFormat = "0.000"
+    wsNote.Range("P" & ligTab + 3 & ":R" & lig).NumberFormat = "0.00"
+    wsNote.Range("B" & ligTab & ":R" & lig).BorderAround xlContinuous, xlMedium
     wsNote.Rows(ligTab).RowHeight = 30
     ' Synthèse : total des volumes
     ligT = lig + 1
     wsNote.Range("N" & ligT).Value = "Total"
+    wsNote.Range("O" & ligT).Formula = "=SUM(O" & ligTab + 3 & ":O" & lig & ")"   ' masse totale des platines
     For kk = 0 To 2
-        wsNote.Cells(ligT, 15 + kk).Formula = "=SUM(" & wsNote.Cells(ligTab + 3, 15 + kk).Address(False, False) & ":" & _
-            wsNote.Cells(lig, 15 + kk).Address(False, False) & ")"
+        wsNote.Cells(ligT, 16 + kk).Formula = "=SUM(" & wsNote.Cells(ligTab + 3, 16 + kk).Address(False, False) & ":" & _
+            wsNote.Cells(lig, 16 + kk).Address(False, False) & ")"
     Next kk
-    With wsNote.Range("N" & ligT & ":Q" & ligT)
+    With wsNote.Range("N" & ligT & ":R" & ligT)
         .Borders.LineStyle = xlContinuous
         .HorizontalAlignment = xlCenter
         .Font.Bold = True
     End With
-    wsNote.Range("O" & ligT & ":Q" & ligT).NumberFormat = "0.00"
+    wsNote.Range("O" & ligT).NumberFormat = "0.000"
+    wsNote.Range("P" & ligT & ":R" & ligT).NumberFormat = "0.00"
     ' Coefficients (à saisir)
     Ligne wsNote, ligCoef, "Coefficient de surconsommation du coulis", "1.5", ""
     Ligne wsNote, ligCoef + 1, "Coefficient de foisonnement des déblais", "1.3", ""
@@ -330,7 +337,7 @@ Public Sub CreerNoteDeCalcul()
     wsNote.Range("B" & lig + 2).Value = "G, Q : descente de charges (Gstr max, Qmax) ; V : charges verticales de calcul en tête " & _
         "(plus grande de Vmax et Vmin), « Calcul Portance » ; longueur forée : profondeur réelle (arrondie aux 10 cm " & _
         "supérieurs, inclinaison comprise) ; déblais = " & ChrW(960) & " " & ChrW(934) & "²/4 x L ; coulis = (" & ChrW(960) & " " & _
-        ChrW(934) & "²/4 - As) x L x coefficient ; foisonné = déblais x coefficient."
+        ChrW(934) & "²/4 - As) x L x coefficient ; foisonné = déblais x coefficient ; masse de la platine = a x a x ép. x 7,85 t/m³ (trou du tube non déduit)."
     wsNote.Range("B" & lig + 2).Font.Italic = True
     wsNote.Range("B" & lig + 2).Font.Size = 9
 
@@ -340,9 +347,9 @@ Public Sub CreerNoteDeCalcul()
     wsNote.Columns("B").ColumnWidth = 34
     wsNote.Columns("C").ColumnWidth = 14
     wsNote.Columns("D").ColumnWidth = 30
-    wsNote.Columns("E:Q").ColumnWidth = 12
+    wsNote.Columns("E:R").ColumnWidth = 12
     On Error Resume Next                     ' charte graphique : titres remplis, couleurs, police 10
-    Application.Run "AppliquerCharte", wsNote, 17
+    Application.Run "AppliquerCharte", wsNote, 18
     On Error GoTo Erreur
     On Error Resume Next
     Application.Run "InsererLogo", wsNote          ' logo GEOSKILLS en haut à gauche (module DonneesProjet)
