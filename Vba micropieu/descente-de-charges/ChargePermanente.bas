@@ -211,7 +211,7 @@ Public Sub RemplirChargePermanente()
             ' fondation mixte, poutre ou poteau présent sur ce mur : niveau compté en kN seulement
             ' (G (kN) colonne J), sous-total en kN/ml à 0
             If rPout > 0 Or rPot > 0 Then
-                .Range("I" & r).Formula = "=IF(AND($M$1=""Mixte""," & ExprPorteur(rPout, rPot, False) & _
+                .Range("I" & r).Formula = "=IF(AND(Q$2=""Mixte""," & ExprPorteur(rPout, rPot, False) & _
                     "),0,SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1)))"
             Else
                 .Range("I" & r).Formula = "=SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1))"
@@ -451,21 +451,21 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
         ' x l x n ; semelle filante ou isolée : G calculé comme les autres éléments
         ' (I = gamma x b x h) ; type de fondation en M1 (R1C13, absolu : vaut pour les copies)
         If Left(typeElement, 6) = "Poteau" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = _
-            "=IF(R1C13=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4]))"
+            "=IF(R2C[8]=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4]))"
         ' Poutre / poteau / semelle (de nouveau choisi après « Non ») : G (kN/ml) et
         ' couleurs des saisies
         If Left(typeElement, 7) = "Semelle" Then _
             ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4])"
         ' Poutre : fondation mixte : pas de G en kN/ml (charge en G (kN), comme les poteaux)
         If Left(typeElement, 6) = "Poutre" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = _
-            "=IF(R1C13=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4]))"
+            "=IF(R2C[8]=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4]))"
         If typeElement = "Semelle isolée" Then
             ws.Range(ws.Cells(ligne, 5 + dc), ws.Cells(ligne, 8 + dc)).Interior.Color = COUL_SAISIE
         ElseIf Left(typeElement, 7) = "Semelle" Then
             ' b et h à saisir ; l (profondeur, vérification) seulement hors filante et mixte
             ws.Range(ws.Cells(ligne, 5 + dc), ws.Cells(ligne, 6 + dc)).Interior.Color = COUL_SAISIE
             ws.Cells(ligne, 8 + dc).Interior.Pattern = xlNone
-            If CStr(ws.Range("M1").Value) = "Semelle isolée" Then
+            If TypeTableau(ws, dc) = "Semelle isolée" Then
                 ws.Cells(ligne, 7 + dc).Interior.Color = COUL_SAISIE
             Else
                 ws.Cells(ligne, 7 + dc).Interior.Pattern = xlNone
@@ -478,7 +478,7 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
         ' Semelle isolée en fondation mixte : charge ponctuelle G (kN) en J (gamma x b x h x
         ' l x n, voir FormulesSemelleIsolee), pas de G en kN/ml
         If typeElement = "Semelle isolée" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = _
-            "=IF(R1C13=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]))"
+            "=IF(R2C[8]=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]))"
         ' Rappel sur l'épaisseur h d'une poutre (commentaire sur la cellule F)
         If Left(typeElement, 6) = "Poutre" Then
             ' Commentaire Excel (module CommentaireImage), pas de note
@@ -578,8 +578,7 @@ Public Sub AfficherEtages(ws As Worksheet)
     niveau = 0
     If Left(rdc, 2) = "R+" Then niveau = Val(Mid(rdc, 3))   ' R+2+1SS -> 2 ; RDC -> 0
     typeF = CStr(ws.Range("M1").Value)
-    nb = Val(ws.Range("G1").Value)
-    If nb < 1 Then nb = 1
+    nb = NbTableaux(ws)
 
     For r = 5 To rFin
         t = TypeLigne(ws, r)                 ' « Non » (pas de poutre / poteau) : type de la liste
@@ -653,12 +652,12 @@ Public Sub AfficherEtages(ws As Worksheet)
                         ' calculé), quel que soit le type de fondation
                         .Interior.Color = COUL_SAISIE
                         ws.Range(ws.Cells(r, 5 + k * PAS_MUR), ws.Cells(r, 6 + k * PAS_MUR)).Interior.Color = COUL_SAISIE
-                    ElseIf sem And typeF = "Mixte" Then
+                    ElseIf sem And TypeTableau(ws, k * PAS_MUR) = "Mixte" Then
                         ' fondation mixte : semelles filante et isolée, seules la largeur b et
                         ' la hauteur h sont saisies (l et n blancs)
                         .Interior.Pattern = xlNone
                         ws.Range(ws.Cells(r, 5 + k * PAS_MUR), ws.Cells(r, 6 + k * PAS_MUR)).Interior.Color = COUL_SAISIE
-                    ElseIf typeF = "Semelle isolée" Or (typeF = "Mixte" And Left(t, 6) = "Poteau") Then
+                    ElseIf TypeTableau(ws, k * PAS_MUR) = "Semelle isolée" Or (typeF = "Mixte" And Left(t, 6) = "Poteau") Then
                         .Interior.Color = COUL_SAISIE
                     ElseIf bloc = "B" And typeF = "Semelle filante" Then
                         ' semelle filante : profondeur e non utilisée pour la semelle filante et
@@ -726,6 +725,8 @@ Public Sub AfficherEtages(ws As Worksheet)
         ws.Range(ws.Cells(5, 8 + k * PAS_MUR), ws.Cells(rFin, 8 + k * PAS_MUR)).ClearContents
         ws.Columns(8 + k * PAS_MUR).Hidden = True
     Next k
+    LibellesNombre ws                        ' nombre de murs / poteaux (ligne 1)
+    NumeroterTableaux ws, nb                 ' titres Mur / Poteau et type de chaque tableau (Q2)
     FormulesSemelleIsolee ws                 ' G (kN) des éléments (semelle isolée) et des poteaux
     AjusterCellules ws                       ' colonnes et lignes élargies là où un texte dépasse
     MasquerLignePoteaux ws                   ' ligne « G poteaux (kN) » affichée en fondation mixte
@@ -745,8 +746,7 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
     Dim soub As Boolean, rS As Long, fJ As String, revPl As Boolean, fI As String, toit As Boolean
     rFin = LigneMatrice(ws) - 1
     typeF = CStr(ws.Range("M1").Value)
-    nb = Val(ws.Range("G1").Value)
-    If nb < 1 Then nb = 1
+    nb = NbTableaux(ws)
     For r = 5 To rFin
         t = TypeLigne(ws, r)
         If Left(t, 5) = "TOTAL" Then Exit For
@@ -823,12 +823,12 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
                         If rA > 0 Or rPo > 0 Then
                             ' semelle isolée, ou mixte avec poutre ou poteau sur ce mur : G (kN/ml) x
                             ' linéaire (murs : leur propre l uniquement, jamais celui de la poutre)
-                            fJ = "IF(RC[-8]="""","""",IF(OR(R1C13=""Semelle " & _
-                                "isolée"",AND(R1C13=""Mixte""," & ExprPorteur(rA, rPo, True) & "))," & _
+                            fJ = "IF(RC[-8]="""","""",IF(OR(R2C[7]=""Semelle " & _
+                                "isolée"",AND(R2C[7]=""Mixte""," & ExprPorteur(rA, rPo, True) & "))," & _
                                 "N(RC[-1])*" & IIf(EstMur(t), "N(RC[-3])", _
                                 IIf(revPl, IIf(rP > 0, "N(R" & rP & "C[-3])", "0"), ExprLongueur(rP, rM, True))) & ",""""))"
                         Else
-                            fJ = "IF(RC[-8]="""","""",IF(R1C13=""Semelle isolée"",0,""""))"
+                            fJ = "IF(RC[-8]="""","""",IF(R2C[7]=""Semelle isolée"",0,""""))"
                         End If
                     Else
                         fJ = ""
@@ -1042,3 +1042,31 @@ Public Function DecalerR1C1(f As String, dc As Long) As String
     Loop
     DecalerR1C1 = res
 End Function
+
+' Ligne 1 : « Entrez le nombre de murs » (F1, G1), ou « de poteaux » en semelle isolée ;
+' fondation mixte : « Entrez le nombre de poteaux » en O1, valeur en P1 (masqués sinon)
+Public Sub LibellesNombre(ws As Worksheet)
+    Dim typeF As String
+    typeF = CStr(ws.Range("M1").Value)
+    ws.Range("F1").Value = IIf(typeF = "Semelle isolée", "Entrez le nombre de poteaux", "Entrez le nombre de murs")
+    If typeF = "Mixte" Then
+        ws.Range("O1").Value = "Entrez le nombre de poteaux"
+        ws.Range("O1").Font.Bold = True
+        With ws.Range("P1")
+            If Val(.Value) < 0 Or Not IsNumeric(.Value) Then .Value = 0
+            If IsEmpty(.Value) Then .Value = 0
+            .Validation.Delete
+            .Validation.Add xlValidateWholeNumber, xlValidAlertStop, xlBetween, "0", "50"
+            .Interior.Color = COUL_SAISIE
+            .Font.Bold = True
+            .NumberFormat = "0"
+            .HorizontalAlignment = xlCenter
+            .BorderAround xlContinuous, xlMedium
+        End With
+    Else
+        ws.Range("O1").ClearContents
+        ws.Range("P1").Validation.Delete
+        ws.Range("P1").ClearFormats
+        ws.Range("P1").NumberFormat = ";;;"  ' valeur gardée, cachée hors fondation mixte
+    End If
+End Sub

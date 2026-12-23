@@ -17,8 +17,7 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
     Dim nE As Long
     If ws Is Nothing Then Set ws = ActiveSheet
     L = LigneMatrice(ws)
-    n = Val(ws.Range("G1").Value)
-    If n < 1 Then n = 1
+    n = NbTableaux(ws)
     m = Val(ws.Range(CELLULE_NB_MICROPIEUX).Value)
     If m < 1 Then m = 1
     evenements = Application.EnableEvents

@@ -95,7 +95,7 @@ Public Sub RemplirChargePermanente()
             .Range("B" & r).Validation.Delete
             .Range("B" & r).Value = "Sous-total " & nomBloc
             If rPout > 0 Or rPot > 0 Then
-                .Range("I" & r).Formula = "=IF(AND($M$1=""Mixte""," & ExprPorteur(rPout, rPot, False) & "),0,SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1)))"
+                .Range("I" & r).Formula = "=IF(AND(Q$2=""Mixte""," & ExprPorteur(rPout, rPot, False) & "),0,SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1)))"
             Else
                 .Range("I" & r).Formula = "=SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1))"
             End If
@@ -265,15 +265,15 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
     ElseIf PoidsVolumique(typeElement) > 0 Then
         ws.Cells(ligne, 3 + dc).Value = PoidsVolumique(typeElement)
         ws.Cells(ligne, 4 + dc).ClearContents
-        If Left(typeElement, 6) = "Poteau" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(R1C13=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4]))"
+        If Left(typeElement, 6) = "Poteau" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(R2C[8]=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4]))"
         If Left(typeElement, 7) = "Semelle" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4])"
-        If Left(typeElement, 6) = "Poutre" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(R1C13=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4]))"
+        If Left(typeElement, 6) = "Poutre" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(R2C[8]=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]+RC[-5]*RC[-4]))"
         If typeElement = "Semelle isolée" Then
             ws.Range(ws.Cells(ligne, 5 + dc), ws.Cells(ligne, 8 + dc)).Interior.Color = COUL_SAISIE
         ElseIf Left(typeElement, 7) = "Semelle" Then
             ws.Range(ws.Cells(ligne, 5 + dc), ws.Cells(ligne, 6 + dc)).Interior.Color = COUL_SAISIE
             ws.Cells(ligne, 8 + dc).Interior.Pattern = xlNone
-            If CStr(ws.Range("M1").Value) = "Semelle isolée" Then
+            If TypeTableau(ws, dc) = "Semelle isolée" Then
                 ws.Cells(ligne, 7 + dc).Interior.Color = COUL_SAISIE
             Else
                 ws.Cells(ligne, 7 + dc).Interior.Pattern = xlNone
@@ -283,7 +283,7 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
             ws.Range(ws.Cells(ligne, 5 + dc), ws.Cells(ligne, 6 + dc)).Interior.Color = COUL_SAISIE
             ws.Range(ws.Cells(ligne, 7 + dc), ws.Cells(ligne, 8 + dc)).Interior.Color = COUL_SAISIE
         End If
-        If typeElement = "Semelle isolée" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(R1C13=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]))"
+        If typeElement = "Semelle isolée" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(R2C[8]=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]))"
         If Left(typeElement, 6) = "Poutre" Then
             texteNote = "Hauteur h de la poutre : si une dalle est présente, prendre " & "h = hauteur totale de la poutre - épaisseur de la dalle " & "(retombée seule), pour ne pas compter deux fois le béton de la dalle."
             On Error Resume Next
@@ -347,8 +347,7 @@ Public Sub AfficherEtages(ws As Worksheet)
     niveau = 0
     If Left(rdc, 2) = "R+" Then niveau = Val(Mid(rdc, 3))
     typeF = CStr(ws.Range("M1").Value)
-    nb = Val(ws.Range("G1").Value)
-    If nb < 1 Then nb = 1
+    nb = NbTableaux(ws)
     For r = 5 To rFin
         t = TypeLigne(ws, r)
         If Left(t, 5) = "TOTAL" Then Exit For
@@ -405,10 +404,10 @@ Public Sub AfficherEtages(ws As Worksheet)
                     If Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or t = "Semelle isolée" Then
                         .Interior.Color = COUL_SAISIE
                         ws.Range(ws.Cells(r, 5 + k * PAS_MUR), ws.Cells(r, 6 + k * PAS_MUR)).Interior.Color = COUL_SAISIE
-                    ElseIf sem And typeF = "Mixte" Then
+                    ElseIf sem And TypeTableau(ws, k * PAS_MUR) = "Mixte" Then
                         .Interior.Pattern = xlNone
                         ws.Range(ws.Cells(r, 5 + k * PAS_MUR), ws.Cells(r, 6 + k * PAS_MUR)).Interior.Color = COUL_SAISIE
-                    ElseIf typeF = "Semelle isolée" Or (typeF = "Mixte" And Left(t, 6) = "Poteau") Then
+                    ElseIf TypeTableau(ws, k * PAS_MUR) = "Semelle isolée" Or (typeF = "Mixte" And Left(t, 6) = "Poteau") Then
                         .Interior.Color = COUL_SAISIE
                     ElseIf bloc = "B" And typeF = "Semelle filante" Then
                         .Interior.Pattern = xlNone
@@ -459,6 +458,8 @@ Public Sub AfficherEtages(ws As Worksheet)
         ws.Range(ws.Cells(5, 8 + k * PAS_MUR), ws.Cells(rFin, 8 + k * PAS_MUR)).ClearContents
         ws.Columns(8 + k * PAS_MUR).Hidden = True
     Next k
+    LibellesNombre ws
+    NumeroterTableaux ws, nb
     FormulesSemelleIsolee ws
     AjusterCellules ws
     MasquerLignePoteaux ws
@@ -469,8 +470,7 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
     Dim soub As Boolean, rS As Long, fJ As String, revPl As Boolean, fI As String, toit As Boolean
     rFin = LigneMatrice(ws) - 1
     typeF = CStr(ws.Range("M1").Value)
-    nb = Val(ws.Range("G1").Value)
-    If nb < 1 Then nb = 1
+    nb = NbTableaux(ws)
     For r = 5 To rFin
         t = TypeLigne(ws, r)
         If Left(t, 5) = "TOTAL" Then Exit For
@@ -526,9 +526,9 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
                         fJ = "IF(OR(RC[-8]="""",RC[-8]=""Non""),""""," & "N(RC[-7])*N(RC[-5])*N(RC[-4])*N(RC[-3])*IF(RC[-2]="""",1,N(RC[-2])))"
                     ElseIf t <> "" Then
                         If rA > 0 Or rPo > 0 Then
-                            fJ = "IF(RC[-8]="""","""",IF(OR(R1C13=""Semelle " & "isolée"",AND(R1C13=""Mixte""," & ExprPorteur(rA, rPo, True) & "))," & "N(RC[-1])*" & IIf(EstMur(t), "N(RC[-3])", IIf(revPl, IIf(rP > 0, "N(R" & rP & "C[-3])", "0"), ExprLongueur(rP, rM, True))) & ",""""))"
+                            fJ = "IF(RC[-8]="""","""",IF(OR(R2C[7]=""Semelle " & "isolée"",AND(R2C[7]=""Mixte""," & ExprPorteur(rA, rPo, True) & "))," & "N(RC[-1])*" & IIf(EstMur(t), "N(RC[-3])", IIf(revPl, IIf(rP > 0, "N(R" & rP & "C[-3])", "0"), ExprLongueur(rP, rM, True))) & ",""""))"
                         Else
-                            fJ = "IF(RC[-8]="""","""",IF(R1C13=""Semelle isolée"",0,""""))"
+                            fJ = "IF(RC[-8]="""","""",IF(R2C[7]=""Semelle isolée"",0,""""))"
                         End If
                     Else
                         fJ = ""
@@ -691,3 +691,28 @@ Public Function DecalerR1C1(f As String, dc As Long) As String
     Loop
     DecalerR1C1 = res
 End Function
+Public Sub LibellesNombre(ws As Worksheet)
+    Dim typeF As String
+    typeF = CStr(ws.Range("M1").Value)
+    ws.Range("F1").Value = IIf(typeF = "Semelle isolée", "Entrez le nombre de poteaux", "Entrez le nombre de murs")
+    If typeF = "Mixte" Then
+        ws.Range("O1").Value = "Entrez le nombre de poteaux"
+        ws.Range("O1").Font.Bold = True
+        With ws.Range("P1")
+            If Val(.Value) < 0 Or Not IsNumeric(.Value) Then .Value = 0
+            If IsEmpty(.Value) Then .Value = 0
+            .Validation.Delete
+            .Validation.Add xlValidateWholeNumber, xlValidAlertStop, xlBetween, "0", "50"
+            .Interior.Color = COUL_SAISIE
+            .Font.Bold = True
+            .NumberFormat = "0"
+            .HorizontalAlignment = xlCenter
+            .BorderAround xlContinuous, xlMedium
+        End With
+    Else
+        ws.Range("O1").ClearContents
+        ws.Range("P1").Validation.Delete
+        ws.Range("P1").ClearFormats
+        ws.Range("P1").NumberFormat = ";;;"
+    End If
+End Sub

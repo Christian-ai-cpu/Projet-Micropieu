@@ -58,8 +58,7 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
 
     If ws Is Nothing Then Set ws = ActiveSheet
     L = LigneMatrice(ws)                     ' titre du tableau (décalé si des lignes sont insérées)
-    n = Val(ws.Range("G1").Value)
-    If n < 1 Then n = 1
+    n = NbTableaux(ws)                       ' murs (+ poteaux en fondation mixte)
     m = Val(ws.Range(CELLULE_NB_MICROPIEUX).Value)
     If m < 1 Then m = 1
 
