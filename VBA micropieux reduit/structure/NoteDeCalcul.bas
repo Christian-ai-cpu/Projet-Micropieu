@@ -16,6 +16,8 @@ Public Sub CreerNoteDeCalcul()
     Dim colComb As Long, colDiam As Long, colRet As Long, colReel As Long, colAlt As Long, colVerif As Long, colIncl As Long, colAng As Long
     Dim ligPlat As Long, ligTitreP As Long, ligAcier As Long, ligPieu As Long, ligTab As Long, txt As String
     On Error GoTo Erreur
+    If mNoteEnCours Then Exit Sub
+    mNoteEnCours = True
     etape = "feuilles du projet"
     Application.ScreenUpdating = False
     Set wsCalc = ActiveWorkbook.Worksheets("Calcul Portance")
@@ -301,10 +303,9 @@ Public Sub CreerNoteDeCalcul()
     ActiveWorkbook.Names.Add Name:="Note_ARecreer", RefersTo:="=FALSE", Visible:=False
     InstallerCodeActivationNote wsNote
     On Error GoTo Erreur
-    mNoteEnCours = True
     wsNote.Activate
-    mNoteEnCours = False
 Fin:
+    mNoteEnCours = False
     Application.ScreenUpdating = True
     Exit Sub
 Erreur:
