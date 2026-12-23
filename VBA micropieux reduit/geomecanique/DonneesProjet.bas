@@ -612,7 +612,7 @@ Public Function DossierClasseur() As String
         End If
     Next v
 End Function
-Public Function ChercherLogo(d As String) As String
+Public Function ChercherLogo(ByVal d As String) As String
     Dim nom As Variant, ext As Variant, f As String, autre As String
     If d = "" Then Exit Function
     On Error Resume Next

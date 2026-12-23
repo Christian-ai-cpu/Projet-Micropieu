@@ -302,7 +302,7 @@ Public Sub CreerNoteDeCalcul()
             Next kk
         End If
         txt = ""
-        txt = Application.Run("ChercherLogo", Application.Run("DossierClasseur"))
+        txt = ChercherLogo(DossierClasseur())
         If txt <> "" Then
             Set shL = Nothing
             Set shL = wsNote.Shapes.AddPicture(txt, msoFalse, msoTrue, wsNote.Range("B" & ligLogo).Left, wsNote.Range("B" & ligLogo).Top, -1, -1)
@@ -323,6 +323,13 @@ Public Sub CreerNoteDeCalcul()
             shL.Left = wsNote.Range("B" & ligLogo).Left + 5
             shL.Top = wsNote.Range("B" & ligLogo).Top + (wsNote.Rows(ligLogo).Height - shL.Height) / 2
             shL.Placement = xlMove
+        Else
+            With wsNote.Range("B" & ligLogo)
+                .Value = "Logo introuvable : placer logo_officiel.png dans le dossier du classeur (" & DossierClasseur() & ")"
+                .Font.Size = 8
+                .Font.Italic = True
+                .WrapText = True
+            End With
         End If
         Application.CutCopyMode = False
     End If

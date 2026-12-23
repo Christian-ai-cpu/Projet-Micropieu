@@ -1071,7 +1071,7 @@ End Function
 
 ' Fichier du logo dans le dossier d : logo officiel (logo_officiel.png...), sinon tout fichier
 ' image dont le nom contient « logo » (le sigle logo_geoskills en dernier) ; "" sinon
-Public Function ChercherLogo(d As String) As String
+Public Function ChercherLogo(ByVal d As String) As String
     Dim nom As Variant, ext As Variant, f As String, autre As String
     If d = "" Then Exit Function
     On Error Resume Next

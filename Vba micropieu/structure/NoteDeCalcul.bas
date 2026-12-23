@@ -382,7 +382,7 @@ Public Sub CreerNoteDeCalcul()
         End If
         ' 1) fichier du logo (le plus fiable) ; 2) copie d'un logo déjà inséré (feuille active)
         txt = ""
-        txt = Application.Run("ChercherLogo", Application.Run("DossierClasseur"))
+        txt = ChercherLogo(DossierClasseur())    ' module DonneesProjet
         If txt <> "" Then
             Set shL = Nothing
             Set shL = wsNote.Shapes.AddPicture(txt, msoFalse, msoTrue, _
@@ -405,6 +405,15 @@ Public Sub CreerNoteDeCalcul()
             shL.Left = wsNote.Range("B" & ligLogo).Left + 5
             shL.Top = wsNote.Range("B" & ligLogo).Top + (wsNote.Rows(ligLogo).Height - shL.Height) / 2
             shL.Placement = xlMove
+        Else
+            ' aucun logo : message à sa place (nom et dossier attendus)
+            With wsNote.Range("B" & ligLogo)
+                .Value = "Logo introuvable : placer logo_officiel.png dans le dossier du classeur (" & _
+                    DossierClasseur() & ")"
+                .Font.Size = 8
+                .Font.Italic = True
+                .WrapText = True
+            End With
         End If
         Application.CutCopyMode = False
     End If
