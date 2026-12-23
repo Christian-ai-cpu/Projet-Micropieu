@@ -456,6 +456,8 @@ Public Sub AfficherEtages(ws As Worksheet)
         ws.Columns(10 + k * PAS_MUR).Hidden = False
         ws.Columns(13 + k * PAS_MUR).Hidden = (typeF = "Semelle filante")
         ws.Columns(17 + k * PAS_MUR).Hidden = (typeF = "Semelle filante")
+        ws.Range(ws.Cells(5, 8 + k * PAS_MUR), ws.Cells(rFin, 8 + k * PAS_MUR)).ClearContents
+        ws.Columns(8 + k * PAS_MUR).Hidden = True
     Next k
     FormulesSemelleIsolee ws
     AjusterCellules ws
@@ -464,7 +466,7 @@ End Sub
 Public Sub FormulesSemelleIsolee(ws As Worksheet)
     Dim r As Long, r0 As Long, rFin As Long, rP As Long, i As Long, k As Long, nb As Long
     Dim t As String, titre As Boolean, rPo As Long, porteur As Boolean, typeF As String, rM As Long, rA As Long
-    Dim soub As Boolean, rS As Long, fJ As String, revPl As Boolean, fI As String
+    Dim soub As Boolean, rS As Long, fJ As String, revPl As Boolean, fI As String, toit As Boolean
     rFin = LigneMatrice(ws) - 1
     typeF = CStr(ws.Range("M1").Value)
     nb = Val(ws.Range("G1").Value)
@@ -484,6 +486,7 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
                 If Left(TypeLigne(ws, i), 6) = "Poteau" Then rPo = i: Exit For
             Next i
             soub = (CStr(ws.Range("B" & r0).Value) = "Soubassement")
+            toit = (Left(CStr(ws.Range("B" & r0).Value), 7) = "Toiture")
             rA = rP: rS = 0
             If soub Then
                 rA = 0
@@ -531,9 +534,13 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
                         fJ = ""
                     End If
                     If fJ <> "" And soub And rPo > 0 Then fJ = "IF(NOT(" & ExprPorteur(0, rPo, True) & "),""""," & fJ & ")"
+                    If toit And fJ <> "" And Left(t, 6) <> "Poutre" Then fJ = "IF(RC[-8]="""","""",IF(R1C13=""Semelle filante"","""",N(RC[-1])*" & IIf(rP > 0, "N(R" & rP & "C[-3])", "0") & "))"
                     fI = ""
                     If ws.Cells(i, 9 + k * PAS_MUR).HasFormula Then fI = FormuleSansPoteau(ws.Cells(i, 9 + k * PAS_MUR).FormulaR1C1)
-                    If rPo > 0 And fI <> "" Then
+                    If toit And fI <> "" And Left(t, 6) <> "Poutre" Then
+                        ws.Cells(i, 9 + k * PAS_MUR).FormulaR1C1 = "=IF(AND(R1C13<>""Semelle filante"",TRUE),""""," & fI & ")"
+                        If fJ <> "" Then fJ = Replace(fJ, "N(RC[-1])", "N(" & DecalerR1C1(fI, -1) & ")")
+                    ElseIf rPo > 0 And fI <> "" Then
                         ws.Cells(i, 9 + k * PAS_MUR).FormulaR1C1 = "=IF(AND(R1C13<>""Semelle filante"",R" & rPo & "C[-7]<>""Non"",R" & rPo & "C[-7]<>""""),""""," & fI & ")"
                         If fJ <> "" Then fJ = Replace(fJ, "N(RC[-1])", "N(" & DecalerR1C1(fI, -1) & ")")
                     ElseIf fI <> "" Then

@@ -722,6 +722,9 @@ Public Sub AfficherEtages(ws As Worksheet)
         ws.Columns(10 + k * PAS_MUR).Hidden = False   ' G (kN) : toujours affiché
         ws.Columns(13 + k * PAS_MUR).Hidden = (typeF = "Semelle filante")   ' Q (kN)
         ws.Columns(17 + k * PAS_MUR).Hidden = (typeF = "Semelle filante")   ' ΣQ (kN)
+        ' Nombre de poutres / poteaux (H) retiré : colonne masquée et vidée (n = 1)
+        ws.Range(ws.Cells(5, 8 + k * PAS_MUR), ws.Cells(rFin, 8 + k * PAS_MUR)).ClearContents
+        ws.Columns(8 + k * PAS_MUR).Hidden = True
     Next k
     FormulesSemelleIsolee ws                 ' G (kN) des éléments (semelle isolée) et des poteaux
     AjusterCellules ws                       ' colonnes et lignes élargies là où un texte dépasse
@@ -739,7 +742,7 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
     ' en semelle filante (R1C13 : type de fondation en M1, absolu pour les copies)
     Dim r As Long, r0 As Long, rFin As Long, rP As Long, i As Long, k As Long, nb As Long
     Dim t As String, titre As Boolean, rPo As Long, porteur As Boolean, typeF As String, rM As Long, rA As Long
-    Dim soub As Boolean, rS As Long, fJ As String, revPl As Boolean, fI As String
+    Dim soub As Boolean, rS As Long, fJ As String, revPl As Boolean, fI As String, toit As Boolean
     rFin = LigneMatrice(ws) - 1
     typeF = CStr(ws.Range("M1").Value)
     nb = Val(ws.Range("G1").Value)
@@ -764,6 +767,7 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
             ' (poteau « Non » : aucune charge en kN au soubassement, semelle comprise) ;
             ' rS : 1re semelle du soubassement
             soub = (CStr(ws.Range("B" & r0).Value) = "Soubassement")
+            toit = (Left(CStr(ws.Range("B" & r0).Value), 7) = "Toiture")
             rA = rP: rS = 0
             If soub Then
                 rA = 0
@@ -832,11 +836,19 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
                     ' soubassement, poteau « Non » sur ce mur : aucune charge en kN (poteau,
                     ' semelles, murs)
                     If fJ <> "" And soub And rPo > 0 Then fJ = "IF(NOT(" & ExprPorteur(0, rPo, True) & "),""""," & fJ & ")"
+                    ' Toiture (hors poutre) : pas de G en kN/ml (sauf semelle filante), G (kN) =
+                    ' G x linéaire de la poutre de la toiture (ligne en dessous)
+                    If toit And fJ <> "" And Left(t, 6) <> "Poutre" Then _
+                        fJ = "IF(RC[-8]="""","""",IF(R1C13=""Semelle filante"","""",N(RC[-1])*" & _
+                        IIf(rP > 0, "N(R" & rP & "C[-3])", "0") & "))"
                     ' Poteau présent sur ce mur (hors semelle filante) : G (kN/ml) vide ; G (kN)
                     ' refait le calcul de G (kN/ml) (formule recopiée, décalée d'une colonne)
                     fI = ""
                     If ws.Cells(i, 9 + k * PAS_MUR).HasFormula Then fI = FormuleSansPoteau(ws.Cells(i, 9 + k * PAS_MUR).FormulaR1C1)
-                    If rPo > 0 And fI <> "" Then
+                    If toit And fI <> "" And Left(t, 6) <> "Poutre" Then
+                        ws.Cells(i, 9 + k * PAS_MUR).FormulaR1C1 = "=IF(AND(R1C13<>""Semelle filante"",TRUE),""""," & fI & ")"
+                        If fJ <> "" Then fJ = Replace(fJ, "N(RC[-1])", "N(" & DecalerR1C1(fI, -1) & ")")
+                    ElseIf rPo > 0 And fI <> "" Then
                         ws.Cells(i, 9 + k * PAS_MUR).FormulaR1C1 = "=IF(AND(R1C13<>""Semelle filante"",R" & rPo & _
                             "C[-7]<>""Non"",R" & rPo & "C[-7]<>""""),""""," & fI & ")"
                         If fJ <> "" Then fJ = Replace(fJ, "N(RC[-1])", "N(" & DecalerR1C1(fI, -1) & ")")
