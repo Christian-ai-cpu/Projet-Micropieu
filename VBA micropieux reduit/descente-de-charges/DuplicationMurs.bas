@@ -1,6 +1,5 @@
 Attribute VB_Name = "DuplicationMurs"
 Option Explicit
-Private Const COUL_SAISIE_DM As Long = 8964355
 Public Const PAS_MUR As Long = 17
 Public Sub DupliquerMurs(Optional ws As Worksheet)
     Dim nbMurs As Long, nbAvant As Long, k As Long, derniere As Long, c As Long
@@ -13,7 +12,7 @@ Public Sub DupliquerMurs(Optional ws As Worksheet)
     nbAvant = 1
     Do
         t = CStr(ws.Cells(2, 2 + nbAvant * PAS_MUR).Value)
-        If Left(t, 4) <> "Mur " And Left(t, 4) <> "Pot " And t <> "Mur" And t <> "Poteau" Then Exit Do
+        If Left(t, 4) <> "Mur " And Left(t, 4) <> "Pot " Then Exit Do
         nbAvant = nbAvant + 1
     Loop While nbAvant < 200
     derniere = ws.Cells(LigneMatrice(ws) - 1, "B").End(xlUp).Row
@@ -53,55 +52,34 @@ Public Function NbTableaux(ws As Worksheet) As Long
 End Function
 Public Function TypeTableau(ws As Worksheet, dc As Long) As String
     TypeTableau = CStr(ws.Range("M1").Value)
-    If TypeTableau = "Mixte" And CStr(ws.Cells(2, 2 + dc).Value) = "Poteau" Then TypeTableau = "Semelle isolée"
+    If TypeTableau = "Mixte" Then
+        TypeTableau = IIf(dc \ PAS_MUR < Val(ws.Range("G1").Value), "Semelle filante", "Semelle isolée")
+    End If
 End Function
 Public Sub NumeroterTableaux(ws As Worksheet, Optional n As Long = 0)
-    Dim k As Long, t As String, nM As Long, cM As Long, cP As Long, mixte As Boolean, ev As Boolean
+    Dim k As Long, nM As Long, typeF As String, ev As Boolean, typeT As String
     ev = Application.EnableEvents
     Application.EnableEvents = False
     If n = 0 Then n = NbTableaux(ws)
-    mixte = (CStr(ws.Range("M1").Value) = "Mixte")
+    typeF = CStr(ws.Range("M1").Value)
     nM = Val(ws.Range("G1").Value)
-    If mixte Then
-        For k = 0 To n - 1
-            If CStr(ws.Cells(2, 2 + k * PAS_MUR).Value) = "Mur" Then cM = cM + 1
-        Next k
-    End If
     For k = 0 To n - 1
+        typeT = TypeTableau(ws, k * PAS_MUR)
         With ws.Cells(2, 2 + k * PAS_MUR)
-            If mixte Then
-                t = CStr(.Value)
-                If t <> "Mur" And t <> "Poteau" Then
-                    t = IIf(cM < nM, "Mur", "Poteau")
-                    If t = "Mur" Then cM = cM + 1
-                End If
-                .Validation.Delete
-                .Validation.Add xlValidateList, xlValidAlertStop, xlBetween, "Mur,Poteau"
-                .Value = t
-                .Interior.Color = COUL_SAISIE_DM
+            .Validation.Delete
+            .Interior.Pattern = xlNone
+            If typeF = "Mixte" Then
+                .Value = IIf(k < nM, "Mur " & Format(k + 1, "00"), "Pot " & Format(k - nM + 1, "00"))
             Else
-                .Validation.Delete
-                .Interior.Pattern = xlNone
-                .Value = IIf(CStr(ws.Range("M1").Value) = "Semelle isolée", "Pot ", "Mur ") & k + 1
-                ws.Cells(2, 3 + k * PAS_MUR).ClearContents
+                .Value = IIf(typeF = "Semelle isolée", "Pot ", "Mur ") & Format(k + 1, "00")
             End If
             .Font.Bold = True
         End With
+        ws.Cells(2, 3 + k * PAS_MUR).ClearContents
         With ws.Cells(2, 17 + k * PAS_MUR)
-            .Formula = "=IF($M$1=""Mixte"",IF(" & ws.Cells(2, 2 + k * PAS_MUR).Address(False, False) & "=""Poteau"",""Semelle isolée"",""Mixte""),$M$1)"
+            .Formula = "=IF($M$1=""Mixte"",""" & typeT & """,$M$1)"
             .NumberFormat = ";;;"
         End With
     Next k
-    If mixte Then
-        cM = 0: cP = 0
-        For k = 0 To n - 1
-            If CStr(ws.Cells(2, 2 + k * PAS_MUR).Value) = "Mur" Then
-                cM = cM + 1: ws.Cells(2, 3 + k * PAS_MUR).Value = "'" & Format(cM, "00")
-            Else
-                cP = cP + 1: ws.Cells(2, 3 + k * PAS_MUR).Value = "'" & Format(cP, "00")
-            End If
-            ws.Cells(2, 3 + k * PAS_MUR).Font.Bold = True
-        Next k
-    End If
     Application.EnableEvents = ev
 End Sub

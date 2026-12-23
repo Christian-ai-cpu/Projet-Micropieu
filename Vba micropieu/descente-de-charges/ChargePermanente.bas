@@ -71,10 +71,10 @@ Private Const PENTES As String = "18,20,25,30,45"   ' pentes des versants (°)
 ' hourdis béton selon la composition (valeurs usuelles, à vérifier auprès du fabricant)
 Private Const PLANCHERS As String = "Plancher dalle pleine 10 cm,Plancher dalle pleine 12 cm,Plancher dalle pleine 13 cm,Plancher dalle pleine 15 cm,Plancher dalle pleine 16 cm,Plancher dalle pleine 18 cm,Plancher dalle pleine 20 cm,Plancher dalle pleine 22 cm,Plancher dalle pleine 24 cm,Plancher dalle pleine 25 cm,Plancher dalle pleine 30 cm," & _
     "Plancher poutrelles hourdis 12+5,Plancher poutrelles hourdis 13+4,Plancher poutrelles hourdis 16+4,Plancher poutrelles hourdis 20+5,Plancher bois traditionnel"
-Private Const POUTRES As String = "Poutre BA,Poutre bois,Poutre métallique,Non"   ' Non : pas de poutre sur ce mur
-Private Const POTEAUX As String = "Poteau BA,Poteau bois,Poteau métallique,Non"   ' Non : pas de poteau sur ce mur
+Private Const POUTRES As String = "Poutre BA,Poutre bois,Poutre métallique"
+Private Const POTEAUX As String = "Poteau BA,Poteau bois,Poteau métallique"
 Private Const SEMELLES As String = "Semelle BA,Semelle filante,Semelle isolée,Semelle béton non armé,Semelle gros béton," & _
-    "Semelle maçonnerie de moellons,Non"      ' Non : pas de semelle sur ce mur
+    "Semelle maçonnerie de moellons"
 Private Const REVETEMENTS As String = "Carrelage grès cérame,Dalles épaisses (marbre),Parquet traditionnel,Sols minces"
 Private Const ENDUIT_ISOLANT As Double = 0.2   ' kN/m², enduits + isolant (ajouté aux murs)
 ' Murs : désignation = type + « end+isol » (enduits et isolant, 0,2 kN/m² ajoutés au
@@ -711,20 +711,21 @@ Public Sub AfficherEtages(ws As Worksheet)
     MasquerLignePoteaux ws                   ' ligne « G poteaux (kN) » affichée en fondation mixte
 End Sub
 
-' Semelle isolée (M1) : charge G (kN, colonne J) de chaque élément d'un étage = G (kN/ml,
-' colonne I) x longueur L de la poutre de cet étage (profondeur e, colonne G, de la
-' 1re ligne « Poutre » du bloc) ; poteaux : formule propre (gamma x b x h x e x n)
-' inchangée ; autres types de fondation : J vide (sauf poteaux). Formules en R1C1 :
-' justes dans le tableau d'origine et dans ses copies (même ligne de poutre).
+' Charges de chaque tableau selon son type (TypeTableau) :
+'   semelle filante (et murs en fondation mixte) : tout en G (kN/ml) ; poutres, poteaux
+'     et semelle isolée sans charge (en mixte), G (kN) vide ;
+'   semelle isolée (et poteaux en fondation mixte) : aucune G (kN/ml), tout en G (kN) :
+'     poutres, poteaux, semelles isolées = gamma x b x h x l x n ; murs = G x leur propre
+'     linéaire l ; revêtements, planchers, toiture et autres = G x linéaire de la poutre du
+'     niveau (à défaut, du 1er mur) ; semelle filante (mixte) sans charge.
+' La G (kN/ml) masquée garde sa formule de base (« IF(AND(R1C13<>"Semelle filante",TRUE),"",
+' formule) »), recopiée décalée d'une colonne dans G (kN). seule > 0 : uniquement le niveau
+' qui contient cette ligne. Formules R1C1, justes dans les copies du tableau.
 Public Sub FormulesSemelleIsolee(ws As Worksheet, Optional seule As Long = 0)
-    ' Colonne J, G (kN) : poteaux (semelle isolée et mixte) = gamma x b x h x l x n ;
-    ' autres éléments (semelle isolée) = G (kN/ml) x l de la 1re poutre du bloc ; vide
-    ' en semelle filante (R1C13 : type de fondation en M1, absolu pour les copies)
     Dim r As Long, r0 As Long, rFin As Long, rP As Long, i As Long, k As Long, nb As Long
-    Dim t As String, titre As Boolean, rPo As Long, porteur As Boolean, typeF As String, rM As Long, rA As Long
-    Dim soub As Boolean, rS As Long, fJ As String, revPl As Boolean, fI As String, toit As Boolean
+    Dim t As String, titre As Boolean, rM As Long, typeT As String, kN As Boolean, neutre As Boolean
+    Dim fJ As String, fI As String, longueur As String, revPl As Boolean, mur As Boolean
     rFin = LigneMatrice(ws) - 1
-    typeF = CStr(ws.Range("M1").Value)
     nb = NbTableaux(ws)
     For r = 5 To rFin
         t = TypeLigne(ws, r)
@@ -732,113 +733,67 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet, Optional seule As Long = 0)
         titre = (Left(t, 7) = "Toiture" Or Left(t, 6) = "Étage " Or t = "RDC" Or Left(t, 8) = "Sous-sol" Or _
             Left(t, 14) = "Vide sanitaire" Or t = "Soubassement")
         If titre Then r0 = r
-        ' seule > 0 : uniquement le niveau qui contient cette ligne (modification d'une ligne)
         If Left(t, 10) = "Sous-total" And r0 > 0 And seule > 0 And (seule < r0 Or seule > r) Then r0 = 0
         If Left(t, 10) = "Sous-total" And r0 > 0 Then
-            ' 1re poutre du bloc (titre r0 à sous-total r)
-            rP = 0
+            rP = 0: rM = 0                   ' 1re poutre et 1er mur du niveau
             For i = r0 + 1 To r - 1
-                If Left(TypeLigne(ws, i), 6) = "Poutre" Then rP = i: Exit For
+                If rP = 0 And Left(TypeLigne(ws, i), 6) = "Poutre" Then rP = i
+                If rM = 0 And EstMur(CStr(ws.Range("B" & i).Value)) Then rM = i
             Next i
-            rPo = 0                          ' 1er poteau du bloc
-            For i = r0 + 1 To r - 1
-                If Left(TypeLigne(ws, i), 6) = "Poteau" Then rPo = i: Exit For
-            Next i
-            ' ligne porteuse avec le poteau : la poutre ; au soubassement, le poteau seul
-            ' (poteau « Non » : aucune charge en kN au soubassement, semelle comprise) ;
-            ' rS : 1re semelle du soubassement
-            soub = (CStr(ws.Range("B" & r0).Value) = "Soubassement")
-            toit = (Left(CStr(ws.Range("B" & r0).Value), 7) = "Toiture")
-            rA = rP: rS = 0
-            If soub Then
-                rA = 0
-                For i = r0 + 1 To r - 1
-                    If Left(TypeLigne(ws, i), 7) = "Semelle" Then rS = i: Exit For
-                Next i
-            End If
-            rM = 0                           ' 1er mur du bloc
-            For i = r0 + 1 To r - 1
-                If EstMur(CStr(ws.Range("B" & i).Value)) Then rM = i: Exit For
-            Next i
-            ' Linéaire l des murs : vert si la poutre ou le poteau du niveau existe sur ce
-            ' mur (pas « Non » pour les deux ; au soubassement : semelle ou poteau), blanc sinon ;
-            ' toujours blanc en semelle filante
+            longueur = IIf(rP > 0, "N(R" & rP & "C[-3])", IIf(rM > 0, "N(R" & rM & "C[-3])", "0"))
             For k = 0 To nb - 1
-                porteur = False
-                If rA > 0 Then porteur = (CStr(ws.Cells(rA, 2 + k * PAS_MUR).Value) <> "Non")
-                If rPo > 0 And Not porteur Then porteur = (CStr(ws.Cells(rPo, 2 + k * PAS_MUR).Value) <> "Non")
-                If typeF = "Semelle filante" Then porteur = False
+                ws.Range(ws.Cells(r0 + 1, 9 + k * PAS_MUR), ws.Cells(r, 9 + k * PAS_MUR)).FormatConditions.Delete
+                typeT = TypeTableau(ws, k * PAS_MUR)
+                kN = (typeT = "Semelle isolée")
                 For i = r0 + 1 To r - 1
-                    If EstMur(CStr(ws.Cells(i, 2 + k * PAS_MUR).Value)) Then
-                        ' soubassement : poteau et semelle à « Non » sur ce mur -> G (kN/ml) des
-                        ' murs vide
-                        If soub And (rS > 0 Or rPo > 0) Then _
-                            EcrireR1C1 ws.Cells(i, 9 + k * PAS_MUR), "=IF(OR(RC[-7]="""",NOT(" & _
-                            ExprPorteur(rS, rPo, True, -7) & ")),"""",(100-R1C)/100*RC[-5]*RC[-3])"
-                        If porteur Then
+                    t = TypeLigne(ws, i)
+                    If t = "" Then GoTo Suivante
+                    mur = EstMur(CStr(ws.Cells(i, 2 + k * PAS_MUR).Value))
+                    revPl = (InStr("," & REVETEMENTS & ",", "," & t & ",") > 0 Or Left(t, 8) = "Plancher")
+                    ' ligne sans charge pour ce type de tableau
+                    neutre = (Not kN And (Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or t = "Semelle isolée") And _
+                        CStr(ws.Range("M1").Value) = "Mixte") Or (kN And t = "Semelle filante")
+                    ' formule de base de G (kN/ml) (murs : reconstruite)
+                    fI = ""
+                    If mur Then
+                        fI = "IF(RC[-7]="""","""",(100-R1C)/100*RC[-5]*RC[-3])"
+                    ElseIf ws.Cells(i, 9 + k * PAS_MUR).HasFormula Then
+                        fI = FormuleSansPoteau(ws.Cells(i, 9 + k * PAS_MUR).FormulaR1C1)
+                    End If
+                    ' G (kN/ml) : masquée en kN et pour les lignes sans charge
+                    If fI <> "" Then
+                        If kN Or neutre Then
+                            EcrireR1C1 ws.Cells(i, 9 + k * PAS_MUR), "=IF(AND(R1C13<>""Semelle filante"",TRUE),""""," & fI & ")"
+                        Else
+                            EcrireR1C1 ws.Cells(i, 9 + k * PAS_MUR), "=" & fI
+                        End If
+                    End If
+                    ' G (kN)
+                    If Not kN Or neutre Then
+                        fJ = """"""
+                    ElseIf Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or t = "Semelle isolée" Then
+                        fJ = "IF(RC[-8]="""","""",N(RC[-7])*N(RC[-5])*N(RC[-4])*N(RC[-3])*IF(RC[-2]="""",1,N(RC[-2])))"
+                    ElseIf fI <> "" Then
+                        fJ = "IF(RC[-8]="""","""",N(" & DecalerR1C1(fI, -1) & ")*" & IIf(mur, "N(RC[-3])", longueur) & ")"
+                    Else
+                        fJ = """"""
+                    End If
+                    EcrireR1C1 ws.Cells(i, 10 + k * PAS_MUR), "=" & fJ
+                    ' couleurs : linéaire l des murs vert en kN ; lignes sans charge blanches
+                    If neutre Then
+                        ws.Range(ws.Cells(i, 5 + k * PAS_MUR), ws.Cells(i, 8 + k * PAS_MUR)).Interior.Pattern = xlNone
+                    ElseIf mur Then
+                        If kN Then
                             ws.Cells(i, 7 + k * PAS_MUR).Interior.Color = COUL_SAISIE
                         Else
                             ws.Cells(i, 7 + k * PAS_MUR).Interior.Pattern = xlNone
                         End If
+                    ElseIf Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or t = "Semelle isolée" Then
+                        ws.Range(ws.Cells(i, 5 + k * PAS_MUR), ws.Cells(i, 8 + k * PAS_MUR)).Interior.Color = COUL_SAISIE
                     End If
+Suivante:
                 Next i
             Next k
-            ' (anciennes mises en forme « G (kN/ml) masquée » retirées)
-            For k = 0 To nb - 1
-                ws.Range(ws.Cells(r0 + 1, 9 + k * PAS_MUR), ws.Cells(r, 9 + k * PAS_MUR)).FormatConditions.Delete
-            Next k
-            For i = r0 + 1 To r - 1
-                t = TypeLigne(ws, i)
-                revPl = (InStr("," & REVETEMENTS & ",", "," & t & ",") > 0 Or Left(t, 8) = "Plancher")
-                For k = 0 To nb - 1
-                    fJ = ""
-                    If Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or t = "Semelle isolée" Then
-                        ' poutres, poteaux et semelles isolées : G (kN) = gamma x b x h x l x n,
-                        ' quel que soit le type de fondation (vide pour « Non »)
-                        fJ = "IF(OR(RC[-8]="""",RC[-8]=""Non""),""""," & _
-                            "N(RC[-7])*N(RC[-5])*N(RC[-4])*N(RC[-3])*IF(RC[-2]="""",1,N(RC[-2])))"
-                    ElseIf t <> "" Then
-                        ' revêtements et planchers : x l de la poutre seulement ;
-                        ' autres éléments : G (kN) = G (kN/ml) x l de la 1re poutre du niveau, en
-                        ' semelle isolée, et en mixte sur les murs dont la poutre existe (pas « Non »)
-                        If rA > 0 Or rPo > 0 Then
-                            ' semelle isolée, ou mixte avec poutre ou poteau sur ce mur : G (kN/ml) x
-                            ' linéaire (murs : leur propre l uniquement, jamais celui de la poutre)
-                            fJ = "IF(RC[-8]="""","""",IF(OR(R2C[7]=""Semelle " & _
-                                "isolée"",AND(R2C[7]=""Mixte""," & ExprPorteur(rA, rPo, True) & "))," & _
-                                "N(RC[-1])*" & IIf(EstMur(t), "N(RC[-3])", _
-                                IIf(revPl, IIf(rP > 0, "N(R" & rP & "C[-3])", "0"), ExprLongueur(rP, rM, True))) & ",""""))"
-                        Else
-                            fJ = "IF(RC[-8]="""","""",IF(R2C[7]=""Semelle isolée"",0,""""))"
-                        End If
-                    Else
-                        fJ = ""
-                    End If
-                    ' soubassement, poteau « Non » sur ce mur : aucune charge en kN (poteau,
-                    ' semelles, murs)
-                    If fJ <> "" And soub And rPo > 0 Then fJ = "IF(NOT(" & ExprPorteur(0, rPo, True) & "),""""," & fJ & ")"
-                    ' Toiture (hors poutre) : pas de G en kN/ml (sauf semelle filante), G (kN) =
-                    ' G x linéaire de la poutre de la toiture (ligne en dessous)
-                    If toit And fJ <> "" And Left(t, 6) <> "Poutre" Then _
-                        fJ = "IF(RC[-8]="""","""",IF(R1C13=""Semelle filante"","""",N(RC[-1])*" & _
-                        IIf(rP > 0, "N(R" & rP & "C[-3])", "0") & "))"
-                    ' Poteau présent sur ce mur (hors semelle filante) : G (kN/ml) vide ; G (kN)
-                    ' refait le calcul de G (kN/ml) (formule recopiée, décalée d'une colonne)
-                    fI = ""
-                    If ws.Cells(i, 9 + k * PAS_MUR).HasFormula Then fI = FormuleSansPoteau(ws.Cells(i, 9 + k * PAS_MUR).FormulaR1C1)
-                    If toit And fI <> "" And Left(t, 6) <> "Poutre" Then
-                        EcrireR1C1 ws.Cells(i, 9 + k * PAS_MUR), "=IF(AND(R1C13<>""Semelle filante"",TRUE),""""," & fI & ")"
-                        If fJ <> "" Then fJ = Replace(fJ, "N(RC[-1])", "N(" & DecalerR1C1(fI, -1) & ")")
-                    ElseIf rPo > 0 And fI <> "" Then
-                        EcrireR1C1 ws.Cells(i, 9 + k * PAS_MUR), "=IF(AND(R1C13<>""Semelle filante"",R" & rPo & _
-                            "C[-7]<>""Non"",R" & rPo & "C[-7]<>""""),""""," & fI & ")"
-                        If fJ <> "" Then fJ = Replace(fJ, "N(RC[-1])", "N(" & DecalerR1C1(fI, -1) & ")")
-                    ElseIf fI <> "" Then
-                        EcrireR1C1 ws.Cells(i, 9 + k * PAS_MUR), "=" & fI
-                    End If
-                    If fJ <> "" Then EcrireR1C1 ws.Cells(i, 10 + k * PAS_MUR), "=" & fJ
-                Next k
-            Next i
             r0 = 0
         End If
     Next r

@@ -176,13 +176,18 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
     nom = IIf(isolee, "Pot ", "Mur ")
     nL = IIf(isolee, 0, n)                    ' colonnes de la matrice des longueurs
     nP = IIf(typeF = "Semelle filante", 0, n) ' colonnes de la matrice d'identification
+    ' fondation mixte : murs (nombre G1, longueurs) puis poteaux (P1, identification)
+    If typeF = "Mixte" Then
+        nL = Application.Min(n, Val(ws.Range("G1").Value))
+        nP = n - nL
+    End If
     ' colonnes G et Q poteaux (kN) seulement en fondation mixte (poteaux comptés à part) ;
     ' semelle filante ou isolée : poteaux compris dans G et Q de chaque étage
     nE = IIf(typeF = "Mixte", 6, 4)            ' dernière colonne du tableau des murs / poteaux
     If isolee Then
         ws.Range("B" & L + 5 & ":D" & L + 5).Value = Array("POTEAU", "G (kN)", "Q (kN)")
     ElseIf nE = 6 Then
-        ws.Range("B" & L + 5 & ":F" & L + 5).Value = Array("MUR", "G (kN/ml)", "Q (kN/ml)", "G (kN)", _
+        ws.Range("B" & L + 5 & ":F" & L + 5).Value = Array("MUR / POTEAU", "G (kN/ml)", "Q (kN/ml)", "G (kN)", _
             "Q (kN)")
     Else
         ws.Range("B" & L + 5 & ":D" & L + 5).Value = Array("MUR", "G (kN/ml)", "Q (kN/ml)")
@@ -190,6 +195,7 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
     For j = 1 To n
         r = L + 5 + j
         ws.Range("B" & r).Value = nom & Format(j, "00")
+        If typeF = "Mixte" Then ws.Range("B" & r).Value = IIf(j <= nL, "Mur " & Format(j, "00"), "Pot " & Format(j - nL, "00"))
         If rG > 0 Then
             ws.Range("C" & r).Formula = "=N(" & ws.Cells(rG, 3 + (j - 1) * PAS_MUR).Address & ")"
             ws.Range("D" & r).Formula = "=N(" & ws.Cells(rG + 1, 3 + (j - 1) * PAS_MUR).Address & ")"
@@ -211,13 +217,13 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
     ws.Range(ws.Cells(r0, 2), ws.Cells(r0 + 1, 2)).Merge
     If nL > 0 Then
         ws.Cells(r0, 3).Value = "LONGUEURS DES MURS REPRISES PAR LE MICROPIEU (m)"
-        If n > 1 Then ws.Range(ws.Cells(r0, 3), ws.Cells(r0, 2 + n)).Merge
+        If nL > 1 Then ws.Range(ws.Cells(r0, 3), ws.Cells(r0, 2 + nL)).Merge
     End If
     ' Matrice IDENTIFICATION POTEAU (0 / 1) à côté : 1 = charge des poteaux (Pot n en
     ' semelle isolée, poteaux du mur en mixte) ajoutée à la charge du micropieu, 0 = non
     If nP > 0 Then
         ws.Cells(r0, 3 + nL).Value = "IDENTIFICATION POTEAU (0 / 1)"
-        If n > 1 Then ws.Range(ws.Cells(r0, 3 + nL), ws.Cells(r0, 2 + nL + nP)).Merge
+        If nP > 1 Then ws.Range(ws.Cells(r0, 3 + nL), ws.Cells(r0, 2 + nL + nP)).Merge
     End If
     ws.Cells(r0, x0).Value = IIf(isolee, "CHARGES DES POTEAUX", "CHARGES DES MURS")
     ws.Range(ws.Cells(r0, x0), ws.Cells(r0, x0 + 1)).Merge
@@ -242,9 +248,11 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
         ws.Range(ws.Cells(r0, x0 + 7), ws.Cells(r0, x0 + 9)).Merge
         ws.Range(ws.Cells(r0 + 1, x0 + 7), ws.Cells(r0 + 1, x0 + 9)).Value = Array("EAU EB", "EAU EH", "EAU EE")
     End If
-    For j = 1 To n
-        If nL > 0 Then ws.Cells(r0 + 1, 2 + j).Value = "Mur " & Format(j, "00")
-        If nP > 0 Then ws.Cells(r0 + 1, 2 + nL + j).Value = nom & Format(j, "00")
+    For j = 1 To nL
+        ws.Cells(r0 + 1, 2 + j).Value = "Mur " & Format(j, "00")
+    Next j
+    For j = 1 To nP
+        ws.Cells(r0 + 1, 2 + nL + j).Value = "Pot " & Format(j, "00")
     Next j
     ws.Cells(r0 + 1, x0).Value = "G (kN)"
     ws.Cells(r0 + 1, x0 + 1).Value = "Q (kN)"
@@ -266,8 +274,8 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
                 .Validation.Add xlValidateList, xlValidAlertStop, , "0,1"
             End With
         Next j
-        If nL > 0 Then ligne = ws.Range(ws.Cells(r, 3), ws.Cells(r, 2 + n)).Address(False, False)
-        If nP > 0 Then ligneP = ws.Range(ws.Cells(r, 3 + nL), ws.Cells(r, 2 + nL + n)).Address(False, False)
+        If nL > 0 Then ligne = ws.Range(ws.Cells(r, 3), ws.Cells(r, 2 + nL)).Address(False, False)
+        If nP > 0 Then ligneP = ws.Range(ws.Cells(r, 3 + nL), ws.Cells(r, 2 + nL + nP)).Address(False, False)
         ' Charges du micropieu :
         '   semelle filante : longueurs x (G, Q des murs, kN/ml) ;
         '   mixte           : idem + identification x G et Q poteaux des murs (kN) ;
@@ -276,10 +284,12 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
         If isolee Then
             fG = SommeProduits(ws, r, 3 + nL, n, "C", L + 6): fQ = SommeProduits(ws, r, 3 + nL, n, "D", L + 6)
         Else
-            fG = SommeProduits(ws, r, 3, n, "C", L + 6): fQ = SommeProduits(ws, r, 3, n, "D", L + 6)
+            ' murs : longueurs x G, Q (kN/ml) ; mixte, poteaux (tableaux après les murs) :
+            ' identification x G, Q (kN)
+            fG = SommeProduits(ws, r, 3, nL, "C", L + 6): fQ = SommeProduits(ws, r, 3, nL, "D", L + 6)
             If nP > 0 Then
-                fG = fG & "+" & SommeProduits(ws, r, 3 + nL, n, "E", L + 6)   ' G poteaux
-                fQ = fQ & "+" & SommeProduits(ws, r, 3 + nL, n, "F", L + 6)   ' Q poteaux
+                fG = fG & "+" & SommeProduits(ws, r, 3 + nL, nP, "E", L + 6 + nL)   ' G poteaux
+                fQ = fQ & "+" & SommeProduits(ws, r, 3 + nL, nP, "F", L + 6 + nL)   ' Q poteaux
             End If
         End If
         ws.Cells(r, x0).Formula = "=IFERROR(" & fG & ","""")"

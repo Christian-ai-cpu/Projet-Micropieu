@@ -7,9 +7,9 @@ Private Const TYPES_TOITURE As String = "Toiture fermettes industrielles + tuile
 Public Const LIGNE_POIDS_TOITURE As String = "Poids surfacique de la toiture"
 Private Const PENTES As String = "18,20,25,30,45"
 Private Const PLANCHERS As String = "Plancher dalle pleine 10 cm,Plancher dalle pleine 12 cm,Plancher dalle pleine 13 cm,Plancher dalle pleine 15 cm,Plancher dalle pleine 16 cm,Plancher dalle pleine 18 cm,Plancher dalle pleine 20 cm,Plancher dalle pleine 22 cm,Plancher dalle pleine 24 cm,Plancher dalle pleine 25 cm,Plancher dalle pleine 30 cm," & "Plancher poutrelles hourdis 12+5,Plancher poutrelles hourdis 13+4,Plancher poutrelles hourdis 16+4,Plancher poutrelles hourdis 20+5,Plancher bois traditionnel"
-Private Const POUTRES As String = "Poutre BA,Poutre bois,Poutre métallique,Non"
-Private Const POTEAUX As String = "Poteau BA,Poteau bois,Poteau métallique,Non"
-Private Const SEMELLES As String = "Semelle BA,Semelle filante,Semelle isolée,Semelle béton non armé,Semelle gros béton," & "Semelle maçonnerie de moellons,Non"
+Private Const POUTRES As String = "Poutre BA,Poutre bois,Poutre métallique"
+Private Const POTEAUX As String = "Poteau BA,Poteau bois,Poteau métallique"
+Private Const SEMELLES As String = "Semelle BA,Semelle filante,Semelle isolée,Semelle béton non armé,Semelle gros béton," & "Semelle maçonnerie de moellons"
 Private Const REVETEMENTS As String = "Carrelage grès cérame,Dalles épaisses (marbre),Parquet traditionnel,Sols minces"
 Private Const ENDUIT_ISOLANT As Double = 0.2
 Private Const SUFFIXE_MUR As String = " end+isol"
@@ -448,10 +448,9 @@ Public Sub AfficherEtages(ws As Worksheet)
 End Sub
 Public Sub FormulesSemelleIsolee(ws As Worksheet, Optional seule As Long = 0)
     Dim r As Long, r0 As Long, rFin As Long, rP As Long, i As Long, k As Long, nb As Long
-    Dim t As String, titre As Boolean, rPo As Long, porteur As Boolean, typeF As String, rM As Long, rA As Long
-    Dim soub As Boolean, rS As Long, fJ As String, revPl As Boolean, fI As String, toit As Boolean
+    Dim t As String, titre As Boolean, rM As Long, typeT As String, kN As Boolean, neutre As Boolean
+    Dim fJ As String, fI As String, longueur As String, revPl As Boolean, mur As Boolean
     rFin = LigneMatrice(ws) - 1
-    typeF = CStr(ws.Range("M1").Value)
     nb = NbTableaux(ws)
     For r = 5 To rFin
         t = TypeLigne(ws, r)
@@ -460,78 +459,59 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet, Optional seule As Long = 0)
         If titre Then r0 = r
         If Left(t, 10) = "Sous-total" And r0 > 0 And seule > 0 And (seule < r0 Or seule > r) Then r0 = 0
         If Left(t, 10) = "Sous-total" And r0 > 0 Then
-            rP = 0
+            rP = 0: rM = 0
             For i = r0 + 1 To r - 1
-                If Left(TypeLigne(ws, i), 6) = "Poutre" Then rP = i: Exit For
+                If rP = 0 And Left(TypeLigne(ws, i), 6) = "Poutre" Then rP = i
+                If rM = 0 And EstMur(CStr(ws.Range("B" & i).Value)) Then rM = i
             Next i
-            rPo = 0
-            For i = r0 + 1 To r - 1
-                If Left(TypeLigne(ws, i), 6) = "Poteau" Then rPo = i: Exit For
-            Next i
-            soub = (CStr(ws.Range("B" & r0).Value) = "Soubassement")
-            toit = (Left(CStr(ws.Range("B" & r0).Value), 7) = "Toiture")
-            rA = rP: rS = 0
-            If soub Then
-                rA = 0
-                For i = r0 + 1 To r - 1
-                    If Left(TypeLigne(ws, i), 7) = "Semelle" Then rS = i: Exit For
-                Next i
-            End If
-            rM = 0
-            For i = r0 + 1 To r - 1
-                If EstMur(CStr(ws.Range("B" & i).Value)) Then rM = i: Exit For
-            Next i
+            longueur = IIf(rP > 0, "N(R" & rP & "C[-3])", IIf(rM > 0, "N(R" & rM & "C[-3])", "0"))
             For k = 0 To nb - 1
-                porteur = False
-                If rA > 0 Then porteur = (CStr(ws.Cells(rA, 2 + k * PAS_MUR).Value) <> "Non")
-                If rPo > 0 And Not porteur Then porteur = (CStr(ws.Cells(rPo, 2 + k * PAS_MUR).Value) <> "Non")
-                If typeF = "Semelle filante" Then porteur = False
+                ws.Range(ws.Cells(r0 + 1, 9 + k * PAS_MUR), ws.Cells(r, 9 + k * PAS_MUR)).FormatConditions.Delete
+                typeT = TypeTableau(ws, k * PAS_MUR)
+                kN = (typeT = "Semelle isolée")
                 For i = r0 + 1 To r - 1
-                    If EstMur(CStr(ws.Cells(i, 2 + k * PAS_MUR).Value)) Then
-                        If soub And (rS > 0 Or rPo > 0) Then EcrireR1C1 ws.Cells(i, 9 + k * PAS_MUR), "=IF(OR(RC[-7]="""",NOT(" & ExprPorteur(rS, rPo, True, -7) & ")),"""",(100-R1C)/100*RC[-5]*RC[-3])"
-                        If porteur Then
+                    t = TypeLigne(ws, i)
+                    If t = "" Then GoTo Suivante
+                    mur = EstMur(CStr(ws.Cells(i, 2 + k * PAS_MUR).Value))
+                    revPl = (InStr("," & REVETEMENTS & ",", "," & t & ",") > 0 Or Left(t, 8) = "Plancher")
+                    neutre = (Not kN And (Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or t = "Semelle isolée") And CStr(ws.Range("M1").Value) = "Mixte") Or (kN And t = "Semelle filante")
+                    fI = ""
+                    If mur Then
+                        fI = "IF(RC[-7]="""","""",(100-R1C)/100*RC[-5]*RC[-3])"
+                    ElseIf ws.Cells(i, 9 + k * PAS_MUR).HasFormula Then
+                        fI = FormuleSansPoteau(ws.Cells(i, 9 + k * PAS_MUR).FormulaR1C1)
+                    End If
+                    If fI <> "" Then
+                        If kN Or neutre Then
+                            EcrireR1C1 ws.Cells(i, 9 + k * PAS_MUR), "=IF(AND(R1C13<>""Semelle filante"",TRUE),""""," & fI & ")"
+                        Else
+                            EcrireR1C1 ws.Cells(i, 9 + k * PAS_MUR), "=" & fI
+                        End If
+                    End If
+                    If Not kN Or neutre Then
+                        fJ = """"""
+                    ElseIf Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or t = "Semelle isolée" Then
+                        fJ = "IF(RC[-8]="""","""",N(RC[-7])*N(RC[-5])*N(RC[-4])*N(RC[-3])*IF(RC[-2]="""",1,N(RC[-2])))"
+                    ElseIf fI <> "" Then
+                        fJ = "IF(RC[-8]="""","""",N(" & DecalerR1C1(fI, -1) & ")*" & IIf(mur, "N(RC[-3])", longueur) & ")"
+                    Else
+                        fJ = """"""
+                    End If
+                    EcrireR1C1 ws.Cells(i, 10 + k * PAS_MUR), "=" & fJ
+                    If neutre Then
+                        ws.Range(ws.Cells(i, 5 + k * PAS_MUR), ws.Cells(i, 8 + k * PAS_MUR)).Interior.Pattern = xlNone
+                    ElseIf mur Then
+                        If kN Then
                             ws.Cells(i, 7 + k * PAS_MUR).Interior.Color = COUL_SAISIE
                         Else
                             ws.Cells(i, 7 + k * PAS_MUR).Interior.Pattern = xlNone
                         End If
+                    ElseIf Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or t = "Semelle isolée" Then
+                        ws.Range(ws.Cells(i, 5 + k * PAS_MUR), ws.Cells(i, 8 + k * PAS_MUR)).Interior.Color = COUL_SAISIE
                     End If
+Suivante:
                 Next i
             Next k
-            For k = 0 To nb - 1
-                ws.Range(ws.Cells(r0 + 1, 9 + k * PAS_MUR), ws.Cells(r, 9 + k * PAS_MUR)).FormatConditions.Delete
-            Next k
-            For i = r0 + 1 To r - 1
-                t = TypeLigne(ws, i)
-                revPl = (InStr("," & REVETEMENTS & ",", "," & t & ",") > 0 Or Left(t, 8) = "Plancher")
-                For k = 0 To nb - 1
-                    fJ = ""
-                    If Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or t = "Semelle isolée" Then
-                        fJ = "IF(OR(RC[-8]="""",RC[-8]=""Non""),""""," & "N(RC[-7])*N(RC[-5])*N(RC[-4])*N(RC[-3])*IF(RC[-2]="""",1,N(RC[-2])))"
-                    ElseIf t <> "" Then
-                        If rA > 0 Or rPo > 0 Then
-                            fJ = "IF(RC[-8]="""","""",IF(OR(R2C[7]=""Semelle " & "isolée"",AND(R2C[7]=""Mixte""," & ExprPorteur(rA, rPo, True) & "))," & "N(RC[-1])*" & IIf(EstMur(t), "N(RC[-3])", IIf(revPl, IIf(rP > 0, "N(R" & rP & "C[-3])", "0"), ExprLongueur(rP, rM, True))) & ",""""))"
-                        Else
-                            fJ = "IF(RC[-8]="""","""",IF(R2C[7]=""Semelle isolée"",0,""""))"
-                        End If
-                    Else
-                        fJ = ""
-                    End If
-                    If fJ <> "" And soub And rPo > 0 Then fJ = "IF(NOT(" & ExprPorteur(0, rPo, True) & "),""""," & fJ & ")"
-                    If toit And fJ <> "" And Left(t, 6) <> "Poutre" Then fJ = "IF(RC[-8]="""","""",IF(R1C13=""Semelle filante"","""",N(RC[-1])*" & IIf(rP > 0, "N(R" & rP & "C[-3])", "0") & "))"
-                    fI = ""
-                    If ws.Cells(i, 9 + k * PAS_MUR).HasFormula Then fI = FormuleSansPoteau(ws.Cells(i, 9 + k * PAS_MUR).FormulaR1C1)
-                    If toit And fI <> "" And Left(t, 6) <> "Poutre" Then
-                        EcrireR1C1 ws.Cells(i, 9 + k * PAS_MUR), "=IF(AND(R1C13<>""Semelle filante"",TRUE),""""," & fI & ")"
-                        If fJ <> "" Then fJ = Replace(fJ, "N(RC[-1])", "N(" & DecalerR1C1(fI, -1) & ")")
-                    ElseIf rPo > 0 And fI <> "" Then
-                        EcrireR1C1 ws.Cells(i, 9 + k * PAS_MUR), "=IF(AND(R1C13<>""Semelle filante"",R" & rPo & "C[-7]<>""Non"",R" & rPo & "C[-7]<>""""),""""," & fI & ")"
-                        If fJ <> "" Then fJ = Replace(fJ, "N(RC[-1])", "N(" & DecalerR1C1(fI, -1) & ")")
-                    ElseIf fI <> "" Then
-                        EcrireR1C1 ws.Cells(i, 9 + k * PAS_MUR), "=" & fI
-                    End If
-                    If fJ <> "" Then EcrireR1C1 ws.Cells(i, 10 + k * PAS_MUR), "=" & fJ
-                Next k
-            Next i
             r0 = 0
         End If
     Next r

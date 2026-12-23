@@ -14,7 +14,6 @@ Option Explicit
 ' Appelé automatiquement quand G1 change (voir CodeFeuille.txt), ou à la main.
 ' À lancer après RemplirChargePermanente et RemplirChargeExploitation.
 
-Private Const COUL_SAISIE_DM As Long = 8964355   ' vert émeraude (saisie)
 Public Const PAS_MUR As Long = 17          ' 16 colonnes (B à Q) + 1 colonne vide
 
 Public Sub DupliquerMurs(Optional ws As Worksheet)
@@ -32,7 +31,7 @@ Public Sub DupliquerMurs(Optional ws As Worksheet)
     nbAvant = 1
     Do
         t = CStr(ws.Cells(2, 2 + nbAvant * PAS_MUR).Value)
-        If Left(t, 4) <> "Mur " And Left(t, 4) <> "Pot " And t <> "Mur" And t <> "Poteau" Then Exit Do
+        If Left(t, 4) <> "Mur " And Left(t, 4) <> "Pot " Then Exit Do
         nbAvant = nbAvant + 1
     Loop While nbAvant < 200
 
@@ -101,67 +100,42 @@ Public Function NbTableaux(ws As Worksheet) As Long
 End Function
 
 ' Type de fondation d'un tableau (dc : décalage de colonnes du tableau) : celui de M1 ;
-' en fondation mixte, tableau « Poteau » (liste de la ligne 2) : « Semelle isolée »
-' (charges en kN)
+' fondation mixte : murs (les G1 premiers tableaux) « Semelle filante » (kN/ml), poteaux
+' (tableaux suivants) « Semelle isolée » (kN)
 Public Function TypeTableau(ws As Worksheet, dc As Long) As String
     TypeTableau = CStr(ws.Range("M1").Value)
-    If TypeTableau = "Mixte" And CStr(ws.Cells(2, 2 + dc).Value) = "Poteau" Then TypeTableau = "Semelle isolée"
+    If TypeTableau = "Mixte" Then
+        TypeTableau = IIf(dc \ PAS_MUR < Val(ws.Range("G1").Value), "Semelle filante", "Semelle isolée")
+    End If
 End Function
 
-' Titres des tableaux (ligne 2) : semelle filante « Mur k », semelle isolée « Pot k » ;
-' fondation mixte : liste Mur / Poteau (colonne B du tableau) et numéro dans l'ordre
-' (colonne C) : Mur 01, Mur 02, Poteau 01... ; tableaux sans type : murs d'abord (nombre
-' G1), puis poteaux. Type effectif du tableau en Q2 (masqué), lu par les formules.
+' Titres des tableaux (ligne 2) : Mur 01, Mur 02... (semelle filante), Pot 01... (semelle
+' isolée) ; fondation mixte : murs (nombre G1) puis poteaux (nombre P1). Type de chaque
+' tableau en Q2 (masqué), lu par les formules.
 Public Sub NumeroterTableaux(ws As Worksheet, Optional n As Long = 0)
-    Dim k As Long, t As String, nM As Long, cM As Long, cP As Long, mixte As Boolean, ev As Boolean
+    Dim k As Long, nM As Long, typeF As String, ev As Boolean, typeT As String
     ev = Application.EnableEvents
     Application.EnableEvents = False
     If n = 0 Then n = NbTableaux(ws)
-    mixte = (CStr(ws.Range("M1").Value) = "Mixte")
+    typeF = CStr(ws.Range("M1").Value)
     nM = Val(ws.Range("G1").Value)
-    If mixte Then                            ' murs déjà choisis
-        For k = 0 To n - 1
-            If CStr(ws.Cells(2, 2 + k * PAS_MUR).Value) = "Mur" Then cM = cM + 1
-        Next k
-    End If
     For k = 0 To n - 1
+        typeT = TypeTableau(ws, k * PAS_MUR)
         With ws.Cells(2, 2 + k * PAS_MUR)
-            If mixte Then
-                t = CStr(.Value)
-                If t <> "Mur" And t <> "Poteau" Then
-                    t = IIf(cM < nM, "Mur", "Poteau")
-                    If t = "Mur" Then cM = cM + 1
-                End If
-                .Validation.Delete
-                .Validation.Add xlValidateList, xlValidAlertStop, xlBetween, "Mur,Poteau"
-                .Value = t
-                .Interior.Color = COUL_SAISIE_DM
+            .Validation.Delete
+            .Interior.Pattern = xlNone
+            If typeF = "Mixte" Then
+                .Value = IIf(k < nM, "Mur " & Format(k + 1, "00"), "Pot " & Format(k - nM + 1, "00"))
             Else
-                .Validation.Delete
-                .Interior.Pattern = xlNone
-                .Value = IIf(CStr(ws.Range("M1").Value) = "Semelle isolée", "Pot ", "Mur ") & k + 1
-                ws.Cells(2, 3 + k * PAS_MUR).ClearContents
+                .Value = IIf(typeF = "Semelle isolée", "Pot ", "Mur ") & Format(k + 1, "00")
             End If
             .Font.Bold = True
         End With
-        ' type effectif du tableau (formules : charges en kN pour un tableau « Poteau »)
-        With ws.Cells(2, 17 + k * PAS_MUR)
-            .Formula = "=IF($M$1=""Mixte"",IF(" & ws.Cells(2, 2 + k * PAS_MUR).Address(False, False) & _
-                "=""Poteau"",""Semelle isolée"",""Mixte""),$M$1)"
+        ws.Cells(2, 3 + k * PAS_MUR).ClearContents
+        With ws.Cells(2, 17 + k * PAS_MUR)      ' type du tableau
+            .Formula = "=IF($M$1=""Mixte"",""" & typeT & """,$M$1)"
             .NumberFormat = ";;;"
         End With
     Next k
-    ' numéros dans l'ordre logique, par type
-    If mixte Then
-        cM = 0: cP = 0
-        For k = 0 To n - 1
-            If CStr(ws.Cells(2, 2 + k * PAS_MUR).Value) = "Mur" Then
-                cM = cM + 1: ws.Cells(2, 3 + k * PAS_MUR).Value = "'" & Format(cM, "00")
-            Else
-                cP = cP + 1: ws.Cells(2, 3 + k * PAS_MUR).Value = "'" & Format(cP, "00")
-            End If
-            ws.Cells(2, 3 + k * PAS_MUR).Font.Bold = True
-        Next k
-    End If
     Application.EnableEvents = ev
 End Sub

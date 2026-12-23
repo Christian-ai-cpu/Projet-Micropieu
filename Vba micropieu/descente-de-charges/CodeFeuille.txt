@@ -16,17 +16,8 @@ Private Sub Worksheet_Change(ByVal Target As Range)
 
     If Not Intersect(Target, Me.Range("C1")) Is Nothing Then AfficherEtages Me
     If Not Intersect(Target, Me.Range("G1")) Is Nothing Then DupliquerMurs Me
-    ' Fondation mixte : nombre de poteaux (P1), choix Mur / Poteau des tableaux (ligne 2)
+    ' Fondation mixte : nombre de poteaux (P1)
     If Not Intersect(Target, Me.Range("P1")) Is Nothing Then DupliquerMurs Me
-    If Target.Row = 2 And Target.CountLarge = 1 Then
-        If CStr(Me.Range("M1").Value) = "Mixte" And (Target.Value = "Mur" Or Target.Value = "Poteau") Then
-            Application.EnableEvents = False
-            NumeroterTableaux Me
-            AfficherEtages Me
-            Application.EnableEvents = True
-            Exit Sub
-        End If
-    End If
     If Not Intersect(Target, Me.Range(CELLULE_NB_MICROPIEUX)) Is Nothing Then ConstruireMatrice Me
     ' Type de fondation (M1) : titres Mur / Pot, matrice des micropieux et affichage
     If Not Intersect(Target, Me.Range("M1")) Is Nothing Then DupliquerMurs Me
