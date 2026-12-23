@@ -425,21 +425,19 @@ Public Sub CreerVerificationStructurelle()
         .Font.Size = 14
         .Font.Color = COUL_TITRE
     End With
-    ' Butée sur la semelle seulement : de son dessus (arase, « Données du projet » :
-    ' profondeur = niveau du TN - cote de l'arase, 0 si une cote manque) à sa base
-    ' (dessus + hauteur h de la semelle du soubassement de la descente de charges)
+    ' Butée sur la semelle seulement : de son dessus (profondeur = hauteur h du mur du
+    ' soubassement de la descente de charges) à sa base (dessus + hauteur h de la semelle)
     tf = DONNEES & "$D$" & LIGNE_TN
     ws.Range("E" & rA + 1 & ":E" & rA + 3).Value = Application.Transpose(Array("m", "m", "m"))
-    ws.Range("B" & rA + 1 & ":C" & rA + 1).Value = Array("Profondeur du dessus de la semelle (arase) / TN", "zs")
-    ws.Range("D" & rA + 1).Formula = "=IF(AND(ISNUMBER(" & tf & "),ISNUMBER(" & DONNEES & "$D$" & _
-        LIGNE_DONNEES_FONDATION + 1 & ")),MAX(" & tf & "-" & DONNEES & "$D$" & LIGNE_DONNEES_FONDATION + 1 & ",0),0)"
+    ws.Range("B" & rA + 1 & ":C" & rA + 1).Value = Array("Profondeur du dessus de la semelle / TN (hauteur du mur du soubassement)", "zs")
+    ws.Range("D" & rA + 1).Formula = "=" & IIf(rS > 0, "N(" & dn & "$F$" & rS & ")", "0")
     ws.Range("B" & rA + 2 & ":C" & rA + 2).Value = Array("Hauteur h de la semelle (soubassement)", "hs")
     ws.Range("D" & rA + 2).Formula = "=" & IIf(rSem > 0, "N(" & dn & "$F$" & rSem & ")", _
         IIf(rSem2 > 0, "N(" & dn & "$F$" & rSem2 & ")", "0"))
     ws.Range("B" & rA + 3 & ":C" & rA + 3).Value = Array("Profondeur de la base de la semelle / TN", "zb = zs + hs")
     ws.Range("D" & rA + 3).Formula = "=D" & rA + 1 & "+D" & rA + 2
-    Commentaire ws.Range("C" & rA + 1), "« Données du projet » : niveau du terrain naturel - cote de l'arase " & _
-        "supérieure de la fondation (0 si l'une des deux cotes n'est pas saisie)"
+    Commentaire ws.Range("C" & rA + 1), "Descente de charges, soubassement : hauteur h (colonne F) du mur " & _
+        "(agglos pleins, à défaut 1er mur du soubassement) ; la semelle est sous ce mur"
     Commentaire ws.Range("C" & rA + 2), "Descente de charges, soubassement : hauteur h (colonne F) de la semelle " & _
         "(semelle BA ou filante)"
     Commentaire ws.Range("C" & rA + 3), "La butée des terres n'est comptée que sur la hauteur de la semelle, " & _
@@ -497,7 +495,9 @@ Public Sub CreerVerificationStructurelle()
         ws.Range("K" & r).Formula = "=" & sv & "+F" & r & "*(D" & r & "-" & zh & ")"
         ws.Range("L" & r).Formula = "=I" & r & "*J" & r & "+2*G" & r & "*SQRT(I" & r & ")"
         ws.Range("M" & r).Formula = "=I" & r & "*K" & r & "+2*G" & r & "*SQRT(I" & r & ")"
-        ws.Range("N" & r).Formula = "=IF(E" & r & ">0,(L" & r & "+M" & r & ")/2*E" & r & ",0)"
+        ' terrain neutralisé (« Oui » ou catégorie « Neutralisé ») : butée non comptée
+        ws.Range("N" & r).Formula = "=IF(OR(" & DONNEES & "$O$" & k & "=""Oui""," & DONNEES & "$D$" & k & _
+            "=""Neutralisé""),0,IF(E" & r & ">0,(L" & r & "+M" & r & ")/2*E" & r & ",0))"
         ws.Range("O" & r).Formula = "=IF(AND(E" & r & ">0,L" & r & "+M" & r & ">0),C" & r & "+E" & r & "*(L" & r & _
             "+2*M" & r & ")/(3*(L" & r & "+M" & r & ")),0)"
     Next i
