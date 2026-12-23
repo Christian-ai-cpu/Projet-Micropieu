@@ -94,7 +94,6 @@ Public Sub RemplirChargePermanente()
         With ActiveSheet
             .Range("B" & r).Validation.Delete
             .Range("B" & r).Value = "Sous-total " & nomBloc
-            If rSem > 0 Then rPout = rSem
             If rPout > 0 Or rPot > 0 Then
                 .Range("I" & r).Formula = "=IF(AND($M$1=""Mixte""," & ExprPorteur(rPout, rPot, False) & "),0,SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1)))"
             Else
@@ -467,6 +466,7 @@ End Sub
 Public Sub FormulesSemelleIsolee(ws As Worksheet)
     Dim r As Long, r0 As Long, rFin As Long, rP As Long, i As Long, k As Long, nb As Long
     Dim t As String, titre As Boolean, rPo As Long, porteur As Boolean, typeF As String, rM As Long, rA As Long
+    Dim soub As Boolean, rS As Long, fJ As String
     rFin = LigneMatrice(ws) - 1
     typeF = CStr(ws.Range("M1").Value)
     nb = Val(ws.Range("G1").Value)
@@ -485,10 +485,12 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
             For i = r0 + 1 To r - 1
                 If Left(TypeLigne(ws, i), 6) = "Poteau" Then rPo = i: Exit For
             Next i
-            rA = rP
-            If CStr(ws.Range("B" & r0).Value) = "Soubassement" Then
+            soub = (CStr(ws.Range("B" & r0).Value) = "Soubassement")
+            rA = rP: rS = 0
+            If soub Then
+                rA = 0
                 For i = r0 + 1 To r - 1
-                    If Left(TypeLigne(ws, i), 7) = "Semelle" Then rA = i: Exit For
+                    If Left(TypeLigne(ws, i), 7) = "Semelle" Then rS = i: Exit For
                 Next i
             End If
             rM = 0
@@ -502,7 +504,7 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
                 If typeF = "Semelle filante" Then porteur = False
                 For i = r0 + 1 To r - 1
                     If EstMur(CStr(ws.Cells(i, 2 + k * PAS_MUR).Value)) Then
-                        If CStr(ws.Range("B" & r0).Value) = "Soubassement" And (rA > 0 Or rPo > 0) Then ws.Cells(i, 9 + k * PAS_MUR).FormulaR1C1 = "=IF(OR(RC[-7]="""",NOT(" & ExprPorteur(rA, rPo, True, -7) & ")),"""",(100-R1C)/100*RC[-5]*RC[-3])"
+                        If soub And (rS > 0 Or rPo > 0) Then ws.Cells(i, 9 + k * PAS_MUR).FormulaR1C1 = "=IF(OR(RC[-7]="""",NOT(" & ExprPorteur(rS, rPo, True, -7) & ")),"""",(100-R1C)/100*RC[-5]*RC[-3])"
                         If porteur Then
                             ws.Cells(i, 7 + k * PAS_MUR).Interior.Color = COUL_SAISIE
                         Else
@@ -514,15 +516,20 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
             For i = r0 + 1 To r - 1
                 t = TypeLigne(ws, i)
                 For k = 0 To nb - 1
+                    fJ = ""
                     If Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or t = "Semelle isolée" Then
-                        ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(OR(RC[-8]="""",RC[-8]=""Non""),""""," & "N(RC[-7])*N(RC[-5])*N(RC[-4])*N(RC[-3])*IF(RC[-2]="""",1,N(RC[-2])))"
+                        fJ = "IF(OR(RC[-8]="""",RC[-8]=""Non""),""""," & "N(RC[-7])*N(RC[-5])*N(RC[-4])*N(RC[-3])*IF(RC[-2]="""",1,N(RC[-2])))"
                     ElseIf t <> "" Then
                         If rA > 0 Or rPo > 0 Then
-                            ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(OR(R1C13=""Semelle " & "isolée"",AND(R1C13=""Mixte""," & ExprPorteur(rA, rPo, True) & "))," & "N(RC[-1])*" & IIf(EstMur(t), "IF(N(RC[-3])>0,N(RC[-3])," & ExprLongueur(rP, rM, True) & ")", ExprLongueur(rP, rM, True)) & ",""""))"
+                            fJ = "IF(RC[-8]="""","""",IF(OR(R1C13=""Semelle " & "isolée"",AND(R1C13=""Mixte""," & ExprPorteur(rA, rPo, True) & "))," & "N(RC[-1])*" & IIf(EstMur(t), "IF(N(RC[-3])>0,N(RC[-3])," & ExprLongueur(rP, rM, True) & ")", ExprLongueur(rP, rM, True)) & ",""""))"
                         Else
-                            ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(R1C13=""Semelle " & "isolée"",0,""""))"
+                            fJ = "IF(RC[-8]="""","""",IF(R1C13=""Semelle isolée"",0,""""))"
                         End If
+                    Else
+                        fJ = ""
                     End If
+                    If fJ <> "" And soub And rPo > 0 Then fJ = "IF(NOT(" & ExprPorteur(0, rPo, True) & "),""""," & fJ & ")"
+                    If fJ <> "" Then ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=" & fJ
                 Next k
             Next i
             r0 = 0

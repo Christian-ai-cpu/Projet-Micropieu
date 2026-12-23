@@ -357,7 +357,10 @@ Private Sub Construire(activer As Boolean)
         """""," & DONNEES & "D" & LIGNE_PIEU + 7 & ")", ""
     Ligne ws, 82, "Espacement minimal entre micropieux d", "=IF(" & DONNEES & "D" & LIGNE_PIEU + 4 & "=""""," & _
         """""," & DONNEES & "D" & LIGNE_PIEU + 4 & ")", "m"
-    Ligne ws, 83, "d / B", "=IF(OR(N(D82)=0,N($D$19)=0),"""",D82/$D$19)", ""
+    ' d / B avec B = B0 de « Données du projet » (et non D19, diamètre final retenu qui
+    ' dépend de la portance, donc de Ce : référence circulaire)
+    Ligne ws, 83, "d / B (B = B0)", "=IF(OR(N(D82)=0,N(" & DONNEES & "$D$" & LIGNE_DIAMETRES & ")=0),""""," & _
+        "D82/" & DONNEES & "$D$" & LIGNE_DIAMETRES & ")", ""
     Ligne ws, 84, "Cd = 1 - (1 + d/B) / 4  (1 <= d/B <= 3)", _
         "=IF(D83="""","""",IF(D83>=3,0,IF(D83>=1,1-(1+D83)/4,""-"")))", ""
     Ligne ws, 85, "Ce = 1 si d >= 3B, sinon 1 - Cd (2 - (1/m + 1/n))", _

@@ -210,7 +210,6 @@ Public Sub RemplirChargePermanente()
             ' bloc, voir InsererElement, sont comptées)
             ' fondation mixte, poutre ou poteau présent sur ce mur : niveau compté en kN seulement
             ' (G (kN) colonne J), sous-total en kN/ml à 0
-            If rSem > 0 Then rPout = rSem    ' soubassement : la semelle tient le rôle de la poutre
             If rPout > 0 Or rPot > 0 Then
                 .Range("I" & r).Formula = "=IF(AND($M$1=""Mixte""," & ExprPorteur(rPout, rPot, False) & _
                     "),0,SUBTOTAL(109,I" & debut & ":INDEX(I:I,ROW()-1)))"
@@ -742,6 +741,7 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
     ' en semelle filante (R1C13 : type de fondation en M1, absolu pour les copies)
     Dim r As Long, r0 As Long, rFin As Long, rP As Long, i As Long, k As Long, nb As Long
     Dim t As String, titre As Boolean, rPo As Long, porteur As Boolean, typeF As String, rM As Long, rA As Long
+    Dim soub As Boolean, rS As Long, fJ As String
     rFin = LigneMatrice(ws) - 1
     typeF = CStr(ws.Range("M1").Value)
     nb = Val(ws.Range("G1").Value)
@@ -762,11 +762,15 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
             For i = r0 + 1 To r - 1
                 If Left(TypeLigne(ws, i), 6) = "Poteau" Then rPo = i: Exit For
             Next i
-            ' ligne porteuse avec le poteau : la poutre, au soubassement la semelle filante / BA
-            rA = rP
-            If CStr(ws.Range("B" & r0).Value) = "Soubassement" Then
+            ' ligne porteuse avec le poteau : la poutre ; au soubassement, le poteau seul
+            ' (poteau « Non » : aucune charge en kN au soubassement, semelle comprise) ;
+            ' rS : 1re semelle du soubassement
+            soub = (CStr(ws.Range("B" & r0).Value) = "Soubassement")
+            rA = rP: rS = 0
+            If soub Then
+                rA = 0
                 For i = r0 + 1 To r - 1
-                    If Left(TypeLigne(ws, i), 7) = "Semelle" Then rA = i: Exit For
+                    If Left(TypeLigne(ws, i), 7) = "Semelle" Then rS = i: Exit For
                 Next i
             End If
             rM = 0                           ' 1er mur du bloc
@@ -785,9 +789,9 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
                     If EstMur(CStr(ws.Cells(i, 2 + k * PAS_MUR).Value)) Then
                         ' soubassement : poteau et semelle à « Non » sur ce mur -> G (kN/ml) des
                         ' murs vide
-                        If CStr(ws.Range("B" & r0).Value) = "Soubassement" And (rA > 0 Or rPo > 0) Then _
+                        If soub And (rS > 0 Or rPo > 0) Then _
                             ws.Cells(i, 9 + k * PAS_MUR).FormulaR1C1 = "=IF(OR(RC[-7]="""",NOT(" & _
-                            ExprPorteur(rA, rPo, True, -7) & ")),"""",(100-R1C)/100*RC[-5]*RC[-3])"
+                            ExprPorteur(rS, rPo, True, -7) & ")),"""",(100-R1C)/100*RC[-5]*RC[-3])"
                         If porteur Then
                             ws.Cells(i, 7 + k * PAS_MUR).Interior.Color = COUL_SAISIE
                         Else
@@ -799,10 +803,11 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
             For i = r0 + 1 To r - 1
                 t = TypeLigne(ws, i)
                 For k = 0 To nb - 1
+                    fJ = ""
                     If Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or t = "Semelle isolée" Then
                         ' poutres, poteaux et semelles isolées : G (kN) = gamma x b x h x l x n,
                         ' quel que soit le type de fondation (vide pour « Non »)
-                        ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(OR(RC[-8]="""",RC[-8]=""Non""),""""," & _
+                        fJ = "IF(OR(RC[-8]="""",RC[-8]=""Non""),""""," & _
                             "N(RC[-7])*N(RC[-5])*N(RC[-4])*N(RC[-3])*IF(RC[-2]="""",1,N(RC[-2])))"
                     ElseIf t <> "" Then
                         ' autres éléments : G (kN) = G (kN/ml) x l de la 1re poutre du niveau, en
@@ -810,15 +815,20 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
                         If rA > 0 Or rPo > 0 Then
                             ' semelle isolée, ou mixte avec poutre ou poteau sur ce mur : G (kN/ml) x
                             ' linéaire (murs : leur propre l, à défaut celui de la poutre ou du 1er mur)
-                            ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(OR(R1C13=""Semelle " & _
+                            fJ = "IF(RC[-8]="""","""",IF(OR(R1C13=""Semelle " & _
                                 "isolée"",AND(R1C13=""Mixte""," & ExprPorteur(rA, rPo, True) & "))," & _
                                 "N(RC[-1])*" & IIf(EstMur(t), "IF(N(RC[-3])>0,N(RC[-3])," & ExprLongueur(rP, rM, True) & ")", _
                                 ExprLongueur(rP, rM, True)) & ",""""))"
                         Else
-                            ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=IF(RC[-8]="""","""",IF(R1C13=""Semelle " & _
-                                "isolée"",0,""""))"
+                            fJ = "IF(RC[-8]="""","""",IF(R1C13=""Semelle isolée"",0,""""))"
                         End If
+                    Else
+                        fJ = ""
                     End If
+                    ' soubassement, poteau « Non » sur ce mur : aucune charge en kN (poteau,
+                    ' semelles, murs)
+                    If fJ <> "" And soub And rPo > 0 Then fJ = "IF(NOT(" & ExprPorteur(0, rPo, True) & "),""""," & fJ & ")"
+                    If fJ <> "" Then ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=" & fJ
                 Next k
             Next i
             r0 = 0

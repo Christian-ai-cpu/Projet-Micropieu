@@ -203,7 +203,7 @@ Private Sub Construire(activer As Boolean)
     Ligne ws, 80, "Nombre de lignes de pieux m", "=IF(" & DONNEES & "D" & LIGNE_PIEU + 6 & "=""""," & """""," & DONNEES & "D" & LIGNE_PIEU + 6 & ")", ""
     Ligne ws, 81, "Nombre de pieux par ligne n", "=IF(" & DONNEES & "D" & LIGNE_PIEU + 7 & "=""""," & """""," & DONNEES & "D" & LIGNE_PIEU + 7 & ")", ""
     Ligne ws, 82, "Espacement minimal entre micropieux d", "=IF(" & DONNEES & "D" & LIGNE_PIEU + 4 & "=""""," & """""," & DONNEES & "D" & LIGNE_PIEU + 4 & ")", "m"
-    Ligne ws, 83, "d / B", "=IF(OR(N(D82)=0,N($D$19)=0),"""",D82/$D$19)", ""
+    Ligne ws, 83, "d / B (B = B0)", "=IF(OR(N(D82)=0,N(" & DONNEES & "$D$" & LIGNE_DIAMETRES & ")=0),""""," & "D82/" & DONNEES & "$D$" & LIGNE_DIAMETRES & ")", ""
     Ligne ws, 84, "Cd = 1 - (1 + d/B) / 4  (1 <= d/B <= 3)", "=IF(D83="""","""",IF(D83>=3,0,IF(D83>=1,1-(1+D83)/4,""-"")))", ""
     Ligne ws, 85, "Ce = 1 si d >= 3B, sinon 1 - Cd (2 - (1/m + 1/n))", "=IF(D79<>""Oui"",1,IF(D83="""","""",IF(D83>=3,1,IF(D83<1,""-""," & "IF(OR(N(D80)=0,N(D81)=0),"""",1-D84*(2-(1/D80+1/D81)))))))", ""
     ws.Range("D80:D81").NumberFormat = "0"
