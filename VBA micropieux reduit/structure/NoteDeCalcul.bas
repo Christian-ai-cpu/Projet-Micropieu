@@ -294,11 +294,7 @@ Public Sub CreerNoteDeCalcul()
         For k2 = wsNote.Shapes.Count To 1 Step -1
             If wsNote.Shapes(k2).Name = "LogoTableau" Then wsNote.Shapes(k2).Delete
         Next k2
-        Set shSrc = Nothing
-        For kk = 1 To ActiveWorkbook.Worksheets.Count
-            Set shSrc = ActiveWorkbook.Worksheets(kk).Shapes("LogoGeoskills")
-            If Not shSrc Is Nothing Then Exit For
-        Next kk
+        Set shSrc = LogoExistant(wsNote)
         Set shL = Nothing
         txt = ""
         Err.Clear
@@ -386,3 +382,20 @@ Private Sub SousTitre(ws As Worksheet, r As Long, texte As String)
         .Font.Color = COUL_SOUS_TITRE
     End With
 End Sub
+Private Function LogoExistant(sauf As Worksheet) As Shape
+    Dim w As Worksheet, sh As Shape, passe As Long
+    On Error Resume Next
+    For passe = 1 To 3
+        For Each w In ActiveWorkbook.Worksheets
+            If Not w Is sauf And (passe <> 2 Or w.Name = "Données du projet") Then
+                For Each sh In w.Shapes
+                    If passe = 1 Then
+                        If sh.Name = "LogoGeoskills" Then Set LogoExistant = sh: Exit Function
+                    ElseIf sh.Type = msoPicture Or sh.Type = msoLinkedPicture Then
+                        Set LogoExistant = sh: Exit Function
+                    End If
+                Next sh
+            End If
+        Next w
+    Next passe
+End Function
