@@ -250,6 +250,9 @@ Public Sub CreerVerificationStructurelle()
         Next i
     End If
     ci = r0 + 2 + iMax                        ' ligne du micropieu dans « Calcul Portance »
+    On Error Resume Next                     ' micropieu étudié mémorisé (recréation s'il change)
+    ActiveWorkbook.Names.Add Name:="VS_MicropieuMax", RefersTo:="=" & iMax, Visible:=False
+    On Error GoTo Erreur
 
     ' --- Tableau vertical : longueur de transfert l0, inclinaison, poussée des terres ---
     ' Intitulé en B:C, valeur en D, unité en E. Diamètre du pieu foré B = Phi retenu ou
@@ -1027,6 +1030,20 @@ Public Sub VerifierNombreMicropieux(ws As Worksheet)
             Exit Sub
         End If
     End If
+    ' Micropieu le plus sollicité (le plus long) changé depuis la création : recréée
+    k = MicropieuPlusLong()
+    If k > 0 Then
+        On Error Resume Next
+        v = Empty
+        v = ws.Evaluate("VS_MicropieuMax")
+        On Error GoTo 0
+        If IsError(v) Or IsEmpty(v) Then v = 0
+        If CLng(N0(v)) <> k Then
+            CreerVerificationStructurelle
+            Exit Sub
+        End If
+    End If
+    k = 0
     For Each f In ActiveWorkbook.Worksheets
         If TrouverLigneMatrice(f) > 0 Then
             k = CLng(N0(f.Range("K1").Value))
@@ -1161,3 +1178,28 @@ Public Sub MarquerVerificationARecreer()
     On Error Resume Next
     ActiveWorkbook.Names.Add Name:="VS_ARecreer", RefersTo:="=TRUE", Visible:=False
 End Sub
+
+' Rang du micropieu le plus long (plus grande profondeur réelle de la vérification de la
+' profondeur de « Calcul Portance ») : celui étudié par cette feuille ; 0 si introuvable
+Public Function MicropieuPlusLong() As Long
+    Dim wc As Worksheet, r0 As Variant, m As Long, i As Long, cDr As Long, iMax As Long
+    On Error Resume Next
+    Set wc = ActiveWorkbook.Worksheets("Calcul Portance")
+    If wc Is Nothing Then Exit Function
+    r0 = Application.Match("N° MICROPIEU", wc.Range("A1:A5000"), 0)
+    If IsError(r0) Or IsEmpty(r0) Then Exit Function
+    On Error GoTo 0
+    Do While Left(CStr(wc.Range("A" & r0 + 3 + m).Value), 2) = "MP"
+        m = m + 1
+    Loop
+    For i = 1 To 80
+        If CStr(wc.Cells(r0, i).Value) = "PROFONDEUR RÉELLE (m)" Then cDr = i
+        If cDr = 0 And CStr(wc.Cells(r0, i).Value) = "PROFONDEUR RETENUE (m)" Then cDr = i
+    Next i
+    If m = 0 Or cDr = 0 Then Exit Function
+    iMax = 1
+    For i = 2 To m
+        If N0(wc.Cells(r0 + 2 + i, cDr).Value) > N0(wc.Cells(r0 + 2 + iMax, cDr).Value) Then iMax = i
+    Next i
+    MicropieuPlusLong = iMax
+End Function
