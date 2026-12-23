@@ -25,4 +25,6 @@ Private Sub Worksheet_Change(ByVal Target As Range)
     Next c
 Fin:
     Application.EnableEvents = True
+    On Error Resume Next
+    Application.Run "VerifierMicropieuMax"
 End Sub

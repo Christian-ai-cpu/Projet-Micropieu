@@ -1203,3 +1203,30 @@ Public Function MicropieuPlusLong() As Long
     Next i
     MicropieuPlusLong = iMax
 End Function
+
+' Après une modification de la descente de charges (code de sa feuille) : si le micropieu
+' le plus long (étudié par « Vérification structurelle ») a changé, la feuille est
+' recréée pour le nouveau micropieu, sans quitter la feuille en cours
+Public Sub VerifierMicropieuMax()
+    Dim ws As Worksheet, act As Object, k As Long, v As Variant, ev As Boolean
+    If mEnCours Then Exit Sub
+    On Error Resume Next
+    Set ws = ActiveWorkbook.Worksheets(NOM_FEUILLE)
+    On Error GoTo 0
+    If ws Is Nothing Then Exit Sub
+    k = MicropieuPlusLong()
+    If k = 0 Then Exit Sub
+    On Error Resume Next
+    v = ws.Evaluate("VS_MicropieuMax")
+    On Error GoTo 0
+    If IsError(v) Or IsEmpty(v) Then v = 0
+    If CLng(N0(v)) = k Then Exit Sub
+    Set act = ActiveSheet
+    ev = Application.EnableEvents
+    Application.ScreenUpdating = False
+    CreerVerificationStructurelle
+    Application.EnableEvents = False
+    act.Activate
+    Application.EnableEvents = ev
+    Application.ScreenUpdating = True
+End Sub

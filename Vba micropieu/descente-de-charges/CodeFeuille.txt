@@ -42,4 +42,7 @@ Private Sub Worksheet_Change(ByVal Target As Range)
     Next c
 Fin:
     Application.EnableEvents = True       ' toujours réactiver, même après une erreur
+    ' « Vérification structurelle » recréée si le micropieu le plus long a changé
+    On Error Resume Next
+    Application.Run "VerifierMicropieuMax"
 End Sub
