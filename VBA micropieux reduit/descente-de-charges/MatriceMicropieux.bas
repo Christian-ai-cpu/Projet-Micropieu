@@ -14,7 +14,7 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
     Dim nappe As Boolean, f As Worksheet, xf As Long, xt As Long, talus() As Variant, cT As Long
     Dim pot() As Variant, x0Old As Long, cP As String, ligneP As String, cLo As Long, cIo As Long
     Dim typeF As String, isolee As Boolean, nom As String, nL As Long, nP As Long, fG As String, fQ As String
-    Dim nE As Long
+    Dim nE As Long, nLo As Long, nIo As Long, v As Variant
     If ws Is Nothing Then Set ws = ActiveSheet
     L = LigneMatrice(ws)
     n = NbTableaux(ws)
@@ -51,13 +51,19 @@ Public Sub ConstruireMatrice(Optional ws As Worksheet)
             If Left(CStr(ws.Cells(r0Old, j).Value), 11) = "CHARGES DES" Then x0Old = j: Exit For
         Next j
         If x0Old = 0 Then x0Old = 3 + nOld
+        nLo = 0: nIo = 0
+        If cLo > 0 Then nLo = IIf(cIo > cLo, cIo, x0Old) - cLo
+        If cIo > 0 Then nIo = x0Old - cIo
         For i = 1 To Application.Min(m, mOld)
-            For j = 1 To Application.Min(n, nOld)
-                If cLo > 0 Then
+            For j = 1 To n
+                If j <= nLo Then
                     Set c = ws.Cells(r0Old + 1 + i, cLo - 1 + j)
-                    If Not c.HasFormula Then mat(i, j) = c.Value
+                    If Not c.HasFormula And IsNumeric(c.Value) Then mat(i, j) = c.Value
                 End If
-                If cIo > 0 Then pot(i, j) = ws.Cells(r0Old + 1 + i, cIo - 1 + j).Value
+                If j <= nIo Then
+                    v = ws.Cells(r0Old + 1 + i, cIo - 1 + j).Value
+                    If CStr(v) = "0" Or CStr(v) = "1" Then pot(i, j) = v
+                End If
             Next j
             gc(i) = ws.Cells(r0Old + 1 + i, x0Old + 2).Value
             For j = 1 To 3
