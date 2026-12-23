@@ -26,7 +26,7 @@ End Function
 Public Sub RemplirChargePermanente()
     Dim listes As Variant, i As Long, e As Long, r As Long, debut As Long
     Dim nomBloc As String, sousTotaux As String, k As Long, rPout As Long, rPot As Long, rSem As Long
-    If Trim(CStr(ActiveSheet.Range("H4").Value)) <> "Nombre de poutres / poteaux" Or InStr(1, CStr(ActiveSheet.Range("J3").Value), "G (kN)", vbTextCompare) = 0 Then
+    If Not ActiveSheet.Range("G4").MergeCells Or InStr(1, CStr(ActiveSheet.Range("J3").Value), "G (kN)", vbTextCompare) = 0 Then
         CreerTableauChargesPermanentesComplet
     Else
         CreerLigneNiveau ActiveSheet
@@ -237,7 +237,7 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
         ws.Range(ws.Cells(ligne, 3 + dc), ws.Cells(ligne, 4 + dc)).ClearContents
         ws.Cells(ligne, 9 + dc).ClearContents
         ws.Range(ws.Cells(ligne, 5 + dc), ws.Cells(ligne, 8 + dc)).Interior.Pattern = xlNone
-        If Not enRemplissage Then FormulesSemelleIsolee ws
+        If Not enRemplissage Then FormulesSemelleIsolee ws, ligne
         Exit Sub
     End If
     If Left(typeElement, 7) = "Toiture" Then
@@ -272,7 +272,6 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
             ws.Range(ws.Cells(ligne, 5 + dc), ws.Cells(ligne, 8 + dc)).Interior.Color = COUL_SAISIE
         ElseIf Left(typeElement, 7) = "Semelle" Then
             ws.Range(ws.Cells(ligne, 5 + dc), ws.Cells(ligne, 6 + dc)).Interior.Color = COUL_SAISIE
-            ws.Cells(ligne, 8 + dc).Interior.Pattern = xlNone
             If TypeTableau(ws, dc) = "Semelle isolée" Then
                 ws.Cells(ligne, 7 + dc).Interior.Color = COUL_SAISIE
             Else
@@ -300,7 +299,7 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
             On Error GoTo 0
         End If
     End If
-    If Not enRemplissage Then FormulesSemelleIsolee ws
+    If Not enRemplissage Then FormulesSemelleIsolee ws, ligne
 End Sub
 Public Sub MajPlancher(ws As Worksheet, ligne As Long, typePlancher As String, Optional dc As Long = 0)
     ws.Cells(ligne, 3 + dc).ClearContents
@@ -421,30 +420,15 @@ Public Sub AfficherEtages(ws As Worksheet)
                 If revPl Then
                     ws.Cells(r, 7 + k * PAS_MUR).Interior.Color = COUL_SAISIE
                     ws.Cells(r, 5 + k * PAS_MUR).Interior.Pattern = xlNone
-                    If InStr("," & REVETEMENTS & ",", "," & t & ",") > 0 Then
-                        ws.Cells(r, 6 + k * PAS_MUR).Interior.Pattern = xlNone
-                        ws.Cells(r, 8 + k * PAS_MUR).Interior.Pattern = xlNone
-                    End If
+                    If InStr("," & REVETEMENTS & ",", "," & t & ",") > 0 Then ws.Cells(r, 6 + k * PAS_MUR).Interior.Pattern = xlNone
                 End If
                 If EstMur(t) Then ws.Cells(r, 5 + k * PAS_MUR).Interior.Pattern = xlNone
                 If Left(t, 8) = "Plancher" Then ws.Cells(r, 6 + k * PAS_MUR).Interior.Pattern = xlNone
-                If Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or t = "Semelle isolée" Then
-                    ws.Cells(r, 8 + k * PAS_MUR).Interior.Color = COUL_SAISIE
-                Else
-                    ws.Cells(r, 8 + k * PAS_MUR).Interior.Pattern = xlNone
-                    ws.Cells(r, 8 + k * PAS_MUR).ClearContents
-                End If
                 If t = LIGNE_POIDS_TOITURE Then
                     ws.Range(ws.Cells(r, 5 + k * PAS_MUR), ws.Cells(r, 6 + k * PAS_MUR)).Interior.Pattern = xlNone
                     ws.Cells(r, 7 + k * PAS_MUR).Interior.Color = COUL_SAISIE
                 End If
                 If CStr(ws.Cells(r, 2 + k * PAS_MUR).Value) = "Non" Then ws.Range(ws.Cells(r, 5 + k * PAS_MUR), ws.Cells(r, 8 + k * PAS_MUR)).Interior.Pattern = xlNone
-            Next k
-        End If
-        If Left(t, 7) = "Semelle" And t <> "Semelle isolée" Then
-            For k = 0 To nb - 1
-                ws.Cells(r, 8 + k * PAS_MUR).Interior.Pattern = xlNone
-                ws.Cells(r, 8 + k * PAS_MUR).ClearContents
             Next k
         End If
         If Left(t, 10) = "Sous-total" Then bloc = ""
@@ -455,8 +439,7 @@ Public Sub AfficherEtages(ws As Worksheet)
         ws.Columns(10 + k * PAS_MUR).Hidden = False
         ws.Columns(13 + k * PAS_MUR).Hidden = (typeF = "Semelle filante")
         ws.Columns(17 + k * PAS_MUR).Hidden = (typeF = "Semelle filante")
-        ws.Range(ws.Cells(5, 8 + k * PAS_MUR), ws.Cells(rFin, 8 + k * PAS_MUR)).ClearContents
-        ws.Columns(8 + k * PAS_MUR).Hidden = True
+        ws.Columns(8 + k * PAS_MUR).Hidden = False
     Next k
     LibellesNombre ws
     NumeroterTableaux ws, nb
@@ -464,7 +447,7 @@ Public Sub AfficherEtages(ws As Worksheet)
     AjusterCellules ws
     MasquerLignePoteaux ws
 End Sub
-Public Sub FormulesSemelleIsolee(ws As Worksheet)
+Public Sub FormulesSemelleIsolee(ws As Worksheet, Optional seule As Long = 0)
     Dim r As Long, r0 As Long, rFin As Long, rP As Long, i As Long, k As Long, nb As Long
     Dim t As String, titre As Boolean, rPo As Long, porteur As Boolean, typeF As String, rM As Long, rA As Long
     Dim soub As Boolean, rS As Long, fJ As String, revPl As Boolean, fI As String, toit As Boolean
@@ -476,6 +459,7 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
         If Left(t, 5) = "TOTAL" Then Exit For
         titre = (Left(t, 7) = "Toiture" Or Left(t, 6) = "Étage " Or t = "RDC" Or Left(t, 8) = "Sous-sol" Or Left(t, 14) = "Vide sanitaire" Or t = "Soubassement")
         If titre Then r0 = r
+        If Left(t, 10) = "Sous-total" And r0 > 0 And seule > 0 And (seule < r0 Or seule > r) Then r0 = 0
         If Left(t, 10) = "Sous-total" And r0 > 0 Then
             rP = 0
             For i = r0 + 1 To r - 1
@@ -505,7 +489,7 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
                 If typeF = "Semelle filante" Then porteur = False
                 For i = r0 + 1 To r - 1
                     If EstMur(CStr(ws.Cells(i, 2 + k * PAS_MUR).Value)) Then
-                        If soub And (rS > 0 Or rPo > 0) Then ws.Cells(i, 9 + k * PAS_MUR).FormulaR1C1 = "=IF(OR(RC[-7]="""",NOT(" & ExprPorteur(rS, rPo, True, -7) & ")),"""",(100-R1C)/100*RC[-5]*RC[-3])"
+                        If soub And (rS > 0 Or rPo > 0) Then EcrireR1C1 ws.Cells(i, 9 + k * PAS_MUR), "=IF(OR(RC[-7]="""",NOT(" & ExprPorteur(rS, rPo, True, -7) & ")),"""",(100-R1C)/100*RC[-5]*RC[-3])"
                         If porteur Then
                             ws.Cells(i, 7 + k * PAS_MUR).Interior.Color = COUL_SAISIE
                         Else
@@ -538,15 +522,15 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
                     fI = ""
                     If ws.Cells(i, 9 + k * PAS_MUR).HasFormula Then fI = FormuleSansPoteau(ws.Cells(i, 9 + k * PAS_MUR).FormulaR1C1)
                     If toit And fI <> "" And Left(t, 6) <> "Poutre" Then
-                        ws.Cells(i, 9 + k * PAS_MUR).FormulaR1C1 = "=IF(AND(R1C13<>""Semelle filante"",TRUE),""""," & fI & ")"
+                        EcrireR1C1 ws.Cells(i, 9 + k * PAS_MUR), "=IF(AND(R1C13<>""Semelle filante"",TRUE),""""," & fI & ")"
                         If fJ <> "" Then fJ = Replace(fJ, "N(RC[-1])", "N(" & DecalerR1C1(fI, -1) & ")")
                     ElseIf rPo > 0 And fI <> "" Then
-                        ws.Cells(i, 9 + k * PAS_MUR).FormulaR1C1 = "=IF(AND(R1C13<>""Semelle filante"",R" & rPo & "C[-7]<>""Non"",R" & rPo & "C[-7]<>""""),""""," & fI & ")"
+                        EcrireR1C1 ws.Cells(i, 9 + k * PAS_MUR), "=IF(AND(R1C13<>""Semelle filante"",R" & rPo & "C[-7]<>""Non"",R" & rPo & "C[-7]<>""""),""""," & fI & ")"
                         If fJ <> "" Then fJ = Replace(fJ, "N(RC[-1])", "N(" & DecalerR1C1(fI, -1) & ")")
                     ElseIf fI <> "" Then
-                        ws.Cells(i, 9 + k * PAS_MUR).FormulaR1C1 = "=" & fI
+                        EcrireR1C1 ws.Cells(i, 9 + k * PAS_MUR), "=" & fI
                     End If
-                    If fJ <> "" Then ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=" & fJ
+                    If fJ <> "" Then EcrireR1C1 ws.Cells(i, 10 + k * PAS_MUR), "=" & fJ
                 Next k
             Next i
             r0 = 0
@@ -611,7 +595,10 @@ Public Sub EntetesCharges(ws As Worksheet)
             .MergeArea.Cells(1, 1).Value = t(c)
         End With
     Next c
-    ws.Range("H4").Value = "Nombre de poutres / poteaux"
+    If Not ws.Range("G4").MergeCells Then
+        ws.Range("H4").ClearContents
+        ws.Range("G4:H4").Merge
+    End If
 End Sub
 Public Function TypeLigne(ws As Worksheet, r As Long) As String
     Dim f As String
@@ -715,4 +702,7 @@ Public Sub LibellesNombre(ws As Worksheet)
         ws.Range("P1").ClearFormats
         ws.Range("P1").NumberFormat = ";;;"
     End If
+End Sub
+Private Sub EcrireR1C1(c As Range, f As String)
+    If c.FormulaR1C1 <> f Then c.FormulaR1C1 = f
 End Sub

@@ -77,6 +77,10 @@ Public Sub CreerTableauChargesPermanentesComplet()
     ' kN, colonne J ; h et e (profondeur de fondation) des agglos béton plein du
     ' soubassement repris par « Vérification structurelle »)
     ws.Range("E" & LIGNE_TITRE & ":H" & LIGNE_TITRE).Merge
+    ' Ancienne colonne « Nombre » (H) fusionnée avec le linéaire l (G), en-tête et lignes
+    ws.Range("H" & LIGNE_SOUS_TITRE).ClearContents
+    ws.Range("G" & LIGNE_SOUS_TITRE & ":H" & LIGNE_SOUS_TITRE).Merge
+    ws.Range("G" & PREMIERE_LIGNE & ":H" & derniereLigne + 1).Merge Across:=True
 
     ' --- Mise en forme de l'en-tête ---
     With ws.Range("B" & LIGNE_TITRE & ":Q" & LIGNE_SOUS_TITRE)

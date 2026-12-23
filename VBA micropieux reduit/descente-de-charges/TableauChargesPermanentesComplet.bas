@@ -33,6 +33,9 @@ Public Sub CreerTableauChargesPermanentesComplet()
         If Entete(2, c) = "" Then ws.Cells(LIGNE_TITRE, c + 1).Resize(2, 1).Merge
     Next c
     ws.Range("E" & LIGNE_TITRE & ":H" & LIGNE_TITRE).Merge
+    ws.Range("H" & LIGNE_SOUS_TITRE).ClearContents
+    ws.Range("G" & LIGNE_SOUS_TITRE & ":H" & LIGNE_SOUS_TITRE).Merge
+    ws.Range("G" & PREMIERE_LIGNE & ":H" & derniereLigne + 1).Merge Across:=True
     With ws.Range("B" & LIGNE_TITRE & ":Q" & LIGNE_SOUS_TITRE)
         .Font.Bold = True
         .HorizontalAlignment = xlCenter
