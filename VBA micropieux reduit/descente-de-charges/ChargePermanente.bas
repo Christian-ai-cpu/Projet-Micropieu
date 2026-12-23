@@ -411,8 +411,7 @@ Public Sub AfficherEtages(ws As Worksheet)
                     ElseIf bloc = "B" And typeF = "Semelle filante" Then
                         .Interior.Pattern = xlNone
                     ElseIf bloc = "B" Then
-                        .Cells(1, 1).Interior.Color = COUL_SAISIE
-                        .Cells(1, 2).Interior.Pattern = xlNone
+                        .Interior.Color = COUL_SAISIE
                     Else
                         .Interior.Pattern = xlNone
                     End If

@@ -664,8 +664,7 @@ Public Sub AfficherEtages(ws As Worksheet)
                         ' cellules sans donnée
                         .Interior.Pattern = xlNone
                     ElseIf bloc = "B" Then       ' soubassement : profondeur e (vérification)
-                        .Cells(1, 1).Interior.Color = COUL_SAISIE
-                        .Cells(1, 2).Interior.Pattern = xlNone
+                        .Interior.Color = COUL_SAISIE   ' (G et H fusionnées)
                     Else
                         .Interior.Pattern = xlNone
                     End If
