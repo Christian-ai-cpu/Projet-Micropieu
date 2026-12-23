@@ -268,15 +268,9 @@ Public Sub CreerNoteDeCalcul()
                 "),N(" & CALCUL & wsCalc.Cells(ligCalc, colComb + 2 * kk + 1).Address & "))"
         Next kk
         If colDiam > 0 Then wsNote.Range("J" & lig).Formula = "=" & CALCUL & wsCalc.Cells(ligCalc, colDiam).Address
-        ' longueur : plus grande des Lmax de la vérification de la profondeur (« Calcul
-        ' Portance », profondeur minimale requise de chaque combinaison pour Vmax)
-        If colMin > 0 Then
-            wsNote.Range("K" & lig).Formula = "=MAX(" & CALCUL & wsCalc.Cells(ligCalc, colMin).Address & "," & _
-                CALCUL & wsCalc.Cells(ligCalc, colMin + 2).Address & "," & CALCUL & wsCalc.Cells(ligCalc, colMin + 4).Address & _
-                "," & CALCUL & wsCalc.Cells(ligCalc, colMin + 6).Address & ")"
-        ElseIf colReel > 0 Then
-            wsNote.Range("K" & lig).Formula = "=" & CALCUL & wsCalc.Cells(ligCalc, colReel).Address
-        End If
+        ' longueur : profondeur réelle de la vérification de la profondeur (« Calcul Portance »,
+        ' arrondie aux 10 cm supérieurs, inclinaison comprise)
+        If colReel > 0 Then wsNote.Range("K" & lig).Formula = "=" & CALCUL & wsCalc.Cells(ligCalc, colReel).Address
         wsNote.Range("L" & lig).Formula = "=N(" & DONNEES & "$D$" & ligAcier + 2 & ")"
         wsNote.Range("M" & lig).Formula = "=N(" & DONNEES & "$D$" & ligAcier + 3 & ")"
         ' platine : « Platine carrée 150 x 150 mm - ép. 15 mm » -> 150x150x15 (platine
@@ -334,8 +328,8 @@ Public Sub CreerNoteDeCalcul()
     Cadre wsNote, ligCoef, ligCoef + 1
     lig = ligCoef + 1
     wsNote.Range("B" & lig + 2).Value = "G, Q : descente de charges (Gstr max, Qmax) ; V : charges verticales de calcul en tête " & _
-        "(plus grande de Vmax et Vmin), « Calcul Portance » ; longueur forée : plus grande des Lmax de la vérification " & _
-        "de la profondeur ; déblais = " & ChrW(960) & " " & ChrW(934) & "²/4 x L ; coulis = (" & ChrW(960) & " " & _
+        "(plus grande de Vmax et Vmin), « Calcul Portance » ; longueur forée : profondeur réelle (arrondie aux 10 cm " & _
+        "supérieurs, inclinaison comprise) ; déblais = " & ChrW(960) & " " & ChrW(934) & "²/4 x L ; coulis = (" & ChrW(960) & " " & _
         ChrW(934) & "²/4 - As) x L x coefficient ; foisonné = déblais x coefficient."
     wsNote.Range("B" & lig + 2).Font.Italic = True
     wsNote.Range("B" & lig + 2).Font.Size = 9

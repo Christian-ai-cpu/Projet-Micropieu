@@ -217,11 +217,7 @@ Public Sub CreerNoteDeCalcul()
             If colComb > 0 Then wsNote.Cells(lig, 6 + kk).Formula = "=MAX(N(" & CALCUL & wsCalc.Cells(ligCalc, colComb + 2 * kk).Address & "),N(" & CALCUL & wsCalc.Cells(ligCalc, colComb + 2 * kk + 1).Address & "))"
         Next kk
         If colDiam > 0 Then wsNote.Range("J" & lig).Formula = "=" & CALCUL & wsCalc.Cells(ligCalc, colDiam).Address
-        If colMin > 0 Then
-            wsNote.Range("K" & lig).Formula = "=MAX(" & CALCUL & wsCalc.Cells(ligCalc, colMin).Address & "," & CALCUL & wsCalc.Cells(ligCalc, colMin + 2).Address & "," & CALCUL & wsCalc.Cells(ligCalc, colMin + 4).Address & "," & CALCUL & wsCalc.Cells(ligCalc, colMin + 6).Address & ")"
-        ElseIf colReel > 0 Then
-            wsNote.Range("K" & lig).Formula = "=" & CALCUL & wsCalc.Cells(ligCalc, colReel).Address
-        End If
+        If colReel > 0 Then wsNote.Range("K" & lig).Formula = "=" & CALCUL & wsCalc.Cells(ligCalc, colReel).Address
         wsNote.Range("L" & lig).Formula = "=N(" & DONNEES & "$D$" & ligAcier + 2 & ")"
         wsNote.Range("M" & lig).Formula = "=N(" & DONNEES & "$D$" & ligAcier + 3 & ")"
         If ligPlat > 0 Then
@@ -267,7 +263,7 @@ Public Sub CreerNoteDeCalcul()
     wsNote.Range("D" & ligCoef & ":D" & ligCoef + 1).NumberFormat = "0.00"
     Cadre wsNote, ligCoef, ligCoef + 1
     lig = ligCoef + 1
-    wsNote.Range("B" & lig + 2).Value = "G, Q : descente de charges (Gstr max, Qmax) ; V : charges verticales de calcul en tête " & "(plus grande de Vmax et Vmin), « Calcul Portance » ; longueur forée : plus grande des Lmax de la vérification " & "de la profondeur ; déblais = " & ChrW(960) & " " & ChrW(934) & "²/4 x L ; coulis = (" & ChrW(960) & " " & ChrW(934) & "²/4 - As) x L x coefficient ; foisonné = déblais x coefficient."
+    wsNote.Range("B" & lig + 2).Value = "G, Q : descente de charges (Gstr max, Qmax) ; V : charges verticales de calcul en tête " & "(plus grande de Vmax et Vmin), « Calcul Portance » ; longueur forée : profondeur réelle (arrondie aux 10 cm " & "supérieurs, inclinaison comprise) ; déblais = " & ChrW(960) & " " & ChrW(934) & "²/4 x L ; coulis = (" & ChrW(960) & " " & ChrW(934) & "²/4 - As) x L x coefficient ; foisonné = déblais x coefficient."
     wsNote.Range("B" & lig + 2).Font.Italic = True
     wsNote.Range("B" & lig + 2).Font.Size = 9
     etape = "mise en forme"
