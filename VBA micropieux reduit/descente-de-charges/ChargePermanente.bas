@@ -499,7 +499,11 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet, Optional seule As Long = 0)
                     End If
                     EcrireR1C1 ws.Cells(i, 10 + k * PAS_MUR), "=" & fJ
                     If neutre Then
-                        ws.Range(ws.Cells(i, 5 + k * PAS_MUR), ws.Cells(i, 8 + k * PAS_MUR)).Interior.Pattern = xlNone
+                        ws.Range(ws.Cells(i, 2 + k * PAS_MUR), ws.Cells(i, 8 + k * PAS_MUR)).Interior.Pattern = xlNone
+                    ElseIf Left(t, 6) = "Poutre" Or Left(t, 6) = "Poteau" Or Left(t, 7) = "Semelle" Then
+                        ws.Cells(i, 2 + k * PAS_MUR).Interior.Color = COUL_SAISIE
+                    End If
+                    If neutre Then
                     ElseIf mur Then
                         If kN Then
                             ws.Cells(i, 7 + k * PAS_MUR).Interior.Color = COUL_SAISIE
