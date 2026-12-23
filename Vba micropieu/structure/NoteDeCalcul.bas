@@ -366,20 +366,42 @@ Public Sub CreerNoteDeCalcul()
     On Error GoTo Erreur
     On Error Resume Next
     Application.Run "InsererLogo", wsNote          ' logo GEOSKILLS en haut à gauche (module DonneesProjet)
-    ' logo recopié dans le cartouche du tableau des micropieux
-    Set shL = Nothing
-    Set shL = wsNote.Shapes("LogoGeoskills")
-    If Not shL Is Nothing And ligLogo > 0 Then
-        With shL.Duplicate
-            .Name = "LogoTableau"
-            .LockAspectRatio = msoTrue
-            .Height = wsNote.Rows(ligLogo).Height - 10
-            If .Width > wsNote.Range("B" & ligLogo & ":D" & ligLogo).Width - 10 Then _
-                .Width = wsNote.Range("B" & ligLogo & ":D" & ligLogo).Width - 10
-            .Left = wsNote.Range("B" & ligLogo).Left + 5
-            .Top = wsNote.Range("B" & ligLogo).Top + (wsNote.Rows(ligLogo).Height - .Height) / 2
-            .Placement = xlMove
-        End With
+    ' logo dans le cartouche du tableau des micropieux : copie du logo du haut, sinon fichier
+    ' du logo (dossier du classeur), sinon logo d'une autre feuille
+    If ligLogo > 0 Then
+        Set shL = Nothing
+        Set shL = wsNote.Shapes("LogoTableau")
+        If Not shL Is Nothing Then shL.Delete
+        Set shL = Nothing
+        Set shL = wsNote.Shapes("LogoGeoskills")
+        If shL Is Nothing Then
+            For kk = 1 To ActiveWorkbook.Worksheets.Count
+                Set shL = ActiveWorkbook.Worksheets(kk).Shapes("LogoGeoskills")
+                If Not shL Is Nothing Then Exit For
+            Next kk
+        End If
+        txt = ""
+        If Not shL Is Nothing Then
+            shL.Copy
+            wsNote.Paste wsNote.Range("B" & ligLogo)
+            Set shL = Nothing
+            Set shL = wsNote.Shapes(wsNote.Shapes.Count)
+        Else
+            txt = Application.Run("ChercherLogo", Application.Run("DossierClasseur"))
+            If txt <> "" Then Set shL = wsNote.Shapes.AddPicture(txt, msoFalse, msoTrue, _
+                wsNote.Range("B" & ligLogo).Left, wsNote.Range("B" & ligLogo).Top, -1, -1)
+        End If
+        If Not shL Is Nothing Then
+            shL.Name = "LogoTableau"
+            shL.LockAspectRatio = msoTrue
+            shL.Height = wsNote.Rows(ligLogo).Height - 10
+            If shL.Width > wsNote.Range("B" & ligLogo & ":D" & ligLogo).Width - 10 Then _
+                shL.Width = wsNote.Range("B" & ligLogo & ":D" & ligLogo).Width - 10
+            shL.Left = wsNote.Range("B" & ligLogo).Left + 5
+            shL.Top = wsNote.Range("B" & ligLogo).Top + (wsNote.Rows(ligLogo).Height - shL.Height) / 2
+            shL.Placement = xlMove
+        End If
+        Application.CutCopyMode = False
     End If
     With wsNote.PageSetup
         .Orientation = xlLandscape
