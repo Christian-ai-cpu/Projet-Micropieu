@@ -27,4 +27,5 @@ Fin:
     Application.EnableEvents = True
     On Error Resume Next
     Application.Run "VerifierMicropieuMax"
+    Application.Run "MarquerNoteARecreer"
 End Sub

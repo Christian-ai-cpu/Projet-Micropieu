@@ -836,6 +836,7 @@ End Sub
 Public Sub MarquerVerificationARecreer()
     On Error Resume Next
     ActiveWorkbook.Names.Add Name:="VS_ARecreer", RefersTo:="=TRUE", Visible:=False
+    ActiveWorkbook.Names.Add Name:="Note_ARecreer", RefersTo:="=TRUE", Visible:=False
 End Sub
 Public Function MicropieuPlusLong() As Long
     Dim wc As Worksheet, r0 As Variant, m As Long, i As Long, cDr As Long, iMax As Long

@@ -5,6 +5,7 @@ Private Const COUL_ENTETE As Long = 11371036
 Private Const COUL_CALCUL As Long = 16777215
 Private Const COUL_SOUS_TITRE As Long = 8964355
 Private Const NOM_FEUILLE As String = "Note de calcul"
+Private mNoteEnCours As Boolean
 Private Const DONNEES As String = "'Données du projet'!"
 Private Const CALCUL As String = "'Calcul Portance'!"
 Private Const VERIF As String = "'Vérification structurelle'!"
@@ -297,8 +298,12 @@ Public Sub CreerNoteDeCalcul()
         .FitToPagesTall = False
         .CenterFooter = "Note de calcul - micropieux - page &P / &N"
     End With
+    ActiveWorkbook.Names.Add Name:="Note_ARecreer", RefersTo:="=FALSE", Visible:=False
+    InstallerCodeActivationNote wsNote
     On Error GoTo Erreur
+    mNoteEnCours = True
     wsNote.Activate
+    mNoteEnCours = False
 Fin:
     Application.ScreenUpdating = True
     Exit Sub
@@ -401,4 +406,27 @@ Private Sub PoserLogo(ws As Worksheet, zone As Range, nomLogo As String)
             .WrapText = True
         End With
     End If
+End Sub
+Public Sub MarquerNoteARecreer()
+    On Error Resume Next
+    ActiveWorkbook.Names.Add Name:="Note_ARecreer", RefersTo:="=TRUE", Visible:=False
+End Sub
+Public Sub VerifierNote(ws As Worksheet)
+    Dim v As Variant
+    If mNoteEnCours Then Exit Sub
+    On Error Resume Next
+    v = ws.Evaluate("Note_ARecreer")
+    On Error GoTo 0
+    If IsError(v) Then Exit Sub
+    If CStr(v) = "True" Or CStr(v) = "Vrai" Or CStr(v) = "VRAI" Or CStr(v) = "TRUE" Then CreerNoteDeCalcul
+End Sub
+Private Sub InstallerCodeActivationNote(ws As Worksheet)
+    Dim cm As Object, texte As String
+    On Error GoTo Fin
+    Set cm = ws.Parent.VBProject.VBComponents(ws.CodeName).CodeModule
+    If cm.CountOfLines > 0 Then texte = cm.Lines(1, cm.CountOfLines)
+    If InStr(1, texte, "VerifierNote", vbTextCompare) = 0 Then
+        cm.AddFromString "Private Sub Worksheet_Activate()" & vbCrLf & "    VerifierNote Me" & vbCrLf & "End Sub"
+    End If
+Fin:
 End Sub

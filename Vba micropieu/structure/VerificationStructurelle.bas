@@ -1177,6 +1177,7 @@ End Sub
 Public Sub MarquerVerificationARecreer()
     On Error Resume Next
     ActiveWorkbook.Names.Add Name:="VS_ARecreer", RefersTo:="=TRUE", Visible:=False
+    ActiveWorkbook.Names.Add Name:="Note_ARecreer", RefersTo:="=TRUE", Visible:=False   ' note de calcul aussi
 End Sub
 
 ' Rang du micropieu le plus long (plus grande profondeur réelle de la vérification de la
