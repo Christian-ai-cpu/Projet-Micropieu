@@ -290,30 +290,38 @@ Public Sub CreerNoteDeCalcul()
     On Error Resume Next
     Application.Run "InsererLogo", wsNote
     If ligLogo > 0 Then
+        Dim shSrc As Shape, diag As String, k2 As Long
+        For k2 = wsNote.Shapes.Count To 1 Step -1
+            If wsNote.Shapes(k2).Name = "LogoTableau" Then wsNote.Shapes(k2).Delete
+        Next k2
+        Set shSrc = Nothing
+        For kk = 1 To ActiveWorkbook.Worksheets.Count
+            Set shSrc = ActiveWorkbook.Worksheets(kk).Shapes("LogoGeoskills")
+            If Not shSrc Is Nothing Then Exit For
+        Next kk
         Set shL = Nothing
-        Set shL = wsNote.Shapes("LogoTableau")
-        If Not shL Is Nothing Then shL.Delete
-        Set shL = Nothing
-        Set shL = wsNote.Shapes("LogoGeoskills")
-        If shL Is Nothing Then
-            For kk = 1 To ActiveWorkbook.Worksheets.Count
-                Set shL = ActiveWorkbook.Worksheets(kk).Shapes("LogoGeoskills")
-                If Not shL Is Nothing Then Exit For
-            Next kk
-        End If
         txt = ""
+        Err.Clear
         txt = ChercherLogo(DossierClasseur())
+        If Err.Number <> 0 Then diag = diag & " recherche du fichier : " & Err.Description & " ;": Err.Clear
         If txt <> "" Then
-            Set shL = Nothing
             Set shL = wsNote.Shapes.AddPicture(txt, msoFalse, msoTrue, wsNote.Range("B" & ligLogo).Left, wsNote.Range("B" & ligLogo).Top, -1, -1)
-        ElseIf Not shL Is Nothing Then
+            If Err.Number <> 0 Then diag = diag & " insertion de " & txt & " : " & Err.Description & " ;": Err.Clear
+        Else
+            diag = diag & " aucun fichier (dossier : " & DossierClasseur() & ") ;"
+        End If
+        If shL Is Nothing And Not shSrc Is Nothing Then
             wsNote.Activate
-            shL.Copy
+            shSrc.CopyPicture xlScreen, xlPicture
             wsNote.Range("B" & ligLogo).Select
             wsNote.Paste
-            Set shL = Nothing
-            Set shL = wsNote.Shapes(wsNote.Shapes.Count)
-            If shL.Name = "LogoGeoskills" Then Set shL = Nothing
+            If Err.Number <> 0 Then
+                diag = diag & " copie du logo de « " & shSrc.Parent.Name & " » : " & Err.Description & " ;": Err.Clear
+            Else
+                Set shL = wsNote.Shapes(Selection.Name)
+            End If
+        ElseIf shL Is Nothing Then
+            diag = diag & " aucun logo dans les autres feuilles ;"
         End If
         If Not shL Is Nothing Then
             shL.Name = "LogoTableau"
@@ -323,9 +331,10 @@ Public Sub CreerNoteDeCalcul()
             shL.Left = wsNote.Range("B" & ligLogo).Left + 5
             shL.Top = wsNote.Range("B" & ligLogo).Top + (wsNote.Rows(ligLogo).Height - shL.Height) / 2
             shL.Placement = xlMove
+            wsNote.Range("B" & ligLogo).ClearContents
         Else
             With wsNote.Range("B" & ligLogo)
-                .Value = "Logo introuvable : placer logo_officiel.png dans le dossier du classeur (" & DossierClasseur() & ")"
+                .Value = "Logo non inséré :" & diag
                 .Font.Size = 8
                 .Font.Italic = True
                 .WrapText = True

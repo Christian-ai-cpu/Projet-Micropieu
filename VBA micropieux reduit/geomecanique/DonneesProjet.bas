@@ -551,8 +551,10 @@ Public Sub InsererLogo(ws As Worksheet)
             End If
         Next k
         If Not sh Is Nothing Then
-            sh.Copy
-            ws.Paste zone
+            ws.Activate
+            sh.CopyPicture xlScreen, xlPicture
+            zone.Cells(1, 1).Select
+            ws.Paste
             Set sh = ws.Shapes(ws.Shapes.Count)
             If Not sh Is Nothing Then f = "(copie)"
         End If
