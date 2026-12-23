@@ -279,11 +279,9 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
                 ws.Cells(ligne, 7 + dc).Interior.Pattern = xlNone
             End If
         End If
-        If Left(typeElement, 7) = "Semelle" And Not enRemplissage Then FormulesSemelleIsolee ws
         If Left(typeElement, 6) = "Poutre" Or Left(typeElement, 6) = "Poteau" Then
             ws.Range(ws.Cells(ligne, 5 + dc), ws.Cells(ligne, 6 + dc)).Interior.Color = COUL_SAISIE
             ws.Range(ws.Cells(ligne, 7 + dc), ws.Cells(ligne, 8 + dc)).Interior.Color = COUL_SAISIE
-            If Not enRemplissage Then FormulesSemelleIsolee ws
         End If
         If typeElement = "Semelle isolée" Then ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(R1C13=""Mixte"","""",IF(RC[-7]="""","""",RC[-6]*RC[-4]*RC[-3]))"
         If Left(typeElement, 6) = "Poutre" Then
@@ -302,6 +300,7 @@ Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
             On Error GoTo 0
         End If
     End If
+    If Not enRemplissage Then FormulesSemelleIsolee ws
 End Sub
 Public Sub MajPlancher(ws As Worksheet, ligne As Long, typePlancher As String, Optional dc As Long = 0)
     ws.Cells(ligne, 3 + dc).ClearContents
@@ -333,7 +332,6 @@ Public Sub MajEpaisseurMur(ws As Worksheet, ligne As Long, Optional dc As Long =
     ws.Cells(ligne, 3 + dc).ClearContents
     ws.Cells(ligne, 4 + dc).Formula = "=" & Replace(CStr(PoidsVolumiqueMur(typeMur)), ",", ".") & "*" & Replace(CStr(e), ",", ".") & IIf(InStr(1, typeMur, SUFFIXE_MUR, vbTextCompare) > 0, "+" & Replace(CStr(ENDUIT_ISOLANT), ",", "."), "")
     ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(RC[-7]="""","""",(100-R1C)/100*RC[-5]*RC[-3])"
-    If Not enRemplissage Then FormulesSemelleIsolee ws
 End Sub
 Public Sub AfficherEtages(ws As Worksheet)
     Dim niveau As Long, rdc As String, terrasse As Boolean, nSS As Long, bloc As String
@@ -466,7 +464,7 @@ End Sub
 Public Sub FormulesSemelleIsolee(ws As Worksheet)
     Dim r As Long, r0 As Long, rFin As Long, rP As Long, i As Long, k As Long, nb As Long
     Dim t As String, titre As Boolean, rPo As Long, porteur As Boolean, typeF As String, rM As Long, rA As Long
-    Dim soub As Boolean, rS As Long, fJ As String, zone As Range, colB As String, revPl As Boolean
+    Dim soub As Boolean, rS As Long, fJ As String, revPl As Boolean, fI As String
     rFin = LigneMatrice(ws) - 1
     typeF = CStr(ws.Range("M1").Value)
     nb = Val(ws.Range("G1").Value)
@@ -514,12 +512,7 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
                 Next i
             Next k
             For k = 0 To nb - 1
-                Set zone = ws.Range(ws.Cells(r0 + 1, 9 + k * PAS_MUR), ws.Cells(r, 9 + k * PAS_MUR))
-                zone.FormatConditions.Delete
-                If rPo > 0 Then
-                    colB = Split(ws.Cells(1, 2 + k * PAS_MUR).Address(True, True), "$")(1)
-                    zone.FormatConditions.Add(xlExpression, Formula1:="=($M$1<>""Semelle filante"")*($" & colB & "$" & rPo & "<>""Non"")*($" & colB & "$" & rPo & "<>"""")").NumberFormat = ";;;"
-                End If
+                ws.Range(ws.Cells(r0 + 1, 9 + k * PAS_MUR), ws.Cells(r, 9 + k * PAS_MUR)).FormatConditions.Delete
             Next k
             For i = r0 + 1 To r - 1
                 t = TypeLigne(ws, i)
@@ -538,6 +531,14 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
                         fJ = ""
                     End If
                     If fJ <> "" And soub And rPo > 0 Then fJ = "IF(NOT(" & ExprPorteur(0, rPo, True) & "),""""," & fJ & ")"
+                    fI = ""
+                    If ws.Cells(i, 9 + k * PAS_MUR).HasFormula Then fI = FormuleSansPoteau(ws.Cells(i, 9 + k * PAS_MUR).FormulaR1C1)
+                    If rPo > 0 And fI <> "" Then
+                        ws.Cells(i, 9 + k * PAS_MUR).FormulaR1C1 = "=IF(AND(R1C13<>""Semelle filante"",R" & rPo & "C[-7]<>""Non"",R" & rPo & "C[-7]<>""""),""""," & fI & ")"
+                        If fJ <> "" Then fJ = Replace(fJ, "N(RC[-1])", "N(" & DecalerR1C1(fI, -1) & ")")
+                    ElseIf fI <> "" Then
+                        ws.Cells(i, 9 + k * PAS_MUR).FormulaR1C1 = "=" & fI
+                    End If
                     If fJ <> "" Then ws.Cells(i, 10 + k * PAS_MUR).FormulaR1C1 = "=" & fJ
                 Next k
             Next i
@@ -634,4 +635,52 @@ Public Function ExprLongueur(rP As Long, rM As Long, enR1C1 As Boolean) As Strin
     Else
         ExprLongueur = lM
     End If
+End Function
+Public Function FormuleSansPoteau(ByVal f As String) As String
+    Dim p As Long
+    f = Mid(f, 2)
+    If Left(f, 32) = "IF(AND(R1C13<>""Semelle filante""," Then
+        p = InStr(f, "),"""",")
+        If p > 0 Then f = Mid(f, p + 5, Len(f) - p - 5)
+    End If
+    FormuleSansPoteau = f
+End Function
+Public Function DecalerR1C1(f As String, dc As Long) As String
+    Dim i As Long, j As Long, k As Long, n As Long, ch As String, prev As String, res As String
+    Dim dansTexte As Boolean, off As Long
+    n = Len(f): i = 1
+    Do While i <= n
+        ch = Mid(f, i, 1)
+        If ch = """" Then
+            dansTexte = Not dansTexte
+            res = res & ch: i = i + 1
+        ElseIf Not dansTexte And ch = "R" And Not (prev Like "[A-Za-z0-9_.]") Then
+            j = i + 1
+            If Mid(f, j, 1) = "[" Then
+                j = InStr(j, f, "]") + 1
+            Else
+                Do While Mid(f, j, 1) Like "#": j = j + 1: Loop
+            End If
+            If Mid(f, j, 1) = "C" And Not (Mid(f, j + 1, 1) Like "[A-BD-Za-z]") Then
+                k = j + 1
+                If Mid(f, k, 1) = "[" Then
+                    off = CLng(Mid(f, k + 1, InStr(k, f, "]") - k - 1))
+                    k = InStr(k, f, "]") + 1
+                    res = res & Mid(f, i, j - i) & IIf(off + dc = 0, "C", "C[" & off + dc & "]")
+                ElseIf Mid(f, k, 1) Like "#" Then
+                    Do While Mid(f, k, 1) Like "#": k = k + 1: Loop
+                    res = res & Mid(f, i, k - i)
+                Else
+                    res = res & Mid(f, i, j - i) & IIf(dc = 0, "C", "C[" & dc & "]")
+                End If
+                i = k
+            Else
+                res = res & ch: i = i + 1
+            End If
+        Else
+            res = res & ch: i = i + 1
+        End If
+        prev = Right(res, 1)
+    Loop
+    DecalerR1C1 = res
 End Function
