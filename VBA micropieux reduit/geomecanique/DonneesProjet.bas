@@ -614,8 +614,8 @@ Public Function DossierClasseur() As String
 End Function
 Public Function ChercherLogo(ByVal d As String) As String
     Dim nom As Variant, ext As Variant, f As String, autre As String
-    If d = "" Then Exit Function
     On Error Resume Next
+    If d = "" Then GoTo Integre
     For Each nom In Array("logo_officiel", "logo_officiel_geoskills", "logo_geoskills_officiel")
         For Each ext In Array("png", "jpg", "jpeg")
             f = d & Application.PathSeparator & nom & "." & ext
@@ -634,6 +634,10 @@ Public Function ChercherLogo(ByVal d As String) As String
         Loop
     Next ext
     ChercherLogo = autre
+    If autre <> "" Then Exit Function
+Integre:
+    ChercherLogo = ""
+    ChercherLogo = CStr(Application.Run("EcrireLogoIntegre"))
 End Function
 Public Sub InsererLogoDonnees()
     InsererLogo ActiveWorkbook.Worksheets(NOM_FEUILLE)

@@ -1070,11 +1070,12 @@ Public Function DossierClasseur() As String
 End Function
 
 ' Fichier du logo dans le dossier d : logo officiel (logo_officiel.png...), sinon tout fichier
-' image dont le nom contient « logo » (le sigle logo_geoskills en dernier) ; "" sinon
+' image dont le nom contient « logo » (le sigle logo_geoskills en dernier), sinon le logo
+' intégré au code (module LogoIntegre) ; "" sinon
 Public Function ChercherLogo(ByVal d As String) As String
     Dim nom As Variant, ext As Variant, f As String, autre As String
-    If d = "" Then Exit Function
     On Error Resume Next
+    If d = "" Then GoTo Integre               ' dossier inconnu (OneDrive / SharePoint)
     For Each nom In Array("logo_officiel", "logo_officiel_geoskills", "logo_geoskills_officiel")
         For Each ext In Array("png", "jpg", "jpeg")
             f = d & Application.PathSeparator & nom & "." & ext
@@ -1093,6 +1094,11 @@ Public Function ChercherLogo(ByVal d As String) As String
         Loop
     Next ext
     ChercherLogo = autre
+    If autre <> "" Then Exit Function
+Integre:
+    ' aucun fichier : logo intégré au code (module LogoIntegre), écrit dans le dossier temporaire
+    ChercherLogo = ""
+    ChercherLogo = CStr(Application.Run("EcrireLogoIntegre"))
 End Function
 
 Public Sub InsererLogoDonnees()
