@@ -523,7 +523,7 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
                         fJ = "IF(OR(RC[-8]="""",RC[-8]=""Non""),""""," & "N(RC[-7])*N(RC[-5])*N(RC[-4])*N(RC[-3])*IF(RC[-2]="""",1,N(RC[-2])))"
                     ElseIf t <> "" Then
                         If rA > 0 Or rPo > 0 Then
-                            fJ = "IF(RC[-8]="""","""",IF(OR(R1C13=""Semelle " & "isolée"",AND(R1C13=""Mixte""," & ExprPorteur(rA, rPo, True) & "))," & "N(RC[-1])*" & IIf(EstMur(t), "IF(N(RC[-3])>0,N(RC[-3])," & ExprLongueur(rP, rM, True) & ")", IIf(revPl, IIf(rP > 0, "N(R" & rP & "C[-3])", "0"), ExprLongueur(rP, rM, True))) & ",""""))"
+                            fJ = "IF(RC[-8]="""","""",IF(OR(R1C13=""Semelle " & "isolée"",AND(R1C13=""Mixte""," & ExprPorteur(rA, rPo, True) & "))," & "N(RC[-1])*" & IIf(EstMur(t), "N(RC[-3])", IIf(revPl, IIf(rP > 0, "N(R" & rP & "C[-3])", "0"), ExprLongueur(rP, rM, True))) & ",""""))"
                         Else
                             fJ = "IF(RC[-8]="""","""",IF(R1C13=""Semelle isolée"",0,""""))"
                         End If

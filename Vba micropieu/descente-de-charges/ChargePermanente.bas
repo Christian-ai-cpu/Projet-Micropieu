@@ -818,10 +818,10 @@ Public Sub FormulesSemelleIsolee(ws As Worksheet)
                         ' semelle isolée, et en mixte sur les murs dont la poutre existe (pas « Non »)
                         If rA > 0 Or rPo > 0 Then
                             ' semelle isolée, ou mixte avec poutre ou poteau sur ce mur : G (kN/ml) x
-                            ' linéaire (murs : leur propre l, à défaut celui de la poutre ou du 1er mur)
+                            ' linéaire (murs : leur propre l uniquement, jamais celui de la poutre)
                             fJ = "IF(RC[-8]="""","""",IF(OR(R1C13=""Semelle " & _
                                 "isolée"",AND(R1C13=""Mixte""," & ExprPorteur(rA, rPo, True) & "))," & _
-                                "N(RC[-1])*" & IIf(EstMur(t), "IF(N(RC[-3])>0,N(RC[-3])," & ExprLongueur(rP, rM, True) & ")", _
+                                "N(RC[-1])*" & IIf(EstMur(t), "N(RC[-3])", _
                                 IIf(revPl, IIf(rP > 0, "N(R" & rP & "C[-3])", "0"), ExprLongueur(rP, rM, True))) & ",""""))"
                         Else
                             fJ = "IF(RC[-8]="""","""",IF(R1C13=""Semelle isolée"",0,""""))"
