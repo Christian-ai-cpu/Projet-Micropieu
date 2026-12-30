@@ -26,6 +26,7 @@ Private Sub Worksheet_Change(ByVal Target As Range)
 Fin:
     Application.EnableEvents = True
     On Error Resume Next
+    Application.Run "ReprendreCalcul", True
     Application.Run "VerifierMicropieuMax"
     Application.Run "MarquerNoteARecreer"
 End Sub

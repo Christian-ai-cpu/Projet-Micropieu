@@ -28,7 +28,20 @@ Private Const DONNEES As String = "'Données du projet'!"
 Private Const CALCUL As String = "'Calcul Portance'!"
 Private Const VERIF As String = "'Vérification structurelle'!"
 
+' CreerNoteDeCalcul en calcul suspendu (un seul recalcul à la fin, module Charte)
 Public Sub CreerNoteDeCalcul()
+    Dim numErr As Long, descErr As String
+    On Error Resume Next
+    Application.Run "SuspendreCalcul"
+    Err.Clear
+    CreerNoteDeCalcul_Calcul
+    numErr = Err.Number: descErr = Err.Description
+    Application.Run "ReprendreCalcul"
+    On Error GoTo 0
+    If numErr <> 0 Then Err.Raise numErr, , descErr
+End Sub
+
+Private Sub CreerNoteDeCalcul_Calcul()
     Dim wsNote As Worksheet, wsCalc As Worksheet, wsVerif As Worksheet, res As Variant, etape As String
     Dim lig As Long, ligEnt As Long, nbMP As Long, iMic As Long, kk As Long, col As Long, ligCalc As Long
     Dim colMin As Long, ligLogo As Long, shL As Shape

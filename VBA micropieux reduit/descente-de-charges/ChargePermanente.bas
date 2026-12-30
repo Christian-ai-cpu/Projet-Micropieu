@@ -24,6 +24,17 @@ Public Function NiveauxEtage() As String
     NiveauxEtage = Mid(s, 2)
 End Function
 Public Sub RemplirChargePermanente()
+    Dim numErr As Long, descErr As String
+    On Error Resume Next
+    Application.Run "SuspendreCalcul"
+    Err.Clear
+    RemplirChargePermanente_Calcul
+    numErr = Err.Number: descErr = Err.Description
+    Application.Run "ReprendreCalcul"
+    On Error GoTo 0
+    If numErr <> 0 Then Err.Raise numErr, , descErr
+End Sub
+Private Sub RemplirChargePermanente_Calcul()
     Dim listes As Variant, i As Long, e As Long, r As Long, debut As Long
     Dim nomBloc As String, sousTotaux As String, k As Long, rPout As Long, rPot As Long, rSem As Long
     If Not ActiveSheet.Range("G4").MergeCells Or InStr(1, CStr(ActiveSheet.Range("J3").Value), "G (kN)", vbTextCompare) = 0 Then
@@ -231,6 +242,17 @@ Public Function PoidsVolumiqueMur(typeMur As String) As Double
     End Select
 End Function
 Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
+    Dim numErr As Long, descErr As String
+    On Error Resume Next
+    Application.Run "SuspendreCalcul"
+    Err.Clear
+    MajLigne_Calcul ws, ligne, dc
+    numErr = Err.Number: descErr = Err.Description
+    Application.Run "ReprendreCalcul"
+    On Error GoTo 0
+    If numErr <> 0 Then Err.Raise numErr, , descErr
+End Sub
+Private Sub MajLigne_Calcul(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
     Dim typeElement As String, texteNote As String
     typeElement = CStr(ws.Cells(ligne, 2 + dc).Value)
     If typeElement = "Non" Then
@@ -333,6 +355,17 @@ Public Sub MajEpaisseurMur(ws As Worksheet, ligne As Long, Optional dc As Long =
     ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(RC[-7]="""","""",(100-R1C)/100*RC[-5]*RC[-3])"
 End Sub
 Public Sub AfficherEtages(ws As Worksheet)
+    Dim numErr As Long, descErr As String
+    On Error Resume Next
+    Application.Run "SuspendreCalcul"
+    Err.Clear
+    AfficherEtages_Calcul ws
+    numErr = Err.Number: descErr = Err.Description
+    Application.Run "ReprendreCalcul"
+    On Error GoTo 0
+    If numErr <> 0 Then Err.Raise numErr, , descErr
+End Sub
+Private Sub AfficherEtages_Calcul(ws As Worksheet)
     Dim niveau As Long, rdc As String, terrasse As Boolean, nSS As Long, bloc As String
     Dim typeF As String, r As Long, k As Long, nb As Long, t As String, rFin As Long
     Dim cache As Boolean, numE As Long, revPl As Boolean, nSem As Long, sem As Boolean

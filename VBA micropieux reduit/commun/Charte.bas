@@ -1,5 +1,6 @@
 Attribute VB_Name = "Charte"
 Option Explicit
+Private mNiveauCalcul As Long, mModeCalcul As Long
 Public Const CH_BLEU_NUIT As Long = 5898259
 Public Const CH_BLEU_FONCE As Long = 8139520
 Public Const CH_BLEU_OCEAN As Long = 11371036
@@ -133,3 +134,19 @@ Private Function NonRenseignee(c As Range) As Boolean
     Set m = c.MergeArea.Cells(1, 1)
     NonRenseignee = (IsEmpty(m.Value) And Not m.HasFormula And m.Interior.Pattern = xlNone)
 End Function
+Public Sub SuspendreCalcul()
+    On Error Resume Next
+    If mNiveauCalcul = 0 Then
+        mModeCalcul = Application.Calculation
+        Application.Calculation = xlCalculationManual
+    End If
+    mNiveauCalcul = mNiveauCalcul + 1
+End Sub
+Public Sub ReprendreCalcul(Optional forcer As Boolean = False)
+    On Error Resume Next
+    If forcer Then mNiveauCalcul = 0 Else If mNiveauCalcul > 0 Then mNiveauCalcul = mNiveauCalcul - 1
+    If mNiveauCalcul = 0 And mModeCalcul <> 0 Then
+        Application.Calculation = mModeCalcul
+        mModeCalcul = 0
+    End If
+End Sub

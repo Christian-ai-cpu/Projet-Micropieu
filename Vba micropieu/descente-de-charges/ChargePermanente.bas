@@ -114,7 +114,20 @@ Public Function NiveauxEtage() As String
     NiveauxEtage = Mid(s, 2)
 End Function
 
+' RemplirChargePermanente en calcul suspendu (un seul recalcul à la fin, module Charte)
 Public Sub RemplirChargePermanente()
+    Dim numErr As Long, descErr As String
+    On Error Resume Next
+    Application.Run "SuspendreCalcul"
+    Err.Clear
+    RemplirChargePermanente_Calcul
+    numErr = Err.Number: descErr = Err.Description
+    Application.Run "ReprendreCalcul"
+    On Error GoTo 0
+    If numErr <> 0 Then Err.Raise numErr, , descErr
+End Sub
+
+Private Sub RemplirChargePermanente_Calcul()
     Dim listes As Variant, i As Long, e As Long, r As Long, debut As Long
     Dim nomBloc As String, sousTotaux As String, k As Long, rPout As Long, rPot As Long, rSem As Long
 
@@ -392,12 +405,25 @@ Public Function PoidsVolumiqueMur(typeMur As String) As Double
     End Select
 End Function
 
+' MajLigne en calcul suspendu (un seul recalcul à la fin, module Charte)
+Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
+    Dim numErr As Long, descErr As String
+    On Error Resume Next
+    Application.Run "SuspendreCalcul"
+    Err.Clear
+    MajLigne_Calcul ws, ligne, dc
+    numErr = Err.Number: descErr = Err.Description
+    Application.Run "ReprendreCalcul"
+    On Error GoTo 0
+    If numErr <> 0 Then Err.Raise numErr, , descErr
+End Sub
+
 ' Remplit les poids de la ligne selon l'élément choisi en B :
 '   poutre / poteau -> poids volumique en C ; mur -> épaisseur E et poids surfacique D.
 ' dc : décalage de colonnes du tableau (0 pour le tableau d'origine, 12 × k pour la
 ' copie du mur k + 1, voir le module DuplicationMurs). Les formules sont écrites en
 ' références relatives (R1C1) pour rester justes dans les copies.
-Public Sub MajLigne(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
+Private Sub MajLigne_Calcul(ws As Worksheet, ligne As Long, Optional dc As Long = 0)
     Dim typeElement As String, texteNote As String
 
     typeElement = CStr(ws.Cells(ligne, 2 + dc).Value)
@@ -549,6 +575,19 @@ Public Sub MajEpaisseurMur(ws As Worksheet, ligne As Long, Optional dc As Long =
     ws.Cells(ligne, 9 + dc).FormulaR1C1 = "=IF(RC[-7]="""","""",(100-R1C)/100*RC[-5]*RC[-3])"
 End Sub
 
+' AfficherEtages en calcul suspendu (un seul recalcul à la fin, module Charte)
+Public Sub AfficherEtages(ws As Worksheet)
+    Dim numErr As Long, descErr As String
+    On Error Resume Next
+    Application.Run "SuspendreCalcul"
+    Err.Clear
+    AfficherEtages_Calcul ws
+    numErr = Err.Number: descErr = Err.Description
+    Application.Run "ReprendreCalcul"
+    On Error GoTo 0
+    If numErr <> 0 Then Err.Raise numErr, , descErr
+End Sub
+
 ' Affiche la toiture et les étages 1 à niveau (C1), masque les autres.
 ' RDC -> toiture seule ; 1 -> toiture + étage 1 ; ... ; 5 -> tout.
 ' Toiture en pente : ligne Charge (6) affichée ; toiture terrasse : lignes
@@ -558,7 +597,7 @@ End Sub
 '   RDC+2SS : idem + revêtement et plancher du sous-sol 1 (54-55) + sous-sol 2 (60-64)
 '   (RDC+VS supprimé : sous-sol 1 ou 2 renommable en vide sanitaire 1 ou 2)
 ' Appelée aussi automatiquement quand C1 change (voir CodeFeuille.txt).
-Public Sub AfficherEtages(ws As Worksheet)
+Private Sub AfficherEtages_Calcul(ws As Worksheet)
     Dim niveau As Long, rdc As String, terrasse As Boolean, nSS As Long, bloc As String
     Dim typeF As String, r As Long, k As Long, nb As Long, t As String, rFin As Long
     Dim cache As Boolean, numE As Long, revPl As Boolean, nSem As Long, sem As Boolean

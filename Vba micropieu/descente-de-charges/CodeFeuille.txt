@@ -44,6 +44,7 @@ Fin:
     Application.EnableEvents = True       ' toujours réactiver, même après une erreur
     ' « Vérification structurelle » recréée si le micropieu le plus long a changé
     On Error Resume Next
+    Application.Run "ReprendreCalcul", True    ' calcul automatique rétabli (sécurité)
     Application.Run "VerifierMicropieuMax"
     Application.Run "MarquerNoteARecreer"     ' note de calcul recréée à sa prochaine ouverture
 End Sub

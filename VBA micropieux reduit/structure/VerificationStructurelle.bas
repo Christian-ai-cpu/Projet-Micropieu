@@ -31,6 +31,17 @@ Public Sub ActualiserVerificationStructurelle()
     On Error GoTo 0
 End Sub
 Public Sub CreerVerificationStructurelle()
+    Dim numErr As Long, descErr As String
+    On Error Resume Next
+    Application.Run "SuspendreCalcul"
+    Err.Clear
+    CreerVerificationStructurelle_Calcul
+    numErr = Err.Number: descErr = Err.Description
+    Application.Run "ReprendreCalcul"
+    On Error GoTo 0
+    If numErr <> 0 Then Err.Raise numErr, , descErr
+End Sub
+Private Sub CreerVerificationStructurelle_Calcul()
     Dim ws As Worksheet, wc As Worksheet, wd As Worksheet, f As Worksheet, etape As String
     Dim a As Long, lp As Long, lm As Long, r As Long, i As Long, k As Long, m As Long, n As Long
     Dim r0 As Long, cC As Long, tC As Long, rd As Long, rPo As Long, rS As Long, j As Long

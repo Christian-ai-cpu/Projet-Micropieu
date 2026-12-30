@@ -7,6 +7,17 @@ Public Const LIGNE_MATRICE As Long = 82
 Public Const TITRE_MATRICE As String = "RÉPARTITION DES CHARGES DES MURS SUR LES MICROPIEUX"
 Public Const CELLULE_NB_MICROPIEUX As String = "K1"
 Public Sub ConstruireMatrice(Optional ws As Worksheet)
+    Dim numErr As Long, descErr As String
+    On Error Resume Next
+    Application.Run "SuspendreCalcul"
+    Err.Clear
+    ConstruireMatrice_Calcul ws
+    numErr = Err.Number: descErr = Err.Description
+    Application.Run "ReprendreCalcul"
+    On Error GoTo 0
+    If numErr <> 0 Then Err.Raise numErr, , descErr
+End Sub
+Private Sub ConstruireMatrice_Calcul(Optional ws As Worksheet)
     Dim n As Long, m As Long, i As Long, j As Long, L As Long, r0 As Long, rG As Long
     Dim nOld As Long, mOld As Long, r0Old As Long, x0 As Long, r As Long, derniere As Long
     Dim mat() As Variant, gc() As Variant, dims As Variant, dimsN() As Variant, eau() As Variant

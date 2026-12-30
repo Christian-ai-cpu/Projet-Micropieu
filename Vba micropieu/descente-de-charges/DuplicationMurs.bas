@@ -16,7 +16,20 @@ Option Explicit
 
 Public Const PAS_MUR As Long = 17          ' 16 colonnes (B à Q) + 1 colonne vide
 
+' DupliquerMurs en calcul suspendu (un seul recalcul à la fin, module Charte)
 Public Sub DupliquerMurs(Optional ws As Worksheet)
+    Dim numErr As Long, descErr As String
+    On Error Resume Next
+    Application.Run "SuspendreCalcul"
+    Err.Clear
+    DupliquerMurs_Calcul ws
+    numErr = Err.Number: descErr = Err.Description
+    Application.Run "ReprendreCalcul"
+    On Error GoTo 0
+    If numErr <> 0 Then Err.Raise numErr, , descErr
+End Sub
+
+Private Sub DupliquerMurs_Calcul(Optional ws As Worksheet)
     Dim nbMurs As Long, nbAvant As Long, k As Long, derniere As Long, c As Long
     Dim source As Range, colB As String, colP As String, nom As String, t As String
 

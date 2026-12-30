@@ -1,5 +1,6 @@
 Attribute VB_Name = "Charte"
 Option Explicit
+Private mNiveauCalcul As Long, mModeCalcul As Long   ' calcul suspendu (SuspendreCalcul)
 
 ' Module « Charte graphique GEOSKILLS ENGINEERING » : les 4 couleurs de la charte et la
 ' mise en forme commune des feuilles.
@@ -177,3 +178,24 @@ Private Function NonRenseignee(c As Range) As Boolean
     Set m = c.MergeArea.Cells(1, 1)
     NonRenseignee = (IsEmpty(m.Value) And Not m.HasFormula And m.Interior.Pattern = xlNone)
 End Function
+
+' Calcul suspendu pendant les macros qui écrivent beaucoup de formules (un seul recalcul
+' à la fin au lieu d'un recalcul après chaque écriture) ; appels imbriqués comptés : le
+' mode de calcul d'origine est rétabli au dernier ReprendreCalcul
+Public Sub SuspendreCalcul()
+    On Error Resume Next
+    If mNiveauCalcul = 0 Then
+        mModeCalcul = Application.Calculation
+        Application.Calculation = xlCalculationManual
+    End If
+    mNiveauCalcul = mNiveauCalcul + 1
+End Sub
+
+Public Sub ReprendreCalcul(Optional forcer As Boolean = False)
+    On Error Resume Next
+    If forcer Then mNiveauCalcul = 0 Else If mNiveauCalcul > 0 Then mNiveauCalcul = mNiveauCalcul - 1
+    If mNiveauCalcul = 0 And mModeCalcul <> 0 Then
+        Application.Calculation = mModeCalcul
+        mModeCalcul = 0
+    End If
+End Sub

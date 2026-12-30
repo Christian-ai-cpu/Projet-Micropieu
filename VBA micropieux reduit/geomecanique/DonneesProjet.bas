@@ -90,7 +90,7 @@ Public Sub CreerDonneesProjet()
     ws.Range("G4").HorizontalAlignment = xlRight
     With ws.Range("H4:I4")
         .Merge
-        .Formula = "=TODAY()"
+        .Value = Date
         .NumberFormat = "dd/mm/yyyy"
         .HorizontalAlignment = xlCenter
         .Interior.Color = COUL_SAISIE
