@@ -73,6 +73,7 @@ Private mCellule As String     ' cellule en cours d'écriture (indiquée en cas 
 Private mPas As Variant        ' pas de calcul saisis, conservés quand la feuille est recréée
 Private mPhiManuel As Variant  ' Phi manuels saisis, conservés quand la vérification est recréée
 Private mIncl As Variant, mAngle As Variant   ' inclinaison (Oui / Non) et angle saisis par micropieu
+Private mGman As Variant, mQman As Variant   ' G et Q saisis (descente de charges combinée)
 Private mGeo As Variant, mGsn As Variant, mAmax As Variant, mAmin As Variant   ' idem : Geo,
                                ' frottement négatif Gsn, action accidentelle A max et min
 ' Méthode de calcul lue dans « Données du projet » à la création de la feuille : les
@@ -714,6 +715,8 @@ End Function
 ' conservées quand elle est recréée
 Private Sub LireActions(ws As Worksheet)
     mGeo = LireSaisie(ws, "Geo max")
+    mGman = LireSaisie(ws, "Gstr max")
+    mQman = LireSaisie(ws, "Qmax")
     mGsn = LireSaisie(ws, "Gsn")
     mAmax = LireSaisie(ws, "A max")
     mAmin = LireSaisie(ws, "A min")
@@ -832,7 +835,10 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     Dim incl As Boolean, cRe As Long, kb As String, capk As String, zk As String, cZ As Long
     Dim cI As Long, cA As Long, angle0 As Variant
     Dim fx As String, kd As Long, cE As Long, cGd As Long, cEd As Long
-    Dim lMat As Long
+    Dim lMat As Long, combinee As Boolean
+    ' « Données du projet » : descente de charges élémentaire (feuille de descente de
+    ' charges) ou combinée (G et Q saisis ici, nombre de micropieux de « Données du projet »)
+    combinee = (CStr(ActiveWorkbook.Worksheets("Données du projet").Range(CELLULE_TYPE_DDC).Value) = "DDC combinée")
 
     L = LigneVerif(ws)                       ' titre du tableau
     For Each f In ActiveWorkbook.Worksheets
@@ -873,10 +879,16 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     reco = DONNEES & "$D$" & LIGNE_DONNEES_FONDATION + 2
     colCap = Array("R", "T", "V", "X")
     phiT = DONNEES & "$D$" & LIGNE_DIAMETRES & ":$D$" & LIGNE_DIAMETRES + NB_DIAMETRES - 1   ' B0, B1, ...
-    If wd Is Nothing Then
+    If wd Is Nothing And Not combinee Then
         ws.Range("A" & L + 7).Value = "Créez la matrice des micropieux dans la feuille de descente de " & _
             "charges, puis relancez CreerCalculVerification."
         Exit Sub
+    End If
+    If combinee Then
+        ws.Range("B" & L + 1).Value = "Descente de charges"
+        ws.Range("D" & L + 1).Value = "Combinée : G et Q saisis"
+        m = CLng(Application.Max(1, Val(ActiveWorkbook.Worksheets("Données du projet").Range(CELLULE_NB_MP_DDC).Value)))
+        GoTo SansMatrice
     End If
 
     ' Matrice des micropieux : murs (Mur 01...) à partir de la ligne 86, en-tête à 88 + n,
@@ -916,11 +928,13 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
         If Left(CStr(wd.Cells(lMat + 8 + n, c).Value), 15) = "CHARGES DE L'EA" Then cEd = c
     Next c
     If cGd = 0 Then cGd = 8 + n
+SansMatrice:
 
     ' Charges de l'eau (EB basses eaux, EH hautes eaux, EE eaux exceptionnelles) : colonnes
     ' créées seulement s'il y a une nappe phréatique (« Données du projet ») et si la
     ' matrice de la descente de charges les contient
-    eau = (CStr(ActiveWorkbook.Worksheets("Données du projet").Range("D" & LIGNE_DONNEES_FONDATION + 3).Value) = "Oui") And (cEd > 0)
+    eau = (CStr(ActiveWorkbook.Worksheets("Données du projet").Range("D" & LIGNE_DONNEES_FONDATION + 3).Value) = "Oui") And (cEd > 0) _
+        And Not combinee
     ' Colonnes : A micropieu ; B à E Gmax, Gmin, Qmax, Qmin ; F, G Geo max, Geo min ;
     ' H, I, J eau EB, EH, EE (descente de charges, 0 sans nappe) ; K Gsn ; L, M A max,
     ' A min (saisis) ; cC
@@ -1098,9 +1112,15 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     For i = 1 To m
         r = r0 + 2 + i
         ws.Range("A" & r).Value = "MP" & i
-        ws.Range("B" & r).Formula = "=N(" & dn & wd.Cells(rd + i - 1, cGd).Address & ")"
+        If combinee Then                     ' G et Q saisis (conservés quand le tableau est recréé)
+            ws.Range("B" & r).Value = Saisie(mGman, i)
+            ws.Range("D" & r).Value = Saisie(mQman, i)
+            ws.Range("B" & r & ",D" & r).Interior.Color = COUL_SAISIE
+        Else
+            ws.Range("B" & r).Formula = "=N(" & dn & wd.Cells(rd + i - 1, cGd).Address & ")"
+            ws.Range("D" & r).Formula = "=N(" & dn & wd.Cells(rd + i - 1, cGd + 1).Address & ")"
+        End If
         ws.Range("C" & r).Formula = "=IF($D$" & L + 2 & "=""G"",B" & r & ",0)"
-        ws.Range("D" & r).Formula = "=N(" & dn & wd.Cells(rd + i - 1, cGd + 1).Address & ")"
         ws.Range("E" & r).Value = 0
         ' Actions saisies (0 par défaut, conservées quand le tableau est recréé)
         ws.Range("F" & r).Value = Saisie(mGeo, i)

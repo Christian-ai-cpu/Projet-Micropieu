@@ -17,6 +17,7 @@ Private mCellule As String
 Private mPas As Variant
 Private mPhiManuel As Variant
 Private mIncl As Variant, mAngle As Variant
+Private mGman As Variant, mQman As Variant
 Private mGeo As Variant, mGsn As Variant, mAmax As Variant, mAmin As Variant
 Private mPenetro As Boolean
 Private mReconstruction As Boolean
@@ -424,6 +425,8 @@ Private Function LireSaisie(ws As Worksheet, entete As String) As Variant
 End Function
 Private Sub LireActions(ws As Worksheet)
     mGeo = LireSaisie(ws, "Geo max")
+    mGman = LireSaisie(ws, "Gstr max")
+    mQman = LireSaisie(ws, "Qmax")
     mGsn = LireSaisie(ws, "Gsn")
     mAmax = LireSaisie(ws, "A max")
     mAmin = LireSaisie(ws, "A min")
@@ -526,7 +529,8 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     Dim incl As Boolean, cRe As Long, kb As String, capk As String, zk As String, cZ As Long
     Dim cI As Long, cA As Long, angle0 As Variant
     Dim fx As String, kd As Long, cE As Long, cGd As Long, cEd As Long
-    Dim lMat As Long
+    Dim lMat As Long, combinee As Boolean
+    combinee = (CStr(ActiveWorkbook.Worksheets("Données du projet").Range(CELLULE_TYPE_DDC).Value) = "DDC combinée")
     L = LigneVerif(ws)
     For Each f In ActiveWorkbook.Worksheets
         If TrouverLigneMatrice(f) > 0 Then
@@ -562,9 +566,15 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     reco = DONNEES & "$D$" & LIGNE_DONNEES_FONDATION + 2
     colCap = Array("R", "T", "V", "X")
     phiT = DONNEES & "$D$" & LIGNE_DIAMETRES & ":$D$" & LIGNE_DIAMETRES + NB_DIAMETRES - 1
-    If wd Is Nothing Then
+    If wd Is Nothing And Not combinee Then
         ws.Range("A" & L + 7).Value = "Créez la matrice des micropieux dans la feuille de descente de " & "charges, puis relancez CreerCalculVerification."
         Exit Sub
+    End If
+    If combinee Then
+        ws.Range("B" & L + 1).Value = "Descente de charges"
+        ws.Range("D" & L + 1).Value = "Combinée : G et Q saisis"
+        m = CLng(Application.Max(1, Val(ActiveWorkbook.Worksheets("Données du projet").Range(CELLULE_NB_MP_DDC).Value)))
+        GoTo SansMatrice
     End If
     Do While InStr("|Mur |Pot |", "|" & Left(CStr(wd.Range("B" & lMat + 6 + n).Value), 4) & "|") > 0
         n = n + 1
@@ -596,7 +606,8 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
         If Left(CStr(wd.Cells(lMat + 8 + n, c).Value), 15) = "CHARGES DE L'EA" Then cEd = c
     Next c
     If cGd = 0 Then cGd = 8 + n
-    eau = (CStr(ActiveWorkbook.Worksheets("Données du projet").Range("D" & LIGNE_DONNEES_FONDATION + 3).Value) = "Oui") And (cEd > 0)
+SansMatrice:
+    eau = (CStr(ActiveWorkbook.Worksheets("Données du projet").Range("D" & LIGNE_DONNEES_FONDATION + 3).Value) = "Oui") And (cEd > 0) And Not combinee
     cE = 8
     cC = 14
     cD = cC + 8
@@ -713,9 +724,15 @@ Private Sub VerificationProfondeur(ws As Worksheet, Optional gmin As String = "G
     For i = 1 To m
         r = r0 + 2 + i
         ws.Range("A" & r).Value = "MP" & i
-        ws.Range("B" & r).Formula = "=N(" & dn & wd.Cells(rd + i - 1, cGd).Address & ")"
+        If combinee Then
+            ws.Range("B" & r).Value = Saisie(mGman, i)
+            ws.Range("D" & r).Value = Saisie(mQman, i)
+            ws.Range("B" & r & ",D" & r).Interior.Color = COUL_SAISIE
+        Else
+            ws.Range("B" & r).Formula = "=N(" & dn & wd.Cells(rd + i - 1, cGd).Address & ")"
+            ws.Range("D" & r).Formula = "=N(" & dn & wd.Cells(rd + i - 1, cGd + 1).Address & ")"
+        End If
         ws.Range("C" & r).Formula = "=IF($D$" & L + 2 & "=""G"",B" & r & ",0)"
-        ws.Range("D" & r).Formula = "=N(" & dn & wd.Cells(rd + i - 1, cGd + 1).Address & ")"
         ws.Range("E" & r).Value = 0
         ws.Range("F" & r).Value = Saisie(mGeo, i)
         ws.Range("G" & r).Formula = "=F" & r

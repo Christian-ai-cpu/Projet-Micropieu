@@ -64,6 +64,8 @@ Private Const LIGNE_FONDATION As Long = 17
 Public Const LIGNE_DONNEES_FONDATION As Long = 41    ' données de la fondation existante : arase en +1, base +2, nappe +3 (sous-titre en +0)
 Public Const LIGNE_TN As Long = 37                   ' niveau du terrain naturel (D) et unité des cotes (E)
 Public Const CELLULE_CATEGORIE_BAT As String = "C18" ' catégorie de bâtiment
+Public Const CELLULE_TYPE_DDC As String = "C21"      ' descente de charges : élémentaire ou combinée
+Public Const CELLULE_NB_MP_DDC As String = "C22"     ' nombre de micropieux (descente de charges combinée)
 Public Const CELLULE_METHODE As String = "D45"      ' méthode de calcul retenue
 Public Const LIGNE_COUCHE_MOLLE As Long = 72 ' caractéristiques de la couche molle (72 à 82)
 Public Const CELLULE_NB_COUCHES As String = "C51"   ' nombre de couches saisi
@@ -262,6 +264,14 @@ Public Sub CreerDonneesProjet()
     Liste ws.Range("C18"), "A,B,C1,C2,C3,C4,C5,D1,D2,E1,E2,F,G"
     Liste ws.Range("C19"), "<=1000 m,>1000 m"
     Liste ws.Range("C20"), "1,2,3,4,5"
+    ' Descente de charges : élémentaire (feuille de descente de charges reprise dans
+    ' « Calcul Portance ») ou combinée (G et Q saisis dans « Calcul Portance », pour le
+    ' nombre de micropieux indiqué)
+    ws.Range("B21:B22").Value = Application.Transpose(Array("Descente de charges", _
+        "Nombre de micropieux (DDC combinée)"))
+    Liste ws.Range(CELLULE_TYPE_DDC), "DDC élémentaire,DDC combinée"
+    ws.Range(CELLULE_NB_MP_DDC).Value = 1
+    ws.Range(CELLULE_NB_MP_DDC).Validation.Add xlValidateWholeNumber, xlValidAlertStop, xlBetween, "1", "500"
 
     ' --- Références normatives : référence (date), intitulé fusionné de D à I ---
     SousTitre ws, 24, "Références normatives"
@@ -643,7 +653,7 @@ Public Sub CreerDonneesProjet()
     Next r
 
     ' --- Mise en forme ---
-    With ws.Range("B16:C20,B25:I34,B36:E37,B" & LIGNE_COUCHES - 2 & ":C" & LIGNE_COUCHES - 2 & _
+    With ws.Range("B16:C22,B25:I34,B36:E37,B" & LIGNE_COUCHES - 2 & ":C" & LIGNE_COUCHES - 2 & _
             ",B" & LIGNE_COUCHES - 1 & ":P" & lc & ",B" & lm + 1 & ":E" & lm + 5 & _
             ",B" & LIGNE_COUCHE_MOLLE & ":E" & LIGNE_COUCHE_MOLLE + 10 & ",B" & lp & ":D" & lp + 25 & _
             ",B" & la + 6 & ":E" & la + 9 & ",B" & LIGNE_ACIER & ":E" & LIGNE_ACIER + 21)
@@ -661,7 +671,7 @@ Public Sub CreerDonneesProjet()
         ":D" & lp + 18 & ",D" & lp + 20 & ":D" & lp + 25).Interior.Color = COUL_SAISIE
     ws.Range("D" & lp + 5 & ",D" & lp + 8 & ":D" & lp + 11 & ",D" & lp + 13 & ":D" & lp + 14 & ",D" & _
         LIGNE_CE).Interior.Color = COUL_CALCUL
-    ws.Range("C16:C20,D36:D37," & CELLULE_NB_COUCHES & ",D" & la + 6 & ":D" & la + 7 & _
+    ws.Range("C16:C22,D36:D37," & CELLULE_NB_COUCHES & ",D" & la + 6 & ":D" & la + 7 & _
         ",D" & la + 9 & _
         ",D" & LIGNE_ACIER & ":D" & LIGNE_ACIER + 1 & ",D" & LIGNE_ACIER + 8 & ":D" & _
         LIGNE_ACIER + 10 & ",D" & LIGNE_ACIER + 12 & ",D" & LIGNE_ACIER + 15 & ",D" & LIGNE_ACIER + 17 & ",D" & LIGNE_ACIER + 20 & ":D" & _
@@ -695,6 +705,7 @@ Public Sub CreerDonneesProjet()
     AfficherNappe ws
     MajArmature ws
     ws.Rows(LIGNE_ACIER + 14).Hidden = True  ' épaisseur résiduelle masquée
+    ws.Rows(22).Hidden = (CStr(ws.Range(CELLULE_TYPE_DDC).Value) <> "DDC combinée")   ' nombre de micropieux (DDC combinée)
     ws.Activate
     Application.EnableEvents = True
     Application.ScreenUpdating = True
@@ -735,6 +746,14 @@ Public Sub ChangementDonnees(ws As Worksheet, Target As Range)
     If Not Intersect(Target, ws.Range("D" & LIGNE_DONNEES_FONDATION + 3)) Is Nothing Then AfficherNappe ws
     If Not Intersect(Target, ws.Range("D" & LIGNE_TN - 1)) Is Nothing Then FormatsCotes ws   ' référentiel
     If Not Intersect(Target, ws.Range(CELLULE_NB_COUCHES)) Is Nothing Then AfficherCouches ws
+    ' Descente de charges élémentaire / combinée, nombre de micropieux : vérification de la
+    ' profondeur de « Calcul Portance » recréée
+    If Not Intersect(Target, ws.Range(CELLULE_TYPE_DDC & ":" & CELLULE_NB_MP_DDC)) Is Nothing Then
+        ws.Rows(22).Hidden = (CStr(ws.Range(CELLULE_TYPE_DDC).Value) <> "DDC combinée")
+        On Error Resume Next
+        Application.Run "ActualiserVerificationProfondeur"
+        On Error GoTo Fin
+    End If
     ' Tableau des couches : nom de couche avec majuscule initiale ; catégorie
     ' « Neutralisé » : terrain neutralisé = Oui
     If Not Intersect(Target, ws.Range("C" & LIGNE_COUCHES & ":D" & LIGNE_COUCHES + MAX_COUCHES - 1)) _

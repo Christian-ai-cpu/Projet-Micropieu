@@ -11,6 +11,8 @@ Private Const LIGNE_FONDATION As Long = 17
 Public Const LIGNE_DONNEES_FONDATION As Long = 41
 Public Const LIGNE_TN As Long = 37
 Public Const CELLULE_CATEGORIE_BAT As String = "C18"
+Public Const CELLULE_TYPE_DDC As String = "C21"
+Public Const CELLULE_NB_MP_DDC As String = "C22"
 Public Const CELLULE_METHODE As String = "D45"
 Public Const LIGNE_COUCHE_MOLLE As Long = 72
 Public Const CELLULE_NB_COUCHES As String = "C51"
@@ -128,6 +130,10 @@ Public Sub CreerDonneesProjet()
     Liste ws.Range("C18"), "A,B,C1,C2,C3,C4,C5,D1,D2,E1,E2,F,G"
     Liste ws.Range("C19"), "<=1000 m,>1000 m"
     Liste ws.Range("C20"), "1,2,3,4,5"
+    ws.Range("B21:B22").Value = Application.Transpose(Array("Descente de charges", "Nombre de micropieux (DDC combinée)"))
+    Liste ws.Range(CELLULE_TYPE_DDC), "DDC élémentaire,DDC combinée"
+    ws.Range(CELLULE_NB_MP_DDC).Value = 1
+    ws.Range(CELLULE_NB_MP_DDC).Validation.Add xlValidateWholeNumber, xlValidAlertStop, xlBetween, "1", "500"
     SousTitre ws, 24, "Références normatives"
     ws.Range("B25:D25").Value = Array("Référence", "Date", "Intitulé")
     normes = Array( Array("NF EN 1990", "mars 2003", "Eurocode 0 - Bases de calcul des structures"), Array("NF EN 1992-1-1", "octobre 2005", "Eurocode 2 - Calcul des structures en béton - Partie 1-1 : règles générales et règles pour les bâtiments"), Array("NF P22-311-1", "octobre 2005", "Eurocode 3 (NF EN 1993-1-1) - Calcul des structures en acier - Partie 1-1 : règles générales et règles pour les bâtiments"), Array("NF P94-251-1", "juin 2005", "Eurocode 7 (NF EN 1997-1) - Calcul géotechnique - Partie 1 : règles générales"), Array("NF P94-262", "juillet 2012", "Justification des ouvrages géotechniques - Norme d'application nationale de l'Eurocode 7 - Fondations profondes"), Array("NF P94-262/A1", "juillet 2018", "Justification des ouvrages géotechniques - Fondations profondes - Amendement A1 (additif 2018 à la NF P94-262)"), Array("NF EN 14199", "2015", _
@@ -314,7 +320,7 @@ Public Sub CreerDonneesProjet()
     For r = la + 6 To LIGNE_ACIER + 21
         If r <= la + 9 Or r >= LIGNE_ACIER Then ws.Range("B" & r & ":C" & r).Merge
     Next r
-    With ws.Range("B16:C20,B25:I34,B36:E37,B" & LIGNE_COUCHES - 2 & ":C" & LIGNE_COUCHES - 2 & ",B" & LIGNE_COUCHES - 1 & ":P" & lc & ",B" & lm + 1 & ":E" & lm + 5 & ",B" & LIGNE_COUCHE_MOLLE & ":E" & LIGNE_COUCHE_MOLLE + 10 & ",B" & lp & ":D" & lp + 25 & ",B" & la + 6 & ":E" & la + 9 & ",B" & LIGNE_ACIER & ":E" & LIGNE_ACIER + 21)
+    With ws.Range("B16:C22,B25:I34,B36:E37,B" & LIGNE_COUCHES - 2 & ":C" & LIGNE_COUCHES - 2 & ",B" & LIGNE_COUCHES - 1 & ":P" & lc & ",B" & lm + 1 & ":E" & lm + 5 & ",B" & LIGNE_COUCHE_MOLLE & ":E" & LIGNE_COUCHE_MOLLE + 10 & ",B" & lp & ":D" & lp + 25 & ",B" & la + 6 & ":E" & la + 9 & ",B" & LIGNE_ACIER & ":E" & LIGNE_ACIER + 21)
         .Borders.LineStyle = xlContinuous
         .VerticalAlignment = xlCenter
         .WrapText = True
@@ -324,7 +330,7 @@ Public Sub CreerDonneesProjet()
     ws.Range("B" & LIGNE_COUCHES - 1 & ":P" & LIGNE_COUCHES - 1).HorizontalAlignment = xlCenter
     ws.Range("D" & lp & ":D" & lp + 4 & ",D" & lp + 6 & ":D" & lp + 7 & ",D" & lp + 12 & ",D" & lp + 15 & ":D" & lp + 18 & ",D" & lp + 20 & ":D" & lp + 25).Interior.Color = COUL_SAISIE
     ws.Range("D" & lp + 5 & ",D" & lp + 8 & ":D" & lp + 11 & ",D" & lp + 13 & ":D" & lp + 14 & ",D" & LIGNE_CE).Interior.Color = COUL_CALCUL
-    ws.Range("C16:C20,D36:D37," & CELLULE_NB_COUCHES & ",D" & la + 6 & ":D" & la + 7 & ",D" & la + 9 & ",D" & LIGNE_ACIER & ":D" & LIGNE_ACIER + 1 & ",D" & LIGNE_ACIER + 8 & ":D" & LIGNE_ACIER + 10 & ",D" & LIGNE_ACIER + 12 & ",D" & LIGNE_ACIER + 15 & ",D" & LIGNE_ACIER + 17 & ",D" & LIGNE_ACIER + 20 & ":D" & LIGNE_ACIER + 21).Interior.Color = COUL_SAISIE
+    ws.Range("C16:C22,D36:D37," & CELLULE_NB_COUCHES & ",D" & la + 6 & ":D" & la + 7 & ",D" & la + 9 & ",D" & LIGNE_ACIER & ":D" & LIGNE_ACIER + 1 & ",D" & LIGNE_ACIER + 8 & ":D" & LIGNE_ACIER + 10 & ",D" & LIGNE_ACIER + 12 & ",D" & LIGNE_ACIER + 15 & ",D" & LIGNE_ACIER + 17 & ",D" & LIGNE_ACIER + 20 & ":D" & LIGNE_ACIER + 21).Interior.Color = COUL_SAISIE
     ws.Range("D" & la + 8 & ",D" & LIGNE_ACIER + 2 & ":D" & LIGNE_ACIER + 7 & ",D" & LIGNE_ACIER + 11 & ":D" & LIGNE_ACIER + 14 & ",D" & LIGNE_ACIER + 16 & ",D" & LIGNE_ACIER + 18 & ":D" & LIGNE_ACIER + 19).Interior.Color = COUL_CALCUL
     ws.Columns("A").ColumnWidth = 3
     ws.Columns("B").ColumnWidth = 30
@@ -350,6 +356,7 @@ Public Sub CreerDonneesProjet()
     AfficherNappe ws
     MajArmature ws
     ws.Rows(LIGNE_ACIER + 14).Hidden = True
+    ws.Rows(22).Hidden = (CStr(ws.Range(CELLULE_TYPE_DDC).Value) <> "DDC combinée")
     ws.Activate
     Application.EnableEvents = True
     Application.ScreenUpdating = True
@@ -376,6 +383,12 @@ Public Sub ChangementDonnees(ws As Worksheet, Target As Range)
     If Not Intersect(Target, ws.Range("D" & LIGNE_DONNEES_FONDATION + 3)) Is Nothing Then AfficherNappe ws
     If Not Intersect(Target, ws.Range("D" & LIGNE_TN - 1)) Is Nothing Then FormatsCotes ws
     If Not Intersect(Target, ws.Range(CELLULE_NB_COUCHES)) Is Nothing Then AfficherCouches ws
+    If Not Intersect(Target, ws.Range(CELLULE_TYPE_DDC & ":" & CELLULE_NB_MP_DDC)) Is Nothing Then
+        ws.Rows(22).Hidden = (CStr(ws.Range(CELLULE_TYPE_DDC).Value) <> "DDC combinée")
+        On Error Resume Next
+        Application.Run "ActualiserVerificationProfondeur"
+        On Error GoTo Fin
+    End If
     If Not Intersect(Target, ws.Range("C" & LIGNE_COUCHES & ":D" & LIGNE_COUCHES + MAX_COUCHES - 1)) Is Nothing Then MajCouches ws, Intersect(Target, ws.Range("C" & LIGNE_COUCHES & ":D" & LIGNE_COUCHES + MAX_COUCHES - 1))
     If Not Intersect(Target, ws.Range("D" & LIGNE_ACIER)) Is Nothing Then MajArmature ws
     If Not Intersect(Target, ws.Range("D" & LIGNE_ACIER + 1)) Is Nothing Then MajAcier ws
