@@ -314,11 +314,11 @@ Public Sub CreerNoteDeCalcul()
     wsNote.Range("B" & lig + 2).Font.Italic = True
     wsNote.Range("B" & lig + 2).Font.Size = 9
 
-    ' --- Récapitulatif des quantités, en colonnes : micropieux (B:F), platines (G:H),
-    ' terrassement (I:K) ; titre, groupes, intitulés, unités, valeurs ---
+    ' --- Récapitulatif des quantités, en colonnes : micropieux (B:F), acier des tubes (G:H),
+    ' acier des platines (I:J), terrassement (K:M) ; titre, groupes, intitulés, unités, valeurs ---
     etape = "récapitulatif des quantités"
     lig = ligQ
-    With wsNote.Range("B" & lig & ":K" & lig)
+    With wsNote.Range("B" & lig & ":M" & lig)
         .Merge
         .Value = "RÉCAPITULATIF DES QUANTITÉS"
         .Font.Bold = True
@@ -329,15 +329,19 @@ Public Sub CreerNoteDeCalcul()
     End With
     With wsNote
         .Range("B" & lig + 1).Value = "Micropieux"
-        .Range("G" & lig + 1).Value = "Platines"
-        .Range("I" & lig + 1).Value = "Terrassement"
+        .Range("G" & lig + 1).Value = "Acier (tubes)"
+        .Range("I" & lig + 1).Value = "Platines"
+        .Range("K" & lig + 1).Value = "Terrassement"
         .Range("B" & lig + 1 & ":F" & lig + 1).Merge
         .Range("G" & lig + 1 & ":H" & lig + 1).Merge
-        .Range("I" & lig + 1 & ":K" & lig + 1).Merge
-        .Range("B" & lig + 2 & ":K" & lig + 2).Value = Array("Nombre", "Lmax", "Lmin", "Lmoyen", "Longueur totale", _
-            "Acier par platine", "Acier total", "Volume coulis", "Volume déblais", "Volume foisonné")
-        .Range("B" & lig + 3 & ":K" & lig + 3).Value = Array("[u]", "[m]", "[m]", "[m]", "[m]", "[kg]", "[kg]", "[m³]", "[m³]", "[m³]")
-        With .Range("B" & lig + 1 & ":K" & lig + 3)
+        .Range("I" & lig + 1 & ":J" & lig + 1).Merge
+        .Range("K" & lig + 1 & ":M" & lig + 1).Merge
+        .Range("B" & lig + 2 & ":M" & lig + 2).Value = Array("Nombre", "Lmax", "Lmin", "Lmoyen", "Longueur totale", _
+            "Masse linéique du tube", "Acier total des tubes", "Acier par platine", "Acier total des platines", _
+            "Volume coulis", "Volume déblais", "Volume foisonné")
+        .Range("B" & lig + 3 & ":M" & lig + 3).Value = Array("[u]", "[m]", "[m]", "[m]", "[m]", "[kg/m]", "[kg]", "[kg]", "[kg]", _
+            "[m³]", "[m³]", "[m³]")
+        With .Range("B" & lig + 1 & ":M" & lig + 3)
             .Font.Bold = True
             .Font.Color = RGB(255, 255, 255)
             .Interior.Color = 8139520        ' Bleu Foncé (charte)
@@ -353,13 +357,16 @@ Public Sub CreerNoteDeCalcul()
         .Range("D" & lig + 4).Formula = "=IFERROR(MIN(J" & l1 & ":J" & l2 & "),0)"
         .Range("E" & lig + 4).Formula = "=IFERROR(AVERAGE(J" & l1 & ":J" & l2 & "),0)"
         .Range("F" & lig + 4).Formula = "=SUM(J" & l1 & ":J" & l2 & ")"
-        .Range("G" & lig + 4).Formula = "=IF(MAX(X" & l1 & ":X" & l2 & ")=MIN(X" & l1 & ":X" & l2 & "),MAX(X" & l1 & ":X" & l2 & _
+        ' tube : section d'acier As (mm², « Données du projet ») x 7 850 kg/m3 ; total = x longueur totale
+        .Range("G" & lig + 4).Formula = "=N(" & DONNEES & "$D$" & ligAcier + 5 & ")*7.85/1000"
+        .Range("H" & lig + 4).Formula = "=G" & lig + 4 & "*F" & lig + 4
+        .Range("I" & lig + 4).Formula = "=IF(MAX(X" & l1 & ":X" & l2 & ")=MIN(X" & l1 & ":X" & l2 & "),MAX(X" & l1 & ":X" & l2 & _
             "),TEXT(MIN(X" & l1 & ":X" & l2 & "),""0.0"")&"" à ""&TEXT(MAX(X" & l1 & ":X" & l2 & "),""0.0""))"
-        .Range("H" & lig + 4).Formula = "=SUM(X" & l1 & ":X" & l2 & ")"
-        .Range("I" & lig + 4).Formula = "=SUM(Y" & l1 & ":Y" & l2 & ")"
-        .Range("J" & lig + 4).Formula = "=SUM(Z" & l1 & ":Z" & l2 & ")"
-        .Range("K" & lig + 4).Formula = "=J" & lig + 4 & "*N(" & kFois & ")"
-        With .Range("B" & lig + 4 & ":K" & lig + 4)
+        .Range("J" & lig + 4).Formula = "=SUM(X" & l1 & ":X" & l2 & ")"
+        .Range("K" & lig + 4).Formula = "=SUM(Y" & l1 & ":Y" & l2 & ")"
+        .Range("L" & lig + 4).Formula = "=SUM(Z" & l1 & ":Z" & l2 & ")"
+        .Range("M" & lig + 4).Formula = "=L" & lig + 4 & "*N(" & kFois & ")"
+        With .Range("B" & lig + 4 & ":M" & lig + 4)
             .HorizontalAlignment = xlCenter
             .Borders.LineStyle = xlContinuous
             .Interior.Color = COUL_CALCUL
@@ -367,10 +374,12 @@ Public Sub CreerNoteDeCalcul()
         End With
         .Range("B" & lig + 4).NumberFormat = "0"
         .Range("C" & lig + 4 & ":D" & lig + 4 & ",F" & lig + 4).NumberFormat = "0.0"
+        .Range("E" & lig + 4 & ":G" & lig + 4).NumberFormat = "0.00"
         .Range("E" & lig + 4).NumberFormat = "0.00"
-        .Range("G" & lig + 4 & ":H" & lig + 4).NumberFormat = "0.0"
-        .Range("I" & lig + 4 & ":K" & lig + 4).NumberFormat = "0.00"
-        .Range("B" & lig & ":K" & lig + 4).BorderAround xlContinuous, xlMedium
+        .Range("F" & lig + 4).NumberFormat = "0.0"
+        .Range("H" & lig + 4 & ":J" & lig + 4).NumberFormat = "0.0"
+        .Range("K" & lig + 4 & ":M" & lig + 4).NumberFormat = "0.00"
+        .Range("B" & lig & ":M" & lig + 4).BorderAround xlContinuous, xlMedium
         .Rows(lig + 2).RowHeight = 30
     End With
     ' coefficients des volumes (à saisir, en vert)
@@ -380,7 +389,7 @@ Public Sub CreerNoteDeCalcul()
     wsNote.Range("H" & ligCoef + 1).Value = 1.3
     wsNote.Range("H" & ligCoef & ":H" & ligCoef + 1).Interior.Color = 8964355   ' Vert Émeraude (saisie)
     lig = ligCoef + 1
-    wsNote.Range("B" & lig + 2).Value = "Platine : a x a x ép. x 7 850 kg/m³ (trou du tube non déduit) ; coulis = (" & ChrW(960) & " " & _
+    wsNote.Range("B" & lig + 2).Value = "Tube : As x 7 850 kg/m³ x longueur totale ; platine : a x a x ép. x 7 850 kg/m³ (trou du tube non déduit) ; coulis = (" & ChrW(960) & " " & _
         ChrW(934) & "²/4 - As) x L x coefficient ; déblais = " & ChrW(960) & " " & ChrW(934) & "²/4 x L ; foisonné = déblais x coefficient."
     wsNote.Range("B" & lig + 2).Font.Italic = True
     wsNote.Range("B" & lig + 2).Font.Size = 9
