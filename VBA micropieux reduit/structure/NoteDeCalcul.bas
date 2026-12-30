@@ -208,7 +208,7 @@ Public Sub CreerNoteDeCalcul()
     End With
     Dim ligCoef As Long, kCoulis As String, kFois As String, ligQ As Long, l1 As Long, l2 As Long
     ligQ = ligTab + 2 + Application.Max(nbMP, 1) + 4
-    ligCoef = ligQ + 15
+    ligCoef = ligQ + 6
     kCoulis = "$H$" & ligCoef
     kFois = "$H$" & ligCoef + 1
     For iMic = 1 To nbMP
@@ -255,44 +255,63 @@ Public Sub CreerNoteDeCalcul()
     wsNote.Range("B" & lig + 2).Font.Size = 9
     etape = "récapitulatif des quantités"
     lig = ligQ
-    With wsNote.Range("B" & lig & ":I" & lig)
+    With wsNote.Range("B" & lig & ":K" & lig)
         .Merge
         .Value = "RÉCAPITULATIF DES QUANTITÉS"
         .Font.Bold = True
         .Font.Size = 12
         .HorizontalAlignment = xlCenter
-        .Interior.Color = 8139520
+        .Interior.Color = 5898259
         .Font.Color = RGB(255, 255, 255)
     End With
-    lig = lig + 1
-    wsNote.Range("B" & lig & ":G" & lig).Merge
-    wsNote.Range("B" & lig).Value = "Désignation"
-    wsNote.Range("H" & lig & ":I" & lig).Value = Array("Quantité", "Unité")
-    With wsNote.Range("B" & lig & ":I" & lig)
-        .Font.Bold = True
-        .Interior.Color = COUL_ENTETE
-        .Font.Color = RGB(255, 255, 255)
-        .HorizontalAlignment = xlCenter
+    With wsNote
+        .Range("B" & lig + 1).Value = "Micropieux"
+        .Range("G" & lig + 1).Value = "Platines"
+        .Range("I" & lig + 1).Value = "Terrassement"
+        .Range("B" & lig + 1 & ":F" & lig + 1).Merge
+        .Range("G" & lig + 1 & ":H" & lig + 1).Merge
+        .Range("I" & lig + 1 & ":K" & lig + 1).Merge
+        .Range("B" & lig + 2 & ":K" & lig + 2).Value = Array("Nombre", "Lmax", "Lmin", "Lmoyen", "Longueur totale", "Acier par platine", "Acier total", "Volume coulis", "Volume déblais", "Volume foisonné")
+        .Range("B" & lig + 3 & ":K" & lig + 3).Value = Array("[u]", "[m]", "[m]", "[m]", "[m]", "[kg]", "[kg]", "[m³]", "[m³]", "[m³]")
+        With .Range("B" & lig + 1 & ":K" & lig + 3)
+            .Font.Bold = True
+            .Font.Color = RGB(255, 255, 255)
+            .Interior.Color = 8139520
+            .HorizontalAlignment = xlCenter
+            .VerticalAlignment = xlCenter
+            .WrapText = True
+            .Borders.LineStyle = xlContinuous
+            .Borders.Color = RGB(255, 255, 255)
+        End With
+        .Range("B" & lig + 4).Formula = "=COUNTA(B" & l1 & ":B" & l2 & ")"
+        .Range("C" & lig + 4).Formula = "=IFERROR(MAX(J" & l1 & ":J" & l2 & "),0)"
+        .Range("D" & lig + 4).Formula = "=IFERROR(MIN(J" & l1 & ":J" & l2 & "),0)"
+        .Range("E" & lig + 4).Formula = "=IFERROR(AVERAGE(J" & l1 & ":J" & l2 & "),0)"
+        .Range("F" & lig + 4).Formula = "=SUM(J" & l1 & ":J" & l2 & ")"
+        .Range("G" & lig + 4).Formula = "=IF(MAX(X" & l1 & ":X" & l2 & ")=MIN(X" & l1 & ":X" & l2 & "),MAX(X" & l1 & ":X" & l2 & "),TEXT(MIN(X" & l1 & ":X" & l2 & "),""0.0"")&"" à ""&TEXT(MAX(X" & l1 & ":X" & l2 & "),""0.0""))"
+        .Range("H" & lig + 4).Formula = "=SUM(X" & l1 & ":X" & l2 & ")"
+        .Range("I" & lig + 4).Formula = "=SUM(Y" & l1 & ":Y" & l2 & ")"
+        .Range("J" & lig + 4).Formula = "=SUM(Z" & l1 & ":Z" & l2 & ")"
+        .Range("K" & lig + 4).Formula = "=J" & lig + 4 & "*N(" & kFois & ")"
+        With .Range("B" & lig + 4 & ":K" & lig + 4)
+            .HorizontalAlignment = xlCenter
+            .Borders.LineStyle = xlContinuous
+            .Interior.Color = COUL_CALCUL
+            .Font.Bold = True
+        End With
+        .Range("B" & lig + 4).NumberFormat = "0"
+        .Range("C" & lig + 4 & ":D" & lig + 4 & ",F" & lig + 4).NumberFormat = "0.0"
+        .Range("E" & lig + 4).NumberFormat = "0.00"
+        .Range("G" & lig + 4 & ":H" & lig + 4).NumberFormat = "0.0"
+        .Range("I" & lig + 4 & ":K" & lig + 4).NumberFormat = "0.00"
+        .Range("B" & lig & ":K" & lig + 4).BorderAround xlContinuous, xlMedium
+        .Rows(lig + 2).RowHeight = 30
     End With
-    QteSection wsNote, lig + 1, "Micropieux"
-    QteLigne wsNote, lig + 2, "Nombre de micropieux", "=COUNTA(B" & l1 & ":B" & l2 & ")", "u", "0"
-    QteLigne wsNote, lig + 3, "Longueur maximale Lmax", "=IFERROR(MAX(J" & l1 & ":J" & l2 & "),0)", "m", "0.0"
-    QteLigne wsNote, lig + 4, "Longueur minimale Lmin", "=IFERROR(MIN(J" & l1 & ":J" & l2 & "),0)", "m", "0.0"
-    QteLigne wsNote, lig + 5, "Longueur moyenne Lmoyen", "=IFERROR(AVERAGE(J" & l1 & ":J" & l2 & "),0)", "m", "0.00"
-    QteLigne wsNote, lig + 6, "Longueur totale forée", "=SUM(J" & l1 & ":J" & l2 & ")", "m", "0.0"
-    QteSection wsNote, lig + 7, "Platines"
-    QteLigne wsNote, lig + 8, "Quantité d'acier par platine", "=IF(MAX(X" & l1 & ":X" & l2 & ")=MIN(X" & l1 & ":X" & l2 & "),MAX(X" & l1 & ":X" & l2 & "),TEXT(MIN(X" & l1 & ":X" & l2 & "),""0.0"")&"" à ""&TEXT(MAX(X" & l1 & ":X" & l2 & "),""0.0""))", "kg", "0.0"
-    QteLigne wsNote, lig + 9, "Platines : masse totale d'acier", "=SUM(X" & l1 & ":X" & l2 & ")", "kg", "0.0"
-    QteSection wsNote, lig + 10, "Terrassement"
-    QteLigne wsNote, lig + 11, "Volume de coulis", "=SUM(Y" & l1 & ":Y" & l2 & ")", "m³", "0.00"
-    QteLigne wsNote, lig + 12, "Volume de déblais", "=SUM(Z" & l1 & ":Z" & l2 & ")", "m³", "0.00"
-    QteLigne wsNote, lig + 13, "Volume foisonné", "=H" & lig + 12 & "*N(" & kFois & ")", "m³", "0.00"
     QteLigne wsNote, ligCoef, "Coefficient de surconsommation du coulis", "1.5", "", "0.00"
     QteLigne wsNote, ligCoef + 1, "Coefficient de foisonnement des déblais", "1.3", "", "0.00"
     wsNote.Range("H" & ligCoef).Value = 1.5
     wsNote.Range("H" & ligCoef + 1).Value = 1.3
     wsNote.Range("H" & ligCoef & ":H" & ligCoef + 1).Interior.Color = 8964355
-    wsNote.Range("B" & ligQ & ":I" & ligCoef + 1).BorderAround xlContinuous, xlMedium
     lig = ligCoef + 1
     wsNote.Range("B" & lig + 2).Value = "Platine : a x a x ép. x 7 850 kg/m³ (trou du tube non déduit) ; coulis = (" & ChrW(960) & " " & ChrW(934) & "²/4 - As) x L x coefficient ; déblais = " & ChrW(960) & " " & ChrW(934) & "²/4 x L ; foisonné = déblais x coefficient."
     wsNote.Range("B" & lig + 2).Font.Italic = True
