@@ -354,6 +354,7 @@ Private Sub CreerNoteDeCalcul_Calcul()
     End With
     ActiveWorkbook.Names.Add Name:="Note_ARecreer", RefersTo:="=FALSE", Visible:=False
     InstallerCodeActivationNote wsNote
+    Application.Run "MettreAJourIndices"
     On Error GoTo Erreur
     wsNote.Activate
 Fin:

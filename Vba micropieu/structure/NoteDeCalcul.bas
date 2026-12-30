@@ -431,6 +431,7 @@ Private Sub CreerNoteDeCalcul_Calcul()
     ' note à jour ; recréée à son activation après une modification des autres feuilles
     ActiveWorkbook.Names.Add Name:="Note_ARecreer", RefersTo:="=FALSE", Visible:=False
     InstallerCodeActivationNote wsNote
+    Application.Run "MettreAJourIndices"     ' feuille « Indices » (historique de l'outil), si le module est importé
     On Error GoTo Erreur
     wsNote.Activate
 Fin:

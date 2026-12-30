@@ -357,6 +357,9 @@ Public Sub CreerDonneesProjet()
     MajArmature ws
     ws.Rows(LIGNE_ACIER + 14).Hidden = True
     ws.Rows(22).Hidden = (CStr(ws.Range(CELLULE_TYPE_DDC).Value) <> "DDC combinée")
+    On Error Resume Next
+    Application.Run "MettreAJourIndices"
+    On Error GoTo 0
     ws.Activate
     Application.EnableEvents = True
     Application.ScreenUpdating = True

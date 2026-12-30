@@ -706,6 +706,9 @@ Public Sub CreerDonneesProjet()
     MajArmature ws
     ws.Rows(LIGNE_ACIER + 14).Hidden = True  ' épaisseur résiduelle masquée
     ws.Rows(22).Hidden = (CStr(ws.Range(CELLULE_TYPE_DDC).Value) <> "DDC combinée")   ' nombre de micropieux (DDC combinée)
+    On Error Resume Next
+    Application.Run "MettreAJourIndices"     ' feuille « Indices » en 1re position (module Indices)
+    On Error GoTo 0
     ws.Activate
     Application.EnableEvents = True
     Application.ScreenUpdating = True
